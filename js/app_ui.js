@@ -556,6 +556,7 @@ window.__startAcademyRaiserApp__ = function() {
     chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiToggleSfx()">${settings.sfxEnabled?'🔊 音效:開':'🔇 音效:關'}</button>`);
     chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiToggleBgm()">${settings.bgmEnabled!==false?'🎵 音樂:開':'🔇 音樂:關'}</button>`);
     chips.push(`<button style="padding:3px 9px;font-size:12px;border-color:var(--accent);" onclick="window.uiOpenSaveSlots(false)">💾 存／讀檔</button>`);
+    chips.push(`<button style="padding:3px 9px;font-size:12px;border-color:#fbbf24;" onclick="window.uiOpenGuide()">📘 規則手冊</button>`);
     chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiOpenSettings()">⚙️ 設定</button>`);
     chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiBackToTitle()">🏠 主畫面</button>`);
     document.getElementById('topChips').innerHTML = chips.join('');
@@ -1080,13 +1081,38 @@ window.__startAcademyRaiserApp__ = function() {
               </div>`;
           }).join('')}
         `;
+            }
+      if (codexSubTab === 'endings') {
+        const endDefs = window.ENDING_DEFS || [];
+        const unlockedMap = (cx && cx.endings) || {};
+        const unlockedCount = endDefs.filter(e => unlockedMap[e.id]).length;
+        subHtml = `
+          <div style="font-weight:700;color:var(--gold);">🎬 多結局收集圖鑑（${unlockedCount} / ${endDefs.length}）</div>
+          <div style="font-size:12.5px;color:var(--muted);">隨著每屆學生的培養路線、戰績與畢業成就，解鎖不同結局並永久記錄於殿堂。</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:6px;">
+            ${endDefs.map(ed => {
+              const rec = unlockedMap[ed.id];
+              const tierTag = ed.tier === 'TRUE' ? 'tag-gold' : (ed.tier === 'RARE' ? 'tag-purple' : (ed.tier === 'BAD' ? 'tag-red' : 'tag-blue'));
+              return `<div class="fac-card" style="${rec ? 'border-color:rgba(251,191,36,0.55);' : 'opacity:0.65;'}">
+                <div class="fac-head">
+                  <span style="font-weight:800;">${rec ? `${ed.icon} ${ed.title}` : `🔒 ？？？`}</span>
+                  <span class="tag ${tierTag}">${ed.tier}</span>
+                </div>
+                <div style="font-size:12.5px;color:${rec ? '#e2e8f0' : '#94a3b8'};">${rec ? ed.desc : `解鎖線索：${ed.hint}`}</div>
+                ${rec ? `<div style="font-size:11.5px;color:var(--accent);margin-top:4px;">達成紀錄：${rec.lastStudent}（首達 Y${rec.firstYear}M${rec.firstMonth}・共 ${rec.count} 次）</div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+        `;
       }
+
 
       box.innerHTML = `
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="${codexSubTab==='trophies'?'btn-gold':''}" onclick="window.uiSetCodexTab('trophies')">🏆 獎盃殿堂</button>
           <button class="${codexSubTab==='achievements'?'btn-gold':''}" onclick="window.uiSetCodexTab('achievements')">🏅 學園成就 (${unlockedAch}/${achDefs.length})</button>
           <button class="${codexSubTab==='encyclopedia'?'btn-gold':''}" onclick="window.uiSetCodexTab('encyclopedia')">📖 學園圖鑑 (${seenSkills}/${totalSkills})</button>
+          <button class="${codexSubTab==='endings'?'btn-gold':''}" onclick="window.uiSetCodexTab('endings')">🎬 多結局圖鑑 (${Object.keys((cx && cx.endings) || {}).length}/${(window.ENDING_DEFS || []).length})</button>
         </div>
         ${subHtml}
       `;
@@ -1258,7 +1284,7 @@ window.__startAcademyRaiserApp__ = function() {
         ${recruitCandidates.map(renderCand).join('')}
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button class="btn-gold" onclick="window.uiRerollRecruit()" ${((tier !== 'free' && recruitRerollsLeft <= 0) || engine.gold < (pricing.rerollCost || 0)) ? 'disabled' : ''}>🎲 重刷 3 位候選（${tier === 'free' ? '免費無限次' : `剩 ${recruitRerollsLeft} 次・-${pricing.rerollCost} G`}）</button>
+        <button class="btn-gold" onclick="window.uiRerollRecruit()" ${(engine.gold < (pricing.rerollCost || 0)) ? 'disabled' : ''}>🎲 重刷 3 位候選（${tier === 'free' ? '免費無限次' : `-${pricing.rerollCost} G・不限次數`}）</button>
         ${(isOpeningStarterPick || pendingRecruitTier !== 'free') ? '<span style="font-size:12.5px;color:#fde68a;">請從以上 3 位候選中擇一錄取！</span>' : '<button onclick="window.uiCloseModal()">取消返回</button>'}
       </div>
     `);
@@ -2340,10 +2366,7 @@ window.__startAcademyRaiserApp__ = function() {
 
   window.uiRerollRecruit = () => {
     const tier = pendingRecruitTier || 'free';
-    if (tier !== 'free') {
-      if (recruitRerollsLeft <= 0) return;
-      recruitRerollsLeft--;
-    }
+    // v5.4: Unlimited low-cost rerolls so players never feel forced to S/L!
     const p = engine.getRecruitPricing()[tier];
     const rc = (p && p.rerollCost) ? p.rerollCost : 0;
     if (rc > 0) {
@@ -2434,6 +2457,51 @@ window.__startAcademyRaiserApp__ = function() {
     document.getElementById('titleScreen').classList.remove('hidden');
     refreshTitleScreenInfo();
     updateSceneBgm('title');
+  };
+
+  
+  window.uiOpenGuide = () => {
+    openModal(`
+      <div class="card-title" style="font-size:18px;color:var(--gold);">📘 魔導學園入學手冊（規則指南）</div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.65;max-height:66vh;overflow-y:auto;padding-right:4px;">
+        <div class="fac-card">
+          <div style="font-weight:800;color:var(--accent);margin-bottom:4px;">📅 1. 賽程、黃金期與經營底線</div>
+          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+            <li>每個月固定 <b>4 週</b>：月初選擇本月伙食並進行談話，每月第 4 週開放<b>公式聯賽</b>，其餘週次可安排訓練、休息、海外修行或特殊盃賽。</li>
+            <li>每位學生都有有限的<b>競技黃金期</b>；長期高疲勞過勞或在比賽中遭到 KO 都會造成額外消耗，適時休息與善用恢復道具能讓巔峰維持更久。</li>
+            <li><b>破產即 GAME OVER</b>：務必控管伙食、招募與海外修行的開支，保持學園營運資金為正數。</li>
+          </ul>
+        </div>
+        <div class="fac-card">
+          <div style="font-weight:800;color:var(--green);margin-bottom:4px;">🏋️ 2. 八圍能力、設施升級與日常互動</div>
+          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+            <li>八圍包含 <b>HP、物攻、物防、魔攻、魔防、命中、迴避、智力</b>；訓練分為 8 項基礎輕訓與 6 項高回報重訓，會影響疲勞、情緒與體型。</li>
+            <li><b>設施升級不可花錢購買</b>：唯有在聯賽奪冠時會觸發機率升級（未升級會持續累積保底機率），升級後的設施等級<b>永久保留給後續世代</b>！</li>
+            <li>點擊主舞台角色閒聊、調整伙食與傾聽每月談話，能增進親密度並逐步摸清每位學生的個性與成長節奏。</li>
+          </ul>
+        </div>
+        <div class="fac-card">
+          <div style="font-weight:800;color:var(--pink);margin-bottom:4px;">⚔️ 3. 橫向 2D 距離制戰鬥與招式熟練</div>
+          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+            <li>採 <b>60 秒限時制</b>，KO 對手即勝，時間到則依雙方剩餘 HP 比例判定勝負。</li>
+            <li>戰場分為<b>近／中／遠</b>三種距離；預設自動選招，戰鬥中可<b>單擊招式按鈕即時封鎖／解鎖</b>，並下達拉近／拉遠的距離指揮（服從度受性格與親密度影響），也可隨時切換手動操控。</li>
+            <li><b>智力</b>會影響體力（Guts）回復、異常狀態抗性、走神機率與主動搶佔有利距離的意識。</li>
+            <li>每招具有<b>固定傷害／命中階級</b>；提升招式熟練度（Lv.1～10）可獲得細微實戰補正、提高畢業繼承效益，也能開啟更高階的修行與覺醒契機。</li>
+          </ul>
+        </div>
+        <div class="fac-card">
+          <div style="font-weight:800;color:var(--purple);margin-bottom:4px;">✨ 4. 招募、武器特質與免費 3 次導師繼承</div>
+          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+            <li><b>免費招募</b>主打無武器常態角（可免費無限重刷）；<b>白銀／黃金招募</b>有機會出現自帶<b>武器特質</b>的稀有人才（附小額費用可無限重刷），且武器外觀與物魔屬性完全脫鉤！</li>
+            <li>武器特質角入學即自帶「初階物理＋初階魔法」雙武器技；將兩招初階技皆磨練至 <b>Lv.5</b> 以上時，將觸發專屬事件領悟<b>進階武器奧義</b>！</li>
+            <li>畢業的學生會成為<b>免費導師（每位限指導 3 屆新生）</b>，於新生入學時一次完成底蘊、指定招式（若新生已有同招則直接繼承熟練度）與武器特質繼承。</li>
+          </ul>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+        <button class="btn-primary" onclick="window.uiCloseModal()">✅ 我明白了</button>
+      </div>
+    `);
   };
 
   window.uiOpenSettings = () => {

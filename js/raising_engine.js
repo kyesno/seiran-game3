@@ -78,14 +78,27 @@
 
   // Weapon Trait Rarity Pool (ONLY appears in paid premium recruit or mentor inheritance!)
   const WEAPON_TRAITS = [
-    { weapon: 'sword',    trait: '劍道名門',   rarity: '常見',       weight: 28, skillId: 'sword_blink',   outfitHint: 'kendo' },
-    { weapon: 'staff',    trait: '星詠優等生', rarity: '常見',       weight: 28, skillId: 'staff_meteor',  outfitHint: 'mage' },
-    { weapon: 'bat',      trait: '王牌打者',   rarity: '中機率',     weight: 14, skillId: 'bat_homerun',   outfitHint: 'tennis' },
-    { weapon: 'axe',      trait: '怪力伐木',   rarity: '中機率',     weight: 14, skillId: 'axe_cleave',    outfitHint: 'paladin' },
-    { weapon: 'guandao',  trait: '武神血脈',   rarity: '中機率',     weight: 14, skillId: 'guandao_sweep', outfitHint: 'miko' },
-    { weapon: 'pipe',     trait: '工地霸王',   rarity: '低機率稀有', weight: 6,  skillId: 'pipe_hydro',    outfitHint: 'volleyball' },
-    { weapon: 'baguette', trait: '烘焙魂',     rarity: '低機率稀有', weight: 6,  skillId: 'baguette_holy', outfitHint: 'mage' },
-    { weapon: 'scythe',   trait: '中二病覺醒', rarity: '低機率稀有', weight: 6,  skillId: 'scythe_reap',   outfitHint: 'goth' }
+    { weapon: 'sword',    trait: '劍道名門',   rarity: '常見',       weight: 28, skillId: 'sword_blink',   physSkillId: 'sword_blink',         magSkillId: 'sword_arc_beam',   ultSkillId: 'sword_crimson_eclipse',  outfitHint: 'kendo' },
+    { weapon: 'staff',    trait: '星詠優等生', rarity: '常見',       weight: 28, skillId: 'staff_meteor',  physSkillId: 'staff_bonk_vault',    magSkillId: 'staff_meteor',     ultSkillId: 'staff_astral_cataclysm', outfitHint: 'mage' },
+    { weapon: 'bat',      trait: '王牌打者',   rarity: '中機率',     weight: 14, skillId: 'bat_homerun',   physSkillId: 'bat_homerun',         magSkillId: 'bat_plasma_pitch', ultSkillId: 'bat_grand_slam_nova',    outfitHint: 'tennis' },
+    { weapon: 'axe',      trait: '怪力伐木',   rarity: '中機率',     weight: 14, skillId: 'axe_cleave',    physSkillId: 'axe_cleave',          magSkillId: 'axe_magma_wave',   ultSkillId: 'axe_crimson_cataclysm',  outfitHint: 'paladin' },
+    { weapon: 'guandao',  trait: '武神血脈',   rarity: '中機率',     weight: 14, skillId: 'guandao_sweep', physSkillId: 'guandao_sweep',       magSkillId: 'guandao_azure_bolt', ultSkillId: 'guandao_dragon_tempest', outfitHint: 'miko' },
+    { weapon: 'pipe',     trait: '工地霸王',   rarity: '低機率稀有', weight: 6,  skillId: 'pipe_hydro',    physSkillId: 'pipe_wrench_smash',   magSkillId: 'pipe_hydro',       ultSkillId: 'pipe_thunder_tsunami',   outfitHint: 'volleyball' },
+    { weapon: 'baguette', trait: '烘焙之魂',   rarity: '低機率稀有', weight: 6,  skillId: 'baguette_holy', physSkillId: 'baguette_crust_bash', magSkillId: 'baguette_holy',    ultSkillId: 'baguette_divine_oven',   outfitHint: 'sailor' },
+    { weapon: 'scythe',   trait: '冥界繼承者', rarity: '低機率稀有', weight: 5,  skillId: 'scythe_reap',   physSkillId: 'scythe_hook_pull',    magSkillId: 'scythe_reap',      ultSkillId: 'scythe_abyss_rift',      outfitHint: 'goth' }
+  ];
+
+  const ENDING_DEFS = [
+    { id: 'end_s_emperor',       icon: '👑', tier: 'TRUE',   title: '蒼穹霸主・學園傳說',     hint: '稱霸最高殿堂「S 級學園霸主八強決戰」。',             desc: '站在學園頂點、名留青史的無上冠軍！整個魔導學園都將傳頌你們師徒的傳奇。' },
+    { id: 'end_s_weapon_master', icon: '⚔️', tier: 'RARE',   title: '武器奧義・雙修宗師',     hint: '透過覺醒事件習得武器「進階奧義」並打通 A 級以上聯賽。', desc: '將物理與魔法鍛鍊至極致的武器宗師，一道奧義便足以改寫戰局。' },
+    { id: 'end_grand_slam',      icon: '🏆', tier: 'RARE',   title: '盃賽大滿貫傳奇',         hint: '單一學生生涯奪得 4 座以上特殊盃賽冠軍並畢業。',        desc: '橫掃四季盛典與各大交流祭的獎盃收割機，陳列室都快放不下啦！' },
+    { id: 'end_undefeated',      icon: '✨', tier: 'RARE',   title: '不敗神話・完美生涯',     hint: '單一學生累計出賽 ≥ 10 場且保持 0 敗紀錄畢業。',        desc: '從入學到畢業未嘗一敗的奇蹟戰績，成為後輩們永遠仰望的高牆。' },
+    { id: 'end_legacy_lineage',  icon: '🌟', tier: 'RARE',   title: '薪火名門・世代傳承',     hint: '第 3 代以上導師繼承學生打通 A 級以上聯賽並畢業。',     desc: '凝聚歷代學姊心血與招式的王牌門派，魔導學園最負盛名的傳奇社團！' },
+    { id: 'end_fashion_icon',    icon: '👗', tier: 'NORMAL', title: '學園時尚繆思',           hint: '為單一學生解鎖 4 件以上造型商品且名聲 ≥ 120 畢業。',   desc: '不只賽場亮眼，連穿搭都引領學園潮流的超級人氣偶像選手！' },
+    { id: 'end_soulmate',        icon: '💖', tier: 'NORMAL', title: '黃金羈絆・最佳拍檔',     hint: '親密度 ≥ 95 且打通 B 級以上聯賽圓滿畢業。',            desc: '跨越無數訓練與賽事的深厚信賴，即使畢業後依然是最默契的搭檔。' },
+    { id: 'end_world_traveler',  icon: '🌍', tier: 'NORMAL', title: '異域求道行者',           hint: '單一學生完成 3 次以上海外交流修行並畢業。',            desc: '足跡遍布極東武道場與星詠魔導塔，將異域絕學帶回學園的旅人。' },
+    { id: 'end_iron_ace',        icon: '🛡️', tier: 'NORMAL', title: '百戰榮耀卒業',           hint: '累計勝場 ≥ 8 場並完成競技黃金期畢業。',                desc: '揮灑汗水與淚水走完競技黃金期，為學園留下閃耀戰績與導師薪火。' },
+    { id: 'end_bankrupt_rebuild',icon: '💸', tier: 'BAD',    title: '學園財政危機（Bad End）', hint: '資金見底無力支付伙食費導致學園破產。',                 desc: '雖然學園一時陷入破產危機，但重整旗鼓的經驗將化作下一輪經營的養分！' }
   ];
 
   // Starter Archetypes (includes weak-magic starter & physical+magic hybrid!)
@@ -556,9 +569,9 @@
 
     getRecruitPricing() {
       return {
-        free:   { cost: 0,     rerollCost: 0,    minFame: 0,   label: '免費入學招募（無武器常態・可免費重刷）' },
-        silver: { cost: 6500,  rerollCost: 500,  minFame: 120, label: '白銀推薦招募（需名聲120・保底 D 級以上／武器率 45%）' },
-        gold:   { cost: 18000, rerollCost: 1200, minFame: 320, label: '黃金名門招募（需名聲320・保底 C 級以上＋必出雙S一A／武器率 82%）' }
+        free:   { cost: 0,     rerollCost: 0,   minFame: 0,   label: '免費入學招募（無武器常態・免費無限重刷）' },
+        silver: { cost: 6500,  rerollCost: 200, minFame: 120, label: '白銀推薦招募（需名聲120・武器率 45%・200 G 無限重刷）' },
+        gold:   { cost: 18000, rerollCost: 450, minFame: 320, label: '黃金名門招募（需名聲320・武器率 82%・450 G 無限重刷）' }
       };
     }
 
@@ -644,7 +657,13 @@
 
         const starterSkills = arch.skills.map(id => ({ id, lv: 1, locked: false }));
         if (wt) {
-          starterSkills[starterSkills.length - 1] = { id: wt.skillId, lv: tier === 'gold' ? 2 : 1, locked: false };
+          const baseLv = tier === 'gold' ? 2 : 1;
+          const physId = wt.physSkillId || wt.skillId;
+          const magId = wt.magSkillId;
+          starterSkills[starterSkills.length - 1] = { id: physId, lv: baseLv, locked: false };
+          if (magId && !starterSkills.some(x => x.id === magId)) {
+            starterSkills.push({ id: magId, lv: baseLv, locked: false });
+          }
         }
         if (tier === 'gold') {
           const bonusPool = ['pierce_palm','homing_lance','crescent_wave','mana_slash','star_lance','quake_stomp'].filter(id => !starterSkills.some(x => x.id === id));
@@ -867,6 +886,7 @@
         { id: 'ms_rank',  label: `奪下 ${nextTargetRank} 級（或以上）公式聯賽冠軍`, targetRank: nextTargetRank, done: false, rewardText: '名聲 +20・資金 +600G' },
         { id: 'ms_stat',  label: `任意一項能力突破 ${statGoal}（或奪下 1 座季節盃賽）`, targetStat: statGoal, done: false, rewardText: '名聲 +15・畢業導師繼承率額外 +10%' }
       ];
+      s.seenUltAwaken = !!s.seenUltAwaken; s.cupWins = s.cupWins || 0; s.expeditionsDone = s.expeditionsDone || 0; s.totalMatches = s.totalMatches || 0; s.totalMatchWins = s.totalMatchWins || 0; s.styleOwnedCount = s.styleOwnedCount || 0;
       this.student = s;
       this._log(`🌸 新生「${s.name}」入學（${s.archetype}／${s.traitName}／${s.growthA}／${s.personality}）！`);
       inheritReport.forEach(r => this._log(r));
@@ -1103,6 +1123,7 @@
       this._log(`🍽️ 第 ${this.month} 月選定伙食「${meal.name}」(-${meal.cost} G)${favNote}`);
       if (this.gold < 0) {
         this.gameOver = true;
+        this._evaluateAndRecordEndings('bankrupt');
         this.gameOverReason = `資金不足（${this.gold} G），無法支付本月伙食費，學園破產！`;
         this._log(`💀 GAME OVER：${this.gameOverReason}`);
         return false;
@@ -1249,6 +1270,14 @@
       if (fx.body) s.bodyType = clamp(s.bodyType + fx.body, 0, 100);
       if (fx.affinity) s.affinity = clamp(s.affinity + fx.affinity, 0, 100);
       if (fx.item) this.inventory[fx.item] = (this.inventory[fx.item] || 0) + (fx.itemQty || 1);
+      if (fx.learnSkillId && this.skillMap[fx.learnSkillId] && !s.skills.some(x => x.id === fx.learnSkillId)) {
+        const equippedCnt = s.skills.filter(x => x.equipped).length;
+        s.skills.push({ id: fx.learnSkillId, lv: 1, locked: false, equipped: equippedCnt < 6, focused: false });
+        this._syncCodexAndAchievements();
+      }
+      if (fx.allStats) {
+        STAT_KEYS.forEach(k => { s.stats[k] = Math.min(999, s.stats[k] + fx.allStats); });
+      }
       if (fx.stats) {
         Object.entries(fx.stats).forEach(([k, v]) => {
           s.stats[k] = clamp(s.stats[k] + v, 20, 999);
@@ -1306,6 +1335,9 @@
       }
       this._checkMilestones();
       this._checkResonanceTrigger();
+      if (!this.pendingMonthlyMeeting && !this.pendingRandomEvent && !this.activeTournament && !this.pendingSkillChoices && this.student && this.student.lifespan > 0) {
+        this._checkWeaponUltimateAwakening();
+      }
       if (!this.pendingMonthlyMeeting && !this.pendingRandomEvent && !this.activeTournament && !this.pendingSkillChoices && this.student && this.student.lifespan > 0 && numWeeks === 1 && this.rng() < 0.15) {
         if (this.student.traitWeapon && TRAIT_EVENTS[this.student.traitWeapon] && !this.student.seenTraitEvent && this.rng() < 0.40) {
           this.student.seenTraitEvent = true;
@@ -1521,6 +1553,7 @@
       this.pendingExpedition = null;
 
       const s = this.student;
+      if (s) s.expeditionsDone = (s.expeditionsDone || 0) + 1;
       const phase = this.getGrowthPhaseInfo(s);
       const deltas = {};
       Object.entries(exp.gains).forEach(([k, baseVal]) => {
@@ -1812,6 +1845,7 @@
 
     // Record result of current match inside activeTournament, advance round or settle tournament!
     recordTournamentMatch(winner, wasKO) {
+      if (this.student) { this.student.totalMatches = (this.student.totalMatches || 0) + 1; if (winner === 'player') this.student.totalMatchWins = (this.student.totalMatchWins || 0) + 1; }
       const t = this.activeTournament;
       if (!t || t.finished) return null;
       const opp = t.opponents[t.round];
@@ -1923,10 +1957,12 @@
           if (def.rank === 'S') {
             this.trophies.sClears++;
             this.trophies.legends.unshift({ name: s.name, year: this.year, month: this.month, outfit: s.outfit, hair: s.hair, hairColorIdx: s.hairColorIdx, traitName: s.traitName, stats: Object.assign({}, s.stats) });
+            this._evaluateAndRecordEndings('s_clear');
             if (this.trophies.sClears === 1) this.sEndingPending = true;
           }
         } else {
           s.wonSpecialCup = true;
+          s.cupWins = (s.cupWins || 0) + 1;
           this.trophies.cups[def.id] = (this.trophies.cups[def.id] || 0) + 1;
           if (def.rewardItem) {
             this.inventory[def.rewardItem] = (this.inventory[def.rewardItem] || 0) + 1;
@@ -1975,7 +2011,9 @@
     graduateCurrentStudent() {
       const s = this.student;
       if (!s) return null;
+      const unlockedEndings = this._evaluateAndRecordEndings('graduate');
       const mentor = {
+        unlockedEndings,
         id: `mentor_${Date.now()}_${Math.floor(this.rng()*999)}`,
         name: s.name,
         archetype: s.archetype,
@@ -2002,6 +2040,104 @@
       this._syncCodexAndAchievements();
       return mentor;
     }
+
+    _checkWeaponUltimateAwakening() {
+      const s = this.student;
+      if (!s || !s.traitWeapon || s.seenUltAwaken || this.pendingRandomEvent) return false;
+      const wt = WEAPON_TRAITS.find(w => w.weapon === s.traitWeapon);
+      if (!wt || !wt.ultSkillId || !this.skillMap[wt.ultSkillId]) return false;
+      if (s.skills.some(sk => sk.id === wt.ultSkillId)) {
+        s.seenUltAwaken = true;
+        return false;
+      }
+      const pSk = s.skills.find(sk => sk.id === wt.physSkillId);
+      const mSk = s.skills.find(sk => sk.id === wt.magSkillId);
+      const pLv = pSk ? (pSk.lv || 1) : 0;
+      const mLv = mSk ? (mSk.lv || 1) : 0;
+      // Balanced Awakening Threshold: Both basic Phys & Mag weapon skills reach Lv.5 (total Lv.10)!
+      if (pLv >= 5 && mLv >= 5) {
+        s.seenUltAwaken = true;
+        const ultDef = this.skillMap[wt.ultSkillId];
+        const pDef = this.skillMap[wt.physSkillId];
+        const mDef = this.skillMap[wt.magSkillId];
+        this.pendingRandomEvent = {
+          id: `awaken_${wt.weapon}`,
+          title: `⚡ 武器奧義覺醒：【${wt.trait}】的極致共鳴！`,
+          text: `${s.name} 將「${pDef ? pDef.name : '初階物理技'}」與「${mDef ? mDef.name : '初階魔法技'}」雙雙磨練至 Lv.5 以上，體內的武器特質在訓練場綻放出前所未有的光芒！`,
+          choices: [
+            {
+              label: `🔥 凝聚物魔雙修之力，領悟進階奧義【${ultDef.name}】！`,
+              fx: { learnSkillId: wt.ultSkillId, mood: 14, affinity: 8, fame: 12 },
+              log: `⚡ 奧義覺醒！${s.name} 正式領悟專屬進階奧義「${ultDef.name}」！`
+            },
+            {
+              label: '🧘 穩固基礎氣息，先將感悟化作全屬性成長（全能力 +8）',
+              fx: { allStats: 8, mood: 8, fatigue: -10 },
+              log: `🧘 ${s.name} 沉澱心境，基礎底蘊全面提升！`
+            }
+          ]
+        };
+        return true;
+      }
+      return false;
+    }
+
+    _recordEnding(endId, studentName) {
+      this._ensureCodexAndAchievements();
+      if (!this.codex.endings) this.codex.endings = {};
+      const prev = this.codex.endings[endId];
+      this.codex.endings[endId] = {
+        count: (prev ? prev.count : 0) + 1,
+        firstYear: prev ? prev.firstYear : this.year,
+        firstMonth: prev ? prev.firstMonth : this.month,
+        lastStudent: studentName || (this.student ? this.student.name : '學園教練')
+      };
+    }
+
+    _evaluateAndRecordEndings(context) {
+      this._ensureCodexAndAchievements();
+      const s = this.student;
+      const unlockedNow = [];
+      const add = (id) => {
+        const isNew = !(this.codex.endings && this.codex.endings[id]);
+        this._recordEnding(id, s ? s.name : '學園教練');
+        if (isNew) {
+          const def = ENDING_DEFS.find(e => e.id === id);
+          if (def) unlockedNow.push(def);
+        }
+      };
+
+      if (context === 'bankrupt') {
+        add('end_bankrupt_rebuild');
+        return unlockedNow;
+      }
+      if (!s) return unlockedNow;
+
+      if (context === 's_clear' || s.leagueRankIdx >= 5) {
+        add('end_s_emperor');
+      }
+      const hasUlt = s.skills && s.skills.some(sk => {
+        const d = this.skillMap[sk.id];
+        return d && d.weaponTier === 'ultimate';
+      });
+      if (hasUlt && s.leagueRankIdx >= 4) add('end_s_weapon_master');
+
+      if (context === 'graduate') {
+        if ((s.cupWins || 0) >= 4) add('end_grand_slam');
+        if ((s.totalMatches || 0) >= 10 && (s.totalMatchWins || 0) === (s.totalMatches || 0)) add('end_undefeated');
+        if ((s.lineageGen || 1) >= 3 && s.leagueRankIdx >= 4) add('end_legacy_lineage');
+        const ownedStyles = (s.ownedOutfits ? s.ownedOutfits.length : 0) + (s.ownedHairs ? s.ownedHairs.length : 0);
+        if (ownedStyles >= 4 && this.fame >= 120) add('end_fashion_icon');
+        if ((s.affinity || 0) >= 95 && s.leagueRankIdx >= 3) add('end_soulmate');
+        if ((s.expeditionsDone || 0) >= 3) add('end_world_traveler');
+        if ((s.totalMatchWins || 0) >= 8 || (s.wins || 0) >= 8) add('end_iron_ace');
+      }
+      if (unlockedNow.length > 0) {
+        unlockedNow.forEach(d => this._log(`🎬 多結局圖鑑新解鎖：【${d.icon} ${d.title}】！`));
+      }
+      return unlockedNow;
+    }
+
     _ensureCodexAndAchievements() {
       if (!this.codex || typeof this.codex !== 'object') {
         this.codex = { weapons: {}, skills: {}, outfits: {}, hairs: {}, hairColors: {}, ambushWins: 0, graduatedCount: 0, maxGold: 3000, resonanceCount: 0 };
@@ -2011,6 +2147,7 @@
       if (!this.codex.outfits) this.codex.outfits = {};
       if (!this.codex.hairs) this.codex.hairs = {};
       if (!this.codex.hairColors) this.codex.hairColors = {};
+      if (!this.codex.endings) this.codex.endings = {};
       if (!this.achievements || typeof this.achievements !== 'object') this.achievements = {};
       if (!Array.isArray(this.newlyUnlockedAchievements)) this.newlyUnlockedAchievements = [];
       if (this.student) {
@@ -2163,4 +2300,5 @@
   global.HAIR_COLOR_CATALOG = HAIR_COLOR_CATALOG;
   global.ACHIEVEMENT_DEFS = ACHIEVEMENT_DEFS;
   global.WEAPON_TRAITS = WEAPON_TRAITS;
+  global.ENDING_DEFS = ENDING_DEFS;
 })(typeof window !== 'undefined' ? window : globalThis);

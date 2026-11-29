@@ -691,10 +691,16 @@
       }
 
       let vfxSprite = 'vfx_slash_phys';
-      if (sk.vfx === 'holy_ray' || sk.vfx === 'star_meteor') vfxSprite = 'vfx_holy_pillar';
+      if (sk.vfx === 'crimson_slash' || sk.vfx === 'heavy_slash') vfxSprite = 'vfx_crimson_slash';
+      else if (sk.vfx === 'dark_scythe') vfxSprite = 'vfx_dark_scythe';
+      else if (sk.vfx === 'star_meteor' || sk.vfx === 'star_beam') vfxSprite = 'vfx_star_meteor';
+      else if (sk.vfx === 'homerun_smash') vfxSprite = 'vfx_homerun_smash';
+      else if (sk.vfx === 'baguette_nova') vfxSprite = 'vfx_baguette_nova';
+      else if (sk.vfx === 'lightning_burst' || sk.vfx === 'blue_slash') vfxSprite = 'vfx_lightning_burst';
+      else if (sk.vfx === 'holy_ray') vfxSprite = 'vfx_holy_pillar';
       else if (sk.vfx === 'water_jet' || sk.vfx === 'kick_arc' || sk.vfx === 'dash_impact') vfxSprite = 'vfx_water_wind';
       else if (sk.dmgType === 'mag') vfxSprite = 'vfx_magic_orb';
-      const isFinisher = (sk.dmgRank === 'A' || sk.dmgRank === 'S');
+      const isFinisher = (sk.dmgRank === 'A' || sk.dmgRank === 'S' || sk.weaponTier === 'ultimate');
       if (isFinisher) {
         this._emit({ type: 'cutIn', side: atkSide, title: sk.name, color: sk.dmgType === 'mag' ? '#c084fc' : '#fbbf24' });
       }

@@ -283,9 +283,10 @@
     "moveDelta": -22.0,
     "pose": "swing",
     "weaponTag": "sword",
-    "vfx": "blue_slash",
+    "vfx": "lightning_burst",
     "desc": "【劍道名門特質】穩健C傷B命瞬步斬，手感佳但缺乏一擊破坦火力。",
-    "castTime": 0.0
+    "castTime": 0.0,
+    "weaponTier": "basic"
   },
   {
     "id": "pipe_hydro",
@@ -303,7 +304,8 @@
     "weaponTag": "pipe",
     "vfx": "water_jet",
     "desc": "【詠唱1.1s・上修傷B氣傷A】工地霸王加壓蓄水噴射，重傷＋破防＋擊退！",
-    "castTime": 1.1
+    "castTime": 1.1,
+    "weaponTier": "basic"
   },
   {
     "id": "baguette_holy",
@@ -321,7 +323,8 @@
     "weaponTag": "baguette",
     "vfx": "holy_ray",
     "desc": "【詠唱2.2s・上修命D暴C暈眩】烘焙魂究極聖光！高智力加速詠唱後威懾力極強。",
-    "castTime": 2.2
+    "castTime": 2.2,
+    "weaponTier": "basic"
   },
   {
     "id": "staff_meteor",
@@ -339,7 +342,8 @@
     "weaponTag": "staff",
     "vfx": "star_meteor",
     "desc": "【詠唱1.9s・上修傷S】星詠優等生大招，召喚流星雨轟炸＋灼燒削氣！",
-    "castTime": 1.9
+    "castTime": 1.9,
+    "weaponTier": "basic"
   },
   {
     "id": "guandao_sweep",
@@ -357,7 +361,8 @@
     "weaponTag": "guandao",
     "vfx": "crimson_slash",
     "desc": "【武神血脈特質】A階破甲重劈＋擊退。",
-    "castTime": 0.0
+    "castTime": 0.0,
+    "weaponTier": "basic"
   },
   {
     "id": "scythe_reap",
@@ -375,7 +380,8 @@
     "weaponTag": "scythe",
     "vfx": "dark_scythe",
     "desc": "【詠唱1.6s・上修傷S暴A】冥界巨鐮蓄力收割，超高暴擊＋破防！",
-    "castTime": 1.6
+    "castTime": 1.6,
+    "weaponTier": "basic"
   },
   {
     "id": "axe_cleave",
@@ -391,9 +397,10 @@
     "moveDelta": 5.0,
     "pose": "swing",
     "weaponTag": "axe",
-    "vfx": "heavy_slash",
+    "vfx": "crimson_slash",
     "desc": "【怪力伐木特質】S階最強破坦重斬但極易揮空，專治重裝低迴避。",
-    "castTime": 0.0
+    "castTime": 0.0,
+    "weaponTier": "basic"
   },
   {
     "id": "bat_homerun",
@@ -411,7 +418,8 @@
     "weaponTag": "bat",
     "vfx": "homerun_smash",
     "desc": "【王牌打者特質】一棒轟飛至遠距並暈眩，揮棒慢命中E。",
-    "castTime": 0.0
+    "castTime": 0.0,
+    "weaponTier": "basic"
   },
   {
     "id": "feint_step",
@@ -934,5 +942,369 @@
     "vfx": "star_beam",
     "desc": "【詠唱1.3s・上修傷B暴B】高貫穿星芒槍，兼具威力與暴擊威脅。",
     "castTime": 1.3
+  },
+  {
+    "id": "sword_arc_beam",
+    "name": "蒼藍魔劍波",
+    "range": "far",
+    "dmgType": "mag",
+    "dmgRank": "C",
+    "hitRank": "B",
+    "critRank": "C",
+    "gutsDmgRank": null,
+    "status": null,
+    "gutsCost": 18,
+    "moveDelta": 0.0,
+    "pose": "swing",
+    "weaponTag": "sword",
+    "weaponTier": "basic",
+    "vfx": "lightning_burst",
+    "castTime": 0.25,
+    "desc": "【劍特質・初階魔】揮出貫穿遠距的蒼藍魔導劍氣，補足劍士遠程火力。"
+  },
+  {
+    "id": "staff_bonk_vault",
+    "name": "法杖撐竿猛敲",
+    "range": "close",
+    "dmgType": "phys",
+    "dmgRank": "C",
+    "hitRank": "A",
+    "critRank": "C",
+    "gutsDmgRank": "D",
+    "status": {
+      "type": "stun",
+      "chance": 0.22,
+      "dur": 2.4
+    },
+    "gutsCost": 15,
+    "moveDelta": -12.0,
+    "pose": "swing",
+    "weaponTag": "staff",
+    "weaponTier": "basic",
+    "vfx": "homerun_smash",
+    "castTime": 0.12,
+    "desc": "【杖特質・初階物】近身以堅硬魔導杖猛敲並借力後跳拉開距離，附微暈。"
+  },
+  {
+    "id": "bat_plasma_pitch",
+    "name": "雷光魔球揮擊",
+    "range": "far",
+    "dmgType": "mag",
+    "dmgRank": "B",
+    "hitRank": "C",
+    "critRank": "B",
+    "gutsDmgRank": null,
+    "status": {
+      "type": "stun",
+      "chance": 0.2,
+      "dur": 2.2
+    },
+    "gutsCost": 20,
+    "moveDelta": 0.0,
+    "pose": "swing",
+    "weaponTag": "bat",
+    "weaponTier": "basic",
+    "vfx": "lightning_burst",
+    "castTime": 0.28,
+    "desc": "【球棒特質・初階魔】揮棒將高壓電漿光球轟向遠方，兼具暴擊與感電暈眩。"
+  },
+  {
+    "id": "baguette_crust_bash",
+    "name": "隔夜硬殼重敲",
+    "range": "close",
+    "dmgType": "phys",
+    "dmgRank": "B",
+    "hitRank": "B",
+    "critRank": "C",
+    "gutsDmgRank": "C",
+    "status": {
+      "type": "weaken",
+      "chance": 0.3,
+      "dur": 4.5
+    },
+    "gutsCost": 17,
+    "moveDelta": 0.0,
+    "pose": "swing",
+    "weaponTag": "baguette",
+    "weaponTier": "basic",
+    "vfx": "homerun_smash",
+    "castTime": 0.16,
+    "desc": "【法包特質・初階物】以媲美鋼鐵的熟成硬法包正面重擊，震碎敵方防禦姿態。"
+  },
+  {
+    "id": "pipe_wrench_smash",
+    "name": "高壓鋼管猛砸",
+    "range": "close",
+    "dmgType": "phys",
+    "dmgRank": "A",
+    "hitRank": "C",
+    "critRank": "C",
+    "gutsDmgRank": "B",
+    "status": {
+      "type": "weaken",
+      "chance": 0.28,
+      "dur": 5.0
+    },
+    "gutsCost": 21,
+    "moveDelta": 8.0,
+    "pose": "swing",
+    "weaponTag": "pipe",
+    "weaponTier": "basic",
+    "vfx": "homerun_smash",
+    "castTime": 0.22,
+    "desc": "【水管特質・初階物】踏步揮舞沉重鋼管迎頭重擊，同時重創對方體力與防禦。"
+  },
+  {
+    "id": "axe_magma_wave",
+    "name": "赤炎熔岩斧波",
+    "range": "mid",
+    "dmgType": "mag",
+    "dmgRank": "B",
+    "hitRank": "C",
+    "critRank": null,
+    "gutsDmgRank": null,
+    "status": {
+      "type": "burn",
+      "chance": 0.38,
+      "dur": 5.5
+    },
+    "gutsCost": 22,
+    "moveDelta": 0.0,
+    "pose": "swing",
+    "weaponTag": "axe",
+    "weaponTier": "basic",
+    "vfx": "crimson_slash",
+    "castTime": 0.3,
+    "desc": "【斧特質・初階魔】重斧劈地掀出灼熱熔岩衝擊波，附帶高機率灼燒。"
+  },
+  {
+    "id": "guandao_azure_bolt",
+    "name": "蒼龍雷弧斬",
+    "range": "far",
+    "dmgType": "mag",
+    "dmgRank": "B",
+    "hitRank": "B",
+    "critRank": "C",
+    "gutsDmgRank": null,
+    "status": null,
+    "gutsCost": 21,
+    "moveDelta": 0.0,
+    "pose": "raise",
+    "weaponTag": "guandao",
+    "weaponTier": "basic",
+    "vfx": "lightning_burst",
+    "castTime": 0.26,
+    "desc": "【關刀特質・初階魔】舉刀引動蒼龍電弧橫掃遠距，命中穩定且出手俐落。"
+  },
+  {
+    "id": "scythe_hook_pull",
+    "name": "勾魂疾影斬",
+    "range": "mid",
+    "dmgType": "phys",
+    "dmgRank": "B",
+    "hitRank": "A",
+    "critRank": "B",
+    "gutsDmgRank": "C",
+    "status": null,
+    "gutsCost": 18,
+    "moveDelta": 16.0,
+    "pose": "swing",
+    "weaponTag": "scythe",
+    "weaponTier": "basic",
+    "vfx": "dark_scythe",
+    "castTime": 0.16,
+    "desc": "【鐮刀特質・初階物】中距高速突進勾斬，精準拉近身位並削減敵方氣勢。"
+  },
+  {
+    "id": "sword_crimson_eclipse",
+    "name": "奧義・緋紅極光十字斬",
+    "range": "mid",
+    "dmgType": "phys",
+    "dmgRank": "S",
+    "hitRank": "A",
+    "critRank": "A",
+    "gutsDmgRank": "C",
+    "status": {
+      "type": "burn",
+      "chance": 0.35,
+      "dur": 5.0
+    },
+    "gutsCost": 34,
+    "moveDelta": 24.0,
+    "pose": "swing",
+    "weaponTag": "sword",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "crimson_slash",
+    "castTime": 0.35,
+    "desc": "【劍奧義】物魔雙修覺醒技！化作赤紅殘影瞬閃突刺，兼具 S 級火力與高命中暴擊。"
+  },
+  {
+    "id": "staff_astral_cataclysm",
+    "name": "奧義・星穹蒼藍彗星炮",
+    "range": "far",
+    "dmgType": "mag",
+    "dmgRank": "S",
+    "hitRank": "B",
+    "critRank": "A",
+    "gutsDmgRank": "B",
+    "status": {
+      "type": "weaken",
+      "chance": 0.4,
+      "dur": 5.5
+    },
+    "gutsCost": 38,
+    "moveDelta": -10.0,
+    "pose": "raise",
+    "weaponTag": "staff",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "star_meteor",
+    "castTime": 0.48,
+    "desc": "【杖奧義】展開三重星詠法陣轟出彗星洪流，遠距毀滅打擊並瓦解敵方防禦。"
+  },
+  {
+    "id": "bat_grand_slam_nova",
+    "name": "奧義・黃金滿貫超新星",
+    "range": "close",
+    "dmgType": "phys",
+    "dmgRank": "S",
+    "hitRank": "B",
+    "critRank": "S",
+    "gutsDmgRank": "A",
+    "status": {
+      "type": "stun",
+      "chance": 0.4,
+      "dur": 3.0
+    },
+    "gutsCost": 36,
+    "moveDelta": -18.0,
+    "pose": "swing",
+    "weaponTag": "bat",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "homerun_smash",
+    "castTime": 0.38,
+    "desc": "【球棒奧義】蓄力揮出震天黃金衝擊波，S 級暴擊與超強擊飛把對手轟出全壘打牆！"
+  },
+  {
+    "id": "baguette_divine_oven",
+    "name": "奧義・神聖烘焙創世爆",
+    "range": "far",
+    "dmgType": "mag",
+    "dmgRank": "S",
+    "hitRank": "A",
+    "critRank": "B",
+    "gutsDmgRank": "B",
+    "status": {
+      "type": "burn",
+      "chance": 0.45,
+      "dur": 6.0
+    },
+    "gutsCost": 36,
+    "moveDelta": 0.0,
+    "pose": "raise",
+    "weaponTag": "baguette",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "baguette_nova",
+    "castTime": 0.42,
+    "desc": "【法包奧義】高舉神聖熟成法包綻放金黃麥香超新星，以極致高溫與聖光淨化全場！"
+  },
+  {
+    "id": "pipe_thunder_tsunami",
+    "name": "奧義・雷瀑高壓貫穿衝",
+    "range": "mid",
+    "dmgType": "mag",
+    "dmgRank": "S",
+    "hitRank": "A",
+    "critRank": "B",
+    "gutsDmgRank": "A",
+    "status": {
+      "type": "stun",
+      "chance": 0.38,
+      "dur": 2.8
+    },
+    "gutsCost": 35,
+    "moveDelta": 14.0,
+    "pose": "raise",
+    "weaponTag": "pipe",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "lightning_burst",
+    "castTime": 0.36,
+    "desc": "【水管奧義】將高壓水柱與狂暴雷霆壓縮齊發，貫穿中距陣線並大幅炸毀敵方體力。"
+  },
+  {
+    "id": "axe_crimson_cataclysm",
+    "name": "奧義・紅蓮斷界大裂斬",
+    "range": "close",
+    "dmgType": "phys",
+    "dmgRank": "S",
+    "hitRank": "B",
+    "critRank": "A",
+    "gutsDmgRank": "S",
+    "status": {
+      "type": "weaken",
+      "chance": 0.45,
+      "dur": 6.0
+    },
+    "gutsCost": 38,
+    "moveDelta": 10.0,
+    "pose": "swing",
+    "weaponTag": "axe",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "crimson_slash",
+    "castTime": 0.44,
+    "desc": "【斧奧義】燃燒緋紅鬥氣劈開大地的終極一擊，具備 S 級破體與極致毀滅威力。"
+  },
+  {
+    "id": "guandao_dragon_tempest",
+    "name": "奧義・青龍裂空雷霆舞",
+    "range": "mid",
+    "dmgType": "phys",
+    "dmgRank": "S",
+    "hitRank": "A",
+    "critRank": "A",
+    "gutsDmgRank": "B",
+    "status": {
+      "type": "stun",
+      "chance": 0.3,
+      "dur": 2.5
+    },
+    "gutsCost": 35,
+    "moveDelta": 16.0,
+    "pose": "swing",
+    "weaponTag": "guandao",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "lightning_burst",
+    "castTime": 0.34,
+    "desc": "【關刀奧義】武神血脈完全覺醒！捲起蒼龍雷電風暴連環突斬，攻守節奏無懈可擊。"
+  },
+  {
+    "id": "scythe_abyss_rift",
+    "name": "奧義・冥界次元裂縫斬",
+    "range": "mid",
+    "dmgType": "mag",
+    "dmgRank": "S",
+    "hitRank": "A",
+    "critRank": "S",
+    "gutsDmgRank": "B",
+    "status": {
+      "type": "weaken",
+      "chance": 0.45,
+      "dur": 6.0
+    },
+    "gutsCost": 37,
+    "moveDelta": 12.0,
+    "pose": "swing",
+    "weaponTag": "scythe",
+    "weaponTier": "ultimate",
+    "enemyExcluded": true,
+    "vfx": "dark_scythe",
+    "castTime": 0.4,
+    "desc": "【鐮刀奧義】揮鐮撕開冥界紫黑次元裂縫，兼具 S 級魔傷、S 級暴擊與致命破防！"
   }
 ]
