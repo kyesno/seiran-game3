@@ -1,0 +1,119 @@
+[
+  {
+    "id": "exp_dojo",
+    "name": "極東武道場",
+    "cost": 1400,
+    "weeks": 4,
+    "fatigue": 36,
+    "moodDelta": -10,
+    "bodyDelta": 4,
+    "gains": {
+      "patk": 20,
+      "hit": 15,
+      "hp": 14
+    },
+    "learnableSkills": [
+      "knee_strike",
+      "flash_upper",
+      "iron_press",
+      "pierce_palm",
+      "crescent_wave",
+      "suplex_slam",
+      "dragon_upper",
+      "berserk_rush"
+    ],
+    "theme": "physical",
+    "ambushAvg": 240,
+    "desc": "為期 1 個月（4週）的極東武道交流！大漲物攻/命中，高機率領悟剋迴避神技「破空貫穿掌」或奧義「昇龍裂空拳」。（遠行交流僅微幅多耗 1 週黃金期）",
+    "primeCost": 1
+  },
+  {
+    "id": "exp_tower",
+    "name": "星詠魔導塔",
+    "cost": 1400,
+    "weeks": 4,
+    "fatigue": 34,
+    "moodDelta": -8,
+    "bodyDelta": -3,
+    "gains": {
+      "matk": 22,
+      "int": 15,
+      "mdef": 12
+    },
+    "learnableSkills": [
+      "arcane_dart",
+      "mana_slash",
+      "star_lance",
+      "ember_volley",
+      "homing_lance",
+      "frost_bind",
+      "mana_drain",
+      "flame_whip",
+      "lightning_spear",
+      "inferno_orb"
+    ],
+    "theme": "magic",
+    "ambushAvg": 245,
+    "desc": "為期 1 個月（4週）的魔導塔進修！大漲魔攻/智力，高機率領悟必中剋閃「星詠鎖定光槍」或「寒霜禁錮術」。（遠行交流僅微幅多耗 1 週黃金期）",
+    "primeCost": 1
+  },
+  {
+    "id": "exp_canyon",
+    "name": "疾風大峽谷",
+    "cost": 1400,
+    "weeks": 4,
+    "fatigue": 36,
+    "moodDelta": -6,
+    "bodyDelta": -6,
+    "gains": {
+      "eva": 20,
+      "hit": 17,
+      "int": 8
+    },
+    "learnableSkills": [
+      "palm_thrust",
+      "whip_kick",
+      "stone_throw",
+      "gale_arrow",
+      "aura_shot",
+      "gale_roundhouse",
+      "wind_snare",
+      "feint_step",
+      "snipe_dart",
+      "phantom_step",
+      "sonic_boom"
+    ],
+    "theme": "evasion",
+    "ambushAvg": 235,
+    "desc": "為期 1 個月（4週）的峽谷身法特訓！大漲迴避/命中，高機率領悟控距神技「殘影疾風踢」或「風壓牽制波」。（遠行交流僅微幅多耗 1 週黃金期）",
+    "primeCost": 1
+  },
+  {
+    "id": "exp_fortress",
+    "name": "鐵壁古要塞",
+    "cost": 1400,
+    "weeks": 4,
+    "fatigue": 38,
+    "moodDelta": -12,
+    "bodyDelta": 6,
+    "gains": {
+      "pdef": 19,
+      "mdef": 17,
+      "hp": 22
+    },
+    "learnableSkills": [
+      "frost_touch",
+      "spark_chain",
+      "iron_shoulder",
+      "chi_palm",
+      "sand_toss",
+      "gravity_press",
+      "quake_stomp",
+      "aegis_pulse"
+    ],
+    "theme": "tank",
+    "ambushAvg": 250,
+    "desc": "為期 1 個月（4週）的古要塞抗壓修行！大漲雙防/HP，高機率領悟破氣控場「震地重踏」或「聖盾魔導震波」。（遠行交流僅微幅多耗 1 週黃金期）",
+    "primeCost": 1
+  }
+]

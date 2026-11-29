@@ -1,0 +1,244 @@
+[
+  {
+    "id": "light_hp",
+    "name": "學園長跑",
+    "tier": "light",
+    "pose": "move",
+    "fatigue": 13,
+    "bodyDelta": -2,
+    "moodDelta": 1,
+    "bodyRisk": "heavy",
+    "gains": {
+      "hp": 10,
+      "mdef": 3
+    },
+    "penalties": {},
+    "desc": "輕訓（主HP）：穩定提升 HP 並順帶增強抗魔體質。"
+  },
+  {
+    "id": "light_patk",
+    "name": "木人樁基礎",
+    "tier": "light",
+    "pose": "punch",
+    "fatigue": 14,
+    "bodyDelta": 1,
+    "moodDelta": -1,
+    "bodyRisk": "slim",
+    "gains": {
+      "patk": 8,
+      "hit": 3
+    },
+    "penalties": {},
+    "desc": "輕訓（主物攻）：穩健鍛鍊物攻與基礎命中。"
+  },
+  {
+    "id": "light_pdef",
+    "name": "盾姿防禦課",
+    "tier": "light",
+    "pose": "idle",
+    "fatigue": 13,
+    "bodyDelta": 2,
+    "moodDelta": -1,
+    "bodyRisk": "slim",
+    "gains": {
+      "pdef": 8,
+      "hp": 5
+    },
+    "penalties": {},
+    "desc": "輕訓（主物防）：強化防禦架勢與基礎血量。"
+  },
+  {
+    "id": "light_matk",
+    "name": "魔力冥想",
+    "tier": "light",
+    "pose": "raise",
+    "fatigue": 11,
+    "bodyDelta": 0,
+    "moodDelta": 2,
+    "bodyRisk": null,
+    "gains": {
+      "matk": 8,
+      "int": 3
+    },
+    "penalties": {},
+    "desc": "輕訓（主魔攻）：靜心聚魔，穩定提升魔攻與智力。"
+  },
+  {
+    "id": "light_mdef",
+    "name": "結界抗魔課",
+    "tier": "light",
+    "pose": "raise",
+    "fatigue": 12,
+    "bodyDelta": 0,
+    "moodDelta": -1,
+    "bodyRisk": null,
+    "gains": {
+      "mdef": 8,
+      "pdef": 3
+    },
+    "penalties": {},
+    "desc": "輕訓（主魔防）：同時強化魔防並順帶補一點物防。"
+  },
+  {
+    "id": "light_hit",
+    "name": "標靶射擊",
+    "tier": "light",
+    "pose": "swing",
+    "fatigue": 13,
+    "bodyDelta": -1,
+    "moodDelta": 0,
+    "bodyRisk": null,
+    "gains": {
+      "hit": 8,
+      "eva": 3
+    },
+    "penalties": {},
+    "desc": "輕訓（主命中）：專精命中與微幅步法，剋制迴避流。"
+  },
+  {
+    "id": "light_eva",
+    "name": "輕身步法課",
+    "tier": "light",
+    "pose": "move",
+    "fatigue": 13,
+    "bodyDelta": -2,
+    "moodDelta": 1,
+    "bodyRisk": "heavy",
+    "gains": {
+      "eva": 8,
+      "mdef": 3
+    },
+    "penalties": {},
+    "desc": "輕訓（主迴避）：磨練閃避步法並順帶補足魔防。"
+  },
+  {
+    "id": "light_int",
+    "name": "戰術讀書會",
+    "tier": "light",
+    "pose": "idle",
+    "fatigue": 11,
+    "bodyDelta": 0,
+    "moodDelta": 1,
+    "bodyRisk": null,
+    "gains": {
+      "int": 8,
+      "hit": 3
+    },
+    "penalties": {},
+    "desc": "輕訓（主智力）：提升回氣智力並順帶強化命中判斷。"
+  },
+  {
+    "id": "heavy_power",
+    "name": "負重深蹲",
+    "tier": "heavy",
+    "pose": "kick",
+    "fatigue": 27,
+    "bodyDelta": 5,
+    "moodDelta": -9,
+    "bodyRisk": "slim",
+    "gains": {
+      "patk": 11,
+      "hp": 10,
+      "pdef": 5
+    },
+    "penalties": {
+      "eva": -3
+    },
+    "desc": "重訓（3升1降）：大漲物攻／HP／物防，微扣迴避並增壯。"
+  },
+  {
+    "id": "heavy_fortress",
+    "name": "重甲撞擊試煉",
+    "tier": "heavy",
+    "pose": "hurt",
+    "fatigue": 28,
+    "bodyDelta": 5,
+    "moodDelta": -10,
+    "bodyRisk": "slim",
+    "gains": {
+      "pdef": 11,
+      "mdef": 7,
+      "hp": 8
+    },
+    "penalties": {
+      "hit": -3
+    },
+    "desc": "重訓（3升1降）：全面鍛造鐵壁物防／魔防／HP，微扣命中。"
+  },
+  {
+    "id": "heavy_gale",
+    "name": "疾風障礙賽",
+    "tier": "heavy",
+    "pose": "move",
+    "fatigue": 26,
+    "bodyDelta": -5,
+    "moodDelta": -8,
+    "bodyRisk": "heavy",
+    "gains": {
+      "eva": 11,
+      "hit": 7,
+      "int": 5
+    },
+    "penalties": {
+      "pdef": -3
+    },
+    "desc": "重訓（3升1降）：大漲迴避／命中／智力，體型變輕盈但微扣物防。"
+  },
+  {
+    "id": "heavy_astral",
+    "name": "星詠高壓詠唱",
+    "tier": "heavy",
+    "pose": "raise",
+    "fatigue": 26,
+    "bodyDelta": -2,
+    "moodDelta": -9,
+    "bodyRisk": null,
+    "gains": {
+      "matk": 11,
+      "mdef": 7,
+      "int": 5
+    },
+    "penalties": {
+      "patk": -3
+    },
+    "desc": "重訓（3升1降）：高壓魔導特訓，大漲魔攻／魔防／智力，微扣物攻。"
+  },
+  {
+    "id": "heavy_tactics",
+    "name": "軍師兵法推演",
+    "tier": "heavy",
+    "pose": "idle",
+    "fatigue": 24,
+    "bodyDelta": 1,
+    "moodDelta": -7,
+    "bodyRisk": null,
+    "gains": {
+      "int": 11,
+      "hit": 7,
+      "mdef": 5
+    },
+    "penalties": {
+      "hp": -4
+    },
+    "desc": "重訓（3升1降）：極致拉升智力／命中／魔防，久坐微扣 HP。"
+  },
+  {
+    "id": "heavy_dual",
+    "name": "物魔實戰對練",
+    "tier": "heavy",
+    "pose": "swing",
+    "fatigue": 28,
+    "bodyDelta": 0,
+    "moodDelta": -8,
+    "bodyRisk": null,
+    "gains": {
+      "patk": 8,
+      "matk": 8,
+      "hit": 6
+    },
+    "penalties": {
+      "eva": -3
+    },
+    "desc": "重訓（3升1降）：物魔雙修專屬實戰，大漲雙攻與命中並累積招式等級！"
+  }
+]

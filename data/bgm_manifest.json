@@ -1,0 +1,48 @@
+{
+  "version": "v5.3",
+  "note": "將對應的 .mp3 或 .ogg 音檔放入 assets/bgm/ 即可自動播放；未放入的曲目會自動回落至 fallback 或保持靜音，不會報錯。",
+  "defaultVolume": 0.45,
+  "fadeMs": 420,
+  "tracks": {
+    "title": {
+      "file": "assets/bgm/bgm_title.mp3",
+      "label": "標題與開學",
+      "fallback": "dorm"
+    },
+    "dorm": {
+      "file": "assets/bgm/bgm_dorm.mp3",
+      "label": "學園日常與宿舍",
+      "fallback": null
+    },
+    "training": {
+      "file": "assets/bgm/bgm_training.mp3",
+      "label": "訓練與設施",
+      "fallback": "dorm"
+    },
+    "shop": {
+      "file": "assets/bgm/bgm_shop.mp3",
+      "label": "商店街與造型店",
+      "fallback": "dorm"
+    },
+    "expedition": {
+      "file": "assets/bgm/bgm_expedition.mp3",
+      "label": "海外交流修行",
+      "fallback": "training"
+    },
+    "battle": {
+      "file": "assets/bgm/bgm_battle.mp3",
+      "label": "聯賽與一般對戰",
+      "fallback": null
+    },
+    "boss": {
+      "file": "assets/bgm/bgm_boss.mp3",
+      "label": "王牌宿敵／高階決戰",
+      "fallback": "battle"
+    },
+    "ceremony": {
+      "file": "assets/bgm/bgm_ceremony.mp3",
+      "label": "畢業典禮與殿堂結局",
+      "fallback": "title"
+    }
+  }
+}

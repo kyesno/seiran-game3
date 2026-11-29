@@ -1,0 +1,258 @@
+{
+  "meals": [
+    {
+      "id": "toast_crust",
+      "name": "麵包店吐司邊",
+      "cost": 20,
+      "fatigueDelta": -3,
+      "moodDelta": -12,
+      "bodyDelta": -6,
+      "affinityDelta": -4,
+      "desc": "極度便宜（20G/月）！省錢救命用，容易變瘦與情緒低落，但少數節儉角色竟然超愛。"
+    },
+    {
+      "id": "porridge",
+      "name": "省錢雜糧粥",
+      "cost": 60,
+      "fatigueDelta": -6,
+      "moodDelta": -5,
+      "bodyDelta": -3,
+      "affinityDelta": -1,
+      "desc": "樸素清淡（60G/月），大幅壓低餐費並微微瘦身。"
+    },
+    {
+      "id": "light_salad",
+      "name": "輕盈蔬果沙拉",
+      "cost": 160,
+      "fatigueDelta": -10,
+      "moodDelta": 1,
+      "bodyDelta": -7,
+      "affinityDelta": 2,
+      "desc": "基本控體重餐（160G/月），顯著減輕體型，適合迴避流與膽小型。"
+    },
+    {
+      "id": "standard",
+      "name": "學園營養定食",
+      "cost": 140,
+      "fatigueDelta": -12,
+      "moodDelta": 4,
+      "bodyDelta": 0,
+      "affinityDelta": 3,
+      "desc": "基本均衡餐（140G/月），一年僅 1,680G，維持標準體型與穩定狀態的首選！"
+    },
+    {
+      "id": "matcha_zen",
+      "name": "🍵 靜心抹茶懷石",
+      "cost": 260,
+      "fatigueDelta": -14,
+      "moodDelta": -10,
+      "bodyDelta": 0,
+      "affinityDelta": 4,
+      "desc": "溫和沉澱情緒（260G/月）！大幅消疲勞、維持標準體型、微增親密同時讓情緒平穩降溫，冷靜／慵懶系最愛！"
+    },
+    {
+      "id": "protein_bento",
+      "name": "特濃健身蛋白餐",
+      "cost": 220,
+      "fatigueDelta": -15,
+      "moodDelta": 2,
+      "bodyDelta": 7,
+      "affinityDelta": 3,
+      "desc": "進階增肌餐（220G/月），顯著增加體型厚實度，適合坦克與熱血型。"
+    },
+    {
+      "id": "star_feast",
+      "name": "主廚星詠全餐",
+      "cost": 650,
+      "fatigueDelta": -24,
+      "moodDelta": 14,
+      "bodyDelta": 2,
+      "affinityDelta": 8,
+      "desc": "貴價豪華星詠料理（650G/月），大幅消疲勞、提振情緒與親密度，衝賽季必備！"
+    },
+    {
+      "id": "sweets_buffet",
+      "name": "暴食甜點自助",
+      "cost": 850,
+      "fatigueDelta": -28,
+      "moodDelta": 22,
+      "bodyDelta": 11,
+      "affinityDelta": 11,
+      "desc": "貴價超量甜點自助（850G/月）！情緒直衝亢奮、親密暴漲，但體型會迅速變胖！"
+    }
+  ],
+  "items": [
+    {
+      "id": "herb_tea",
+      "name": "安神花草茶",
+      "cost": 240,
+      "fatigueDelta": -16,
+      "moodDelta": -6,
+      "bodyDelta": 0,
+      "affinityDelta": 2,
+      "desc": "消除疲勞並讓亢奮情緒「沉靜」下來，冷靜孤傲型超愛！"
+    },
+    {
+      "id": "energy_bar",
+      "name": "魔導能量棒",
+      "cost": 420,
+      "fatigueDelta": -34,
+      "moodDelta": 4,
+      "bodyDelta": 2,
+      "affinityDelta": 1,
+      "desc": "賽後快速恢復大量疲勞，避免過勞折損黃金期。"
+    },
+    {
+      "id": "sweet_cake",
+      "name": "學園草莓聖代",
+      "cost": 300,
+      "fatigueDelta": -4,
+      "moodDelta": 18,
+      "bodyDelta": 4,
+      "affinityDelta": 6,
+      "desc": "大幅推高情緒至高昂/亢奮並增加親密，略增體型。"
+    },
+    {
+      "id": "slim_mint",
+      "name": "輕盈薄荷飲",
+      "cost": 260,
+      "fatigueDelta": -2,
+      "moodDelta": -3,
+      "bodyDelta": -9,
+      "affinityDelta": 0,
+      "desc": "快速調整體型變輕盈，解除過胖訓練懲罰。"
+    },
+    {
+      "id": "protein_shake",
+      "name": "厚實乳清奶昔",
+      "cost": 260,
+      "fatigueDelta": -4,
+      "moodDelta": 2,
+      "bodyDelta": 9,
+      "affinityDelta": 0,
+      "desc": "快速增加體型厚實度，解除過瘦訓練懲罰。"
+    },
+    {
+      "id": "trait_charm",
+      "name": "武器特質護符",
+      "cost": 1800,
+      "type": "recruit_boost",
+      "desc": "招募時投入可大幅提高「掏武器特質角」的出現率！"
+    },
+    {
+      "id": "expedition_pass",
+      "name": "海外修行半價券",
+      "cost": 0,
+      "type": "voucher",
+      "notForSale": true,
+      "desc": "盃賽限定獎品！海外交流修行費用直接半價。"
+    },
+    {
+      "id": "style_ticket",
+      "name": "星詠造型禮券",
+      "cost": 0,
+      "type": "voucher",
+      "notForSale": true,
+      "desc": "盃賽限定獎品！免費為當前學生解鎖任意一件服裝或髮型。"
+    }
+  ],
+  "styleOutfits": [
+    {
+      "id": "pe",
+      "name": "學園體育服",
+      "cost": 0
+    },
+    {
+      "id": "sailor",
+      "name": "學園水手服",
+      "cost": 380
+    },
+    {
+      "id": "tennis",
+      "name": "網球部百褶裙",
+      "cost": 450
+    },
+    {
+      "id": "volleyball",
+      "name": "排球部戰袍",
+      "cost": 480
+    },
+    {
+      "id": "kendo",
+      "name": "學園劍道服",
+      "cost": 600
+    },
+    {
+      "id": "ninja",
+      "name": "暗夜忍者裝",
+      "cost": 750
+    },
+    {
+      "id": "miko",
+      "name": "神社巫女服",
+      "cost": 800
+    },
+    {
+      "id": "mage",
+      "name": "星詠魔導師",
+      "cost": 980
+    },
+    {
+      "id": "paladin",
+      "name": "聖騎士鎧甲",
+      "cost": 1100
+    },
+    {
+      "id": "goth",
+      "name": "暗夜哥德洋裝",
+      "cost": 1200
+    }
+  ],
+  "styleHairs": [
+    {
+      "id": "short_bob",
+      "name": "俐落短鮑伯頭",
+      "cost": 0
+    },
+    {
+      "id": "ponytail",
+      "name": "動感高馬尾",
+      "cost": 240
+    },
+    {
+      "id": "long_straight",
+      "name": "及腰長直髮",
+      "cost": 280
+    },
+    {
+      "id": "side_braid",
+      "name": "溫柔側麻花辮",
+      "cost": 280
+    },
+    {
+      "id": "double_bun",
+      "name": "可愛雙丸子頭",
+      "cost": 300
+    },
+    {
+      "id": "single_bun",
+      "name": "髮簪高單丸子",
+      "cost": 340
+    },
+    {
+      "id": "halfbun",
+      "name": "半紮丸子長髮",
+      "cost": 360
+    },
+    {
+      "id": "princess",
+      "name": "公主頭長直髮",
+      "cost": 420
+    },
+    {
+      "id": "twintail_lace",
+      "name": "蕾絲髮箍雙馬尾",
+      "cost": 480
+    }
+  ]
+}

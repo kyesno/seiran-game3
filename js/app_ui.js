@@ -1,0 +1,2527 @@
+window.__startAcademyRaiserApp__ = function() {
+  'use strict';
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  const B = window.__GAME_BUNDLE__;
+  const STAT_LABELS = { hp:'HP', patk:'物攻', pdef:'物防', matk:'魔攻', mdef:'魔防', hit:'命中', eva:'迴避', int:'智力' };
+  const STAT_COLORS = { hp:'#34d399', patk:'#f87171', pdef:'#fb923c', matk:'#c084fc', mdef:'#818cf8', hit:'#38bdf8', eva:'#22d3ee', int:'#fbbf24' };
+  const RANGE_LABEL = { close:'近(0-22)', mid:'中(22-46)', far:'遠(46-100)' };
+  const RANGE_SHORT = { close:'近', mid:'中', far:'遠' };
+  const STAT_SHORT = { hp:'HP', patk:'攻', pdef:'防', matk:'魔', mdef:'抗', hit:'命', eva:'迴', int:'智' };
+  const STATUS_DESC = { weaken:'破防(-28%防)', stun:'暈眩(迴避減半)', burn:'灼燒(扣血)' };
+  let showDrawerMiniHud = true;
+  const HAIR_COLORS = ['#2b2630','#8b5a2b','#d4a84f','#b93b3b','#3b6cb7','#7c4dad','#3a8b6c','#e2e8f0'];
+
+  // Preload all images + build flat key map for v25 DollRenderer!
+  const imgCache = {};
+  const flatAssets = {};
+  const assetList = Object.entries(B.assets);
+  let loadedCount = 0;
+  function getImg(relPath) { return imgCache[relPath] || null; }
+
+  assetList.forEach(([rel, uri]) => {
+    const baseKey = rel.split('/').pop().replace(/\.(png|jpg|jpeg)$/i, '');
+    flatAssets[baseKey] = uri;
+  });
+
+  const dollKitData = {
+    w: B.anchors.canvas.w,
+    h: B.anchors.canvas.h,
+    neckIdle: B.anchors.neckIdle,
+    anchors: B.anchors.anchors,
+    bedProps: B.anchors.bedProps,
+    weapons: B.anchors.weapons,
+    assets: flatAssets
+  };
+  const dollRenderer = new DollRenderer(dollKitData);
+
+  let engine = null;
+  let activeTab = 'train';
+  let drawerOpen = false;
+
+  function isChoiceBlocked() {
+    if (!engine) return false;
+    return !!(engine.pendingRandomEvent || engine.pendingSkillChoices || engine.pendingMonthlyMeeting || engine.sEndingPending || engine.gameOver);
+  }
+
+  let stageCharXRatio = 0.50;
+  let stageBg = 'backgrounds/bg_dorm.jpg';
+  let stagePose = 'idle';
+  let stageSleep = false;
+  let stageTimer = 0;
+  let previewOutfit = null;
+  let previewHair = null;
+  let previewHairColor = null;
+  let codexSubTab = 'trophies';
+  let vnSpeakerTxt = '💬 學園日常';
+  let vnBodyTxt = '歡迎來到魔導學園！點擊主舞台上的學生可以隨時閒聊、提振親密並發掘隱藏偏好。';
+  let vnExprOverride = null;
+  let stageBubbleText = '';
+  let stageBubbleTimer = 0;
+  let lastTrainedFacId = null;
+  let keepTrainDrawerOpen = true;
+  const heldKeys = new Set();
+  let battle = null;
+  let battleContext = 'tournament'; // 'tournament' or 'expedition'
+  let battleRaf = null;
+  let lastBattleTs = 0;
+  let floatTexts = [];
+  let vfxList = [];
+  let impactVfxList = [];
+  let cutInState = null;
+  let shakeState = { power: 0, dur: 0 };
+  let raisingFloats = [];
+  let pendingRecruitTier = null;
+  let recruitRerollsLeft = 2;
+  let lastBattleBand = '';
+  let lastBattleLogKey = '';
+
+  function isRivalMasked(opp) {
+    return !!(opp && opp.isRival && (!engine.scoutedRivals || !engine.scoutedRivals[opp.id]));
+  }
+
+  let recruitCandidates = [];
+
+  const SAVE_KEY = 'academy_raiser_save_v24';
+  const SETTINGS_KEY = 'academy_raiser_settings_v24';
+  let settings = { battleSpeed: 1, showCutIn: true, screenShake: true, autoSave: true, sfxEnabled: true, bgmEnabled: true, bgmVolume: 0.45 };
+  const BGM = new window.BGMManager(B.bgmManifest || {});
+  function syncBgmSettings() {
+    BGM.setVolume(typeof settings.bgmVolume === 'number' ? settings.bgmVolume : 0.45);
+    BGM.setEnabled(settings.bgmEnabled !== false);
+  }
+  function updateSceneBgm(explicitKey) {
+    if (explicitKey) { BGM.play(explicitKey); return; }
+    if (isTitleScreen) { BGM.play('title'); return; }
+    if (battle) {
+      const opp = battle.fighters && battle.fighters.enemy;
+      const t = engine && engine.activeTournament;
+      const isHighRank = t && t.def && (t.def.rank === 'A' || t.def.rank === 'S');
+      const isBoss = !!(isHighRank || (opp && opp.isRival));
+      BGM.play(isBoss ? 'boss' : 'battle');
+      return;
+    }
+    if (stageBg && stageBg.includes('ceremony')) { BGM.play('ceremony'); return; }
+    if (drawerOpen) {
+      if (activeTab === 'shop') { BGM.play('shop'); return; }
+      if (activeTab === 'expedition') { BGM.play('expedition'); return; }
+      if (activeTab === 'train') { BGM.play('training'); return; }
+    }
+    if (stageBg && stageBg.includes('training')) { BGM.play('training'); return; }
+    if (stageBg && stageBg.includes('expedition')) { BGM.play('expedition'); return; }
+    if (stageBg && stageBg.includes('shop')) { BGM.play('shop'); return; }
+    BGM.play('dorm');
+  }
+  // Zero-Dependency Web Audio API Retro-Anime SFX Synthesizer!
+  const SFX = (() => {
+    let ctx = null;
+    function getCtx() {
+      if (!settings.sfxEnabled) return null;
+      try {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      } catch (e) { return null; }
+    }
+    function tone(freq, freqEnd, dur, type, vol, delay) {
+      const c = getCtx(); if (!c) return;
+      const t0 = c.currentTime + (delay || 0);
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+      if (freqEnd) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
+      g.gain.setValueAtTime(vol || 0.14, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0 + dur);
+    }
+    return {
+      hit:     () => { tone(190, 55, 0.12, 'sawtooth', 0.18); tone(120, 40, 0.14, 'square', 0.12); },
+      magic:   () => { tone(520, 980, 0.16, 'sine', 0.13); tone(780, 1280, 0.14, 'triangle', 0.09, 0.05); },
+      crit:    () => { tone(260, 45, 0.22, 'sawtooth', 0.24); tone(880, 440, 0.18, 'square', 0.15, 0.03); tone(1320, 660, 0.18, 'triangle', 0.12, 0.06); },
+      scratch: () => { tone(1400, 1900, 0.08, 'sine', 0.11); },
+      miss:    () => { tone(420, 180, 0.09, 'sine', 0.08); },
+      train:   () => { tone(523, 659, 0.10, 'triangle', 0.11); tone(659, 784, 0.12, 'triangle', 0.11, 0.08); },
+      great:   () => { tone(523, 523, 0.09, 'triangle', 0.13); tone(659, 659, 0.09, 'triangle', 0.13, 0.08); tone(784, 1046, 0.20, 'triangle', 0.15, 0.16); },
+      victory: () => { [523,659,784,1046].forEach((f,i)=>tone(f, f, 0.18, 'triangle', 0.14, i*0.10)); }
+    };
+  })();
+
+  try {
+    const rawSet = localStorage.getItem(SETTINGS_KEY);
+    if (rawSet) Object.assign(settings, JSON.parse(rawSet));
+  } catch(e) {}
+  function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e) {} }
+  let battleSpeed = settings.battleSpeed || 1;
+  let isTitleScreen = true;
+  let isOpeningStarterPick = false;
+  function saveProgress() {
+    try { if (settings.autoSave && engine && engine.student && !engine.activeTournament) localStorage.setItem(SAVE_KEY, engine.exportSaveState()); } catch(e) {}
+  }
+  const MANUAL_SLOT_KEYS = ['academy_raiser_slot_1', 'academy_raiser_slot_2', 'academy_raiser_slot_3'];
+  function readSlotSummary(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      if (!d || (!d.student && !d.year)) return null;
+      return d;
+    } catch(e) { return null; }
+  }
+  function refreshTitleScreenInfo() {
+    const infoEl = document.getElementById('titleSaveInfo');
+    const loadBtn = document.getElementById('btnTitleLoad');
+    const autoD = readSlotSummary(SAVE_KEY) || readSlotSummary('academy_raiser_save_v22');
+    const manualCnt = MANUAL_SLOT_KEYS.filter(k => !!readSlotSummary(k)).length;
+    if (autoD || manualCnt > 0) {
+      const autoTxt = autoD && autoD.student
+        ? `自動存檔：Y${autoD.year} M${autoD.month} W${autoD.week}「<b style="color:var(--gold);">${autoD.student.name}</b>」(${Number(autoD.gold).toLocaleString()} G)`
+        : '尚無自動存檔';
+      infoEl.innerHTML = `💾 ${autoTxt}｜手動存檔槽：<b>${manualCnt}/3</b>`;
+      loadBtn.disabled = false;
+    } else {
+      infoEl.innerHTML = '📭 目前尚無存檔，請點擊「開始新遊戲」挑選你的第一位學生！';
+      loadBtn.disabled = true;
+    }
+  }
+
+  function boot() {
+    engine = new RaisingEngine(B, Math.random);
+    syncBgmSettings();
+    initTabHandlers();
+    refreshTitleScreenInfo();
+    updateSceneBgm('title');
+    updateSceneBgm('title');
+    const loader = document.getElementById('bootLoader');
+    if (loader) {
+      loader.classList.add('fade-out');
+      setTimeout(() => loader.remove(), 320);
+    }
+    requestAnimationFrame(raisingLoop);
+  }
+
+  assetList.forEach(([rel, uri]) => {
+    const im = new Image();
+    im.onload = im.onerror = () => {
+      loadedCount++;
+      if (window.__updateBootProgress__) {
+        window.__updateBootProgress__(25 + Math.round((loadedCount / assetList.length) * 75), `載入素材中 (${loadedCount}/${assetList.length})`);
+      }
+      if (loadedCount === assetList.length) boot();
+    };
+    im.src = uri;
+    imgCache[rel] = im;
+  });
+
+  // Pixel-locked v25 DollRenderer wrapper (preserves hair colors, shadows, bed props & weapons!)
+  function drawDollOnCtx(ctx, charObj, pose, expr, cx, cy, scale, facing, activeWeapon, isSleeping, animTime) {
+    dollRenderer.draw(ctx, {
+      x: cx,
+      groundY: cy,
+      scale: scale,
+      facing: facing,
+      outfit: charObj.outfit,
+      hair: charObj.hair,
+      hairColorIdx: charObj.hairColorIdx || 0,
+      pose: pose,
+      expr: expr,
+      weaponTag: isSleeping ? null : activeWeapon,
+      animTime: animTime || 0,
+      showBed: !!isSleeping
+    });
+  }
+
+  function resizeCanvasToDisplay(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(300, Math.round(rect.width * dpr));
+    const h = Math.max(180, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    return { w, h };
+  }
+
+
+  function spawnRaisingFloats(entries) {
+    // entries: [{ text, color, big, delay }]
+    entries.forEach((e, idx) => {
+      raisingFloats.push({
+        text: e.text,
+        color: e.color || '#6ee7b7',
+        big: !!e.big,
+        delay: (e.delay !== undefined) ? e.delay : idx * 0.16,
+        t: 1.65,
+        maxT: 1.65,
+        ox: (idx % 2 === 0 ? -1 : 1) * (idx === 0 ? 0 : 28 + (idx * 10)),
+        oy: idx * -24
+      });
+    });
+  }
+
+  function raisingLoop(ts) {
+    if (isTitleScreen) {
+      const tc = document.getElementById('titleCanvas');
+      if (tc) {
+        const { w, h } = resizeCanvasToDisplay(tc);
+        const ctx = tc.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        const bg = getImg('backgrounds/bg_title_campus.jpg') || getImg('backgrounds/bg_dorm.jpg');
+        if (bg) ctx.drawImage(bg, 0, 0, w, h);
+        drawDollOnCtx(ctx, { outfit: 'mage', hair: 'twintail_lace', hairColorIdx: 0 }, 'idle', 'happy', w * 0.5, h * 0.92, (h / 520) * 0.86, 1, 'staff', false, ts / 1000);
+      }
+      requestAnimationFrame(raisingLoop);
+      return;
+    }
+    if (!battle && engine && engine.student) {
+      const canvas = document.getElementById('raisingCanvas');
+      if (canvas) {
+        const { w, h } = resizeCanvasToDisplay(canvas);
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        const bg = getImg(stageBg);
+        if (bg) {
+          // Aspect-ratio preserving cover draw so 16:9 anime art NEVER stretches!
+          const ir = bg.width / Math.max(1, bg.height);
+          const cr = w / Math.max(1, h);
+          let dw = w, dh = h, dx = 0, dy = 0;
+          if (cr > ir) { dh = w / ir; dy = (h - dh) * 0.55; }
+          else { dw = h * ir; dx = (w - dw) * 0.5; }
+          ctx.drawImage(bg, dx, dy, dw, dh);
+        }
+
+        const s = engine.student;
+        const phase = engine.getGrowthPhaseInfo(s);
+        // Subtle golden/burst aura!
+        if (phase.isBurst || phase.isGolden) {
+          const pulse = 0.22 + Math.sin(ts / 320) * 0.1;
+          const grad = ctx.createRadialGradient(w * stageCharXRatio, h * 0.58, 10, w * stageCharXRatio, h * 0.58, h * 0.42);
+          grad.addColorStop(0, phase.isBurst ? `rgba(249,115,22,${pulse + 0.14})` : `rgba(251,191,36,${pulse})`);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        const bob = stageSleep ? 0 : Math.sin(ts / 450) * 3;
+        const scale = (h / 520) * 0.88;
+        const mId = engine.getMoodState(s.mood).id;
+        const moodExpr = (mId === 'depressed') ? 'hurt' : ((mId === 'upbeat' || mId === 'hyped') ? 'happy' : 'normal');
+        const expr = stageSleep ? 'sleep' : (vnExprOverride || (s.fatigue >= 65 ? 'hurt' : moodExpr));
+        const activeWep = (stagePose === 'swing' || stagePose === 'raise') ? s.traitWeapon : null;
+        const displayChar = Object.assign({}, s, {
+          outfit: previewOutfit || s.outfit,
+          hair: previewHair || s.hair,
+          hairColorIdx: previewHairColor !== null ? previewHairColor : s.hairColorIdx
+        });
+        const targetXRatio = drawerOpen ? 0.38 : 0.54;
+        stageCharXRatio += (targetXRatio - stageCharXRatio) * 0.14;
+        const dollSc = Math.min((h / 520) * 0.78, (w / 700) * 0.82);
+        drawDollOnCtx(ctx, displayChar, stageSleep ? 'ko' : stagePose, expr, w * stageCharXRatio, h * 0.84, dollSc, 1, activeWep, stageSleep, ts / 1000);
+
+        if (stageTimer > 0) {
+          stageTimer -= 0.016;
+          if (stageTimer <= 0) { stagePose = 'idle'; stageSleep = false; stageBg = 'backgrounds/bg_dorm.jpg'; }
+        }
+        // Draw Manga-Style Floating Speech Bubble right above character's head!
+        if (stageBubbleTimer > 0 && stageBubbleText) {
+          stageBubbleTimer = Math.max(0, stageBubbleTimer - 0.016);
+          const bx = clamp(w * stageCharXRatio, 175, w - 175);
+          const by = Math.max(82, h * 0.19);
+          ctx.save();
+          ctx.globalAlpha = stageBubbleTimer < 0.4 ? (stageBubbleTimer / 0.4) : 0.96;
+          ctx.font = 'bold 14.5px "Noto Sans TC", sans-serif';
+          // Wrap text into lines of max ~20 chars
+          const lines = [];
+          let cur = '';
+          for (const ch of stageBubbleText) {
+            cur += ch;
+            if (cur.length >= 21) { lines.push(cur); cur = ''; }
+          }
+          if (cur) lines.push(cur);
+          const maxW = Math.min(340, Math.max(150, ...lines.map(l => ctx.measureText(l).width)) + 26);
+          const boxH = lines.length * 21 + 18;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(bx - maxW/2, by - boxH/2, maxW, boxH, 14); ctx.fill(); ctx.stroke();
+          // Speech bubble tail pointing down to character!
+          ctx.beginPath();
+          ctx.moveTo(bx - 10, by + boxH/2 - 1);
+          ctx.lineTo(bx, by + boxH/2 + 13);
+          ctx.lineTo(bx + 10, by + boxH/2 - 1);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+          lines.forEach((ln, li) => {
+            ctx.fillText(ln, bx, by - boxH/2 + 22 + li * 21);
+          });
+          ctx.restore();
+        }
+
+        // Draw floating Training / Rest / Expedition / Item pop-up numbers!
+        raisingFloats = raisingFloats.filter(rf => {
+          if (rf.delay > 0) { rf.delay -= 0.016; return true; }
+          rf.t -= 0.016;
+          if (rf.t <= 0) return false;
+          const prog = 1 - (rf.t / rf.maxT);
+          const popScale = prog < 0.14 ? (0.55 + (prog / 0.14) * 0.65) : (prog < 0.26 ? (1.20 - ((prog - 0.14) / 0.12) * 0.20) : 1.0);
+          const fx = w * stageCharXRatio + rf.ox;
+          const fy = h * 0.36 + rf.oy - prog * 68;
+          ctx.save();
+          ctx.globalAlpha = rf.t < 0.35 ? (rf.t / 0.35) : 1.0;
+          ctx.translate(fx, fy);
+          ctx.scale(popScale, popScale);
+          ctx.font = `900 ${rf.big ? 28 : 22}px "Noto Sans TC", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#020617';
+          ctx.lineWidth = 5;
+          ctx.strokeText(rf.text, 0, 0);
+          ctx.fillStyle = rf.color;
+          ctx.fillText(rf.text, 0, 0);
+          ctx.restore();
+          return true;
+        });
+      }
+    }
+    requestAnimationFrame(raisingLoop);
+  }
+
+
+  const DRAWER_TITLES = {
+    train: '🏋️ 學園訓練場（14 項設施）',
+    expedition: '✈️ 海外交流修行（4 週）',
+    tourney: '🏟️ 全年賽程＆宿敵情報',
+    skills: '📘 招式表＆隱藏偏好',
+    shop: '🛍️ 商店街＆即時試穿',
+    mentors: '🎓 畢業導師＆榮譽殿堂',
+    codex: '📖 圖鑑・成就・獎盃',
+    meal: '🍽️ 月初例會・選擇本月伙食'
+  };
+
+  function renderDrawerMiniHud() {
+    const el = document.getElementById('drawerMiniHud');
+    const btn = document.getElementById('btnToggleMiniHud');
+    if (btn) btn.textContent = showDrawerMiniHud ? '📊 隱藏狀態' : '📊 顯示狀態';
+    if (!el) return;
+    const s = engine && engine.student;
+    if (!drawerOpen || !showDrawerMiniHud || !s) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    const mSt = engine.getMoodState(s.mood);
+    const bLbl = engine.getBodyLabel(s.bodyType);
+    const blocked = isChoiceBlocked();
+    const bars = Object.keys(STAT_LABELS).map(k => {
+      const val = s.stats[k];
+      const pct = Math.min(100, Math.round((val / 999) * 100));
+      const rk = s.growthRanks[k];
+      const rkCol = (rk==='S'||rk==='A') ? '#fbbf24' : (rk==='B' ? '#38bdf8' : '#94a3b8');
+      return `<div class="mini-bar-row"><span style="color:var(--muted);font-weight:700;">${STAT_LABELS[k]}</span><span style="color:${rkCol};font-weight:900;text-align:center;">${rk}</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${STAT_COLORS[k]};"></div></div><span style="text-align:right;font-weight:800;">${val}</span></div>`;
+    }).join('');
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:900;">
+        <span>📊 ${s.name}</span>
+        <span style="color:${s.fatigue>=60?'#f87171':'#38bdf8'};">⚡疲勞 ${s.fatigue}%</span>
+      </div>
+      <div class="bar-bg" style="height:6px;"><div class="bar-fill" style="width:${s.fatigue}%;background:${s.fatigue>=60?'#f87171':'#38bdf8'};"></div></div>
+      <div style="font-size:11px;color:#cbd5e1;display:flex;justify-content:space-between;">
+        <span>${mSt.icon} <b style="color:${mSt.color};">${mSt.label}</b></span>
+        <span>體型:<b style="color:${bLbl.color};">${bLbl.short}</b></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:3px;">${bars}</div>
+      <button class="btn-green" style="padding:3px 6px;font-size:11.5px;margin-top:2px;" onclick="window.uiRest()" ${(s.lifespan<=0||blocked)?'disabled':''}>🛏️ 棉被休息</button>
+    `;
+  }
+  window.uiToggleMiniHud = () => { showDrawerMiniHud = !showDrawerMiniHud; renderDrawerMiniHud(); };
+
+  function syncDrawerDOM(titleOverride) {
+    const dr = document.getElementById('sideDrawer');
+    const vn = document.getElementById('vnFloatBox');
+    if (dr) dr.classList.toggle('closed', !drawerOpen);
+    if (vn) vn.classList.toggle('drawer-open', drawerOpen);
+    const dt = document.getElementById('drawerTitle');
+    if (dt) dt.textContent = titleOverride || DRAWER_TITLES[activeTab] || '選單';
+    document.querySelectorAll('#commandDock .dock-btn[data-tab]').forEach(b => {
+      b.classList.toggle('active', drawerOpen && b.dataset.tab === activeTab);
+    });
+    renderDrawerMiniHud();
+  }
+  window.uiOpenDrawer = (tab) => {
+    if (isChoiceBlocked()) return;
+    if (drawerOpen && activeTab === tab && !engine.pendingMonthlyMeeting) {
+      window.uiCloseDrawer();
+      return;
+    }
+    activeTab = tab;
+    drawerOpen = true;
+    previewOutfit = null; previewHair = null; previewHairColor = null;
+    if (stageTimer <= 0) {
+      stageBg = ({
+        train: 'backgrounds/bg_training.jpg',
+        expedition: 'backgrounds/bg_expedition.jpg',
+        tourney: 'backgrounds/bg_arena.jpg',
+        skills: 'backgrounds/bg_dorm.jpg',
+        shop: 'backgrounds/bg_shop_street.jpg',
+        mentors: 'backgrounds/bg_ceremony.jpg',
+        codex: 'backgrounds/bg_ceremony.jpg'
+      })[activeTab] || 'backgrounds/bg_dorm.jpg';
+    }
+    const mealEl = document.getElementById('inlineMealBar');
+    if (mealEl && !engine.pendingMonthlyMeeting) mealEl.classList.add('hidden');
+    document.getElementById('hubContent').classList.remove('hidden');
+    syncDrawerDOM();
+    renderHub();
+    updateSceneBgm();
+    renderTryOnBanner();
+    renderStageBadges();
+  };
+  window.uiCloseDrawer = () => {
+    if (engine && engine.pendingMonthlyMeeting) return; // must pick monthly meal first!
+    drawerOpen = false;
+    previewOutfit = null; previewHair = null; previewHairColor = null;
+    syncDrawerDOM();
+    renderTryOnBanner();
+  };
+  window.uiToggleKeepTrain = (v) => { keepTrainDrawerOpen = !!v; };
+  window.uiToggleLog = () => {
+    const lp = document.getElementById('logPopover');
+    if (lp) lp.classList.toggle('hidden');
+  };
+
+  function initTabHandlers() {
+    document.querySelectorAll('#hubTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        previewOutfit = null; previewHair = null; previewHairColor = null;
+        if (stageTimer <= 0) {
+          stageBg = ({
+            train: 'backgrounds/bg_training.jpg',
+            expedition: 'backgrounds/bg_expedition.jpg',
+            tourney: 'backgrounds/bg_arena.jpg',
+            skills: 'backgrounds/bg_dorm.jpg',
+            shop: 'backgrounds/bg_shop_street.jpg',
+            mentors: 'backgrounds/bg_ceremony.jpg'
+          })[activeTab] || 'backgrounds/bg_dorm.jpg';
+        }
+        document.querySelectorAll('#hubTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderHub();
+        renderTryOnBanner();
+      });
+    });
+  }
+
+  function renderAll() {
+    if (engine && typeof engine.popNewlyUnlockedAchievements === 'function') {
+      const unlocked = engine.popNewlyUnlockedAchievements();
+      if (unlocked.length > 0) {
+        spawnRaisingFloats(unlocked.map(a => ({ text: `🏅 成就解鎖：${a.icon} ${a.name}`, color: '#facc15' })));
+      }
+    }
+    saveProgress();
+    renderTopBar();
+    renderStudentCard();
+    renderDrawerMiniHud();
+    renderStageBadges();
+    renderWeeklyLog();
+    renderHub();
+    if (engine.pending12WeekNotice) {
+      vnSpeakerTxt = '⏳ 教練重要提醒';
+      vnBodyTxt = engine.pending12WeekNotice;
+      spawnRaisingFloats([{ text: '⏳ 黃金期剩約 12 週！', color: '#fbbf24', big: true }]);
+      engine.pending12WeekNotice = null;
+    }
+    // Disable dock buttons visually while a choice is pending
+    const _blk = isChoiceBlocked();
+    document.querySelectorAll('#commandDock .dock-btn').forEach(b => { b.disabled = _blk; });
+    if (engine.gameOver) showGameOverModal();
+    else if (engine.sEndingPending && !battle && !engine.activeTournament) showSEndingModal();
+    else if (engine.pendingSkillChoices && !battle) showSkillPickerModal();
+    else if (engine.pendingRandomEvent && !battle && !engine.activeTournament) showRandomEventModal();
+    else if (engine.pendingMonthlyMeeting && !battle && !engine.activeTournament) showMonthlyMeetingModal();
+  }
+
+  function renderTopBar() {
+    const s = engine.student;
+    const mealObj = engine.meals.find(m => m.id === engine.currentMealId);
+    const chips = [
+      `<span class="chip">📅 第 ${engine.year} 年 ${engine.month} 月 第 ${engine.week} 週</span>`,
+      `<span class="chip" style="color:var(--gold);">💰 ${engine.gold.toLocaleString()} G</span>`,
+      `<span class="chip" style="color:var(--accent);">⭐ 名聲 ${engine.fame}</span>`,
+      `<span class="chip">🍽️ 本月：${mealObj ? mealObj.name : '-'}</span>`,
+      `<span class="chip" style="color:var(--green);">🏗️ 設施升級保底 ${Math.round(engine.facilityUpgradePity*100)}%</span>`
+    ];
+    if (engine.inventory.expedition_pass > 0) chips.push(`<span class="chip" style="color:var(--purple);">🎫 修行半價券 ×${engine.inventory.expedition_pass}</span>`);
+    if (engine.inventory.style_ticket > 0) chips.push(`<span class="chip" style="color:var(--pink);">🎟️ 造型禮券 ×${engine.inventory.style_ticket}</span>`);
+    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiToggleSfx()">${settings.sfxEnabled?'🔊 音效:開':'🔇 音效:關'}</button>`);
+    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiToggleBgm()">${settings.bgmEnabled!==false?'🎵 音樂:開':'🔇 音樂:關'}</button>`);
+    chips.push(`<button style="padding:3px 9px;font-size:12px;border-color:var(--accent);" onclick="window.uiOpenSaveSlots(false)">💾 存／讀檔</button>`);
+    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiOpenSettings()">⚙️ 設定</button>`);
+    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiBackToTitle()">🏠 主畫面</button>`);
+    document.getElementById('topChips').innerHTML = chips.join('');
+  }
+
+  function renderStageBadges() {
+    const s = engine.student;
+    if (!s) {
+      document.getElementById('stageMoodBadge').textContent = '尚未招募學生';
+      document.getElementById('stagePhaseBadge').textContent = '請前往招募';
+      const trEl = document.getElementById('topRightStageBtns'); if (trEl) trEl.innerHTML = `<button class="btn-primary" onclick="window.uiOpenDrawer('mentors')">🎓 前往招募新生</button>`;
+      return;
+    }
+    const mSt = engine.getMoodState(s.mood);
+    const bLbl = engine.getBodyLabel(s.bodyType);
+    const phase = engine.getGrowthPhaseInfo(s);
+    const bgTitleMap = {
+      'bg_dorm.jpg': '🏫 學園宿舍', 'bg_training.jpg': '🏋️ 學園訓練場', 'bg_expedition.jpg': '🏔️ 海外交流修行地',
+      'bg_shop_street.jpg': '🛍️ 學園前商店街', 'bg_ceremony.jpg': '🌸 櫻花榮譽殿堂', 'bg_arena.jpg': '🏟️ 魔導競技場'
+    };
+    const bgFile = stageBg.split('/').pop();
+    document.getElementById('stageTitle').textContent = stageSleep ? '🛏️ 宿舍雙層棉被休養中' : (bgTitleMap[bgFile] || '🏫 學園宿舍');
+    document.getElementById('vnSpeaker').textContent = vnSpeakerTxt;
+    document.getElementById('vnText').textContent = vnBodyTxt;
+    document.getElementById('stageSubtitle').textContent = `${s.name}（${s.personality}）`;
+    document.getElementById('stageMoodBadge').innerHTML = `${mSt.icon} 狀態：<span style="color:${mSt.color}">${mSt.label}</span>｜體型：<span style="color:${bLbl.color}">${bLbl.short}</span>`;
+    const pbEl = document.getElementById('stagePhaseBadge'); pbEl.textContent = phase.label; pbEl.classList.toggle('phase-burst-glow', !!phase.isBurst);
+
+    const ev = engine.getAvailableEventsThisWeek();
+    const restBtn = document.getElementById('btnDockRest');
+    if (restBtn) restBtn.disabled = (s.lifespan <= 0 || !engine.monthlyMealChosen);
+    const tBtn = document.getElementById('btnDockTourney');
+    if (tBtn) tBtn.classList.toggle('pulse-gold', !!(ev.cup || ev.leagues.length > 0));
+    let trHtml = '';
+    if (ev.cup) {
+      const cupWon = (engine.trophies && engine.trophies.cups && engine.trophies.cups[ev.cup.id]) || 0;
+      trHtml += `<button class="btn-purple" onclick="window.uiOpenDrawer('tourney')">${cupWon===0 ? '🆕 未制霸！' : '🏆 本週限定：'}${ev.cup.name}</button>`;
+    }
+    else if (ev.leagues.length > 0) trHtml += `<button class="btn-gold" onclick="window.uiOpenDrawer('tourney')">🏟️ 第4週公式聯賽開打！</button>`;
+    if (s.lifespan <= 0) trHtml += `<button class="btn-danger" onclick="window.uiGraduate()">🎓 黃金期結束・辦理畢業</button>`;
+    const trEl = document.getElementById('topRightStageBtns');
+    if (trEl) trEl.innerHTML = trHtml;
+  }
+
+  function renderWeeklyLog() {
+    document.getElementById('weeklyLogBox').innerHTML = engine.weeklyLog.map(l => `<div class="log-line">${l}</div>`).join('');
+  }
+
+  function renderStudentCard() {
+    const el = document.getElementById('studentCard');
+    const s = engine.student;
+    if (!s) {
+      el.innerHTML = `<div class="card-title" style="font-size:15px;">🧑‍🎓 尚無在校學生</div><button class="btn-primary" onclick="window.uiOpenDrawer('mentors')">🎓 前往招募新生</button>`;
+      return;
+    }
+    const mSt = engine.getMoodState(s.mood);
+    const bLbl = engine.getBodyLabel(s.bodyType);
+    const pObj = PERSONALITIES.find(p => p.key === s.personalityKey);
+    const rankStr = ['E','D','C','B','A','S'][Math.min(5, s.leagueRankIdx)];
+    const avg7 = Math.round(['patk','pdef','matk','mdef','hit','eva','int'].reduce((a,k)=>a+s.stats[k],0)/7);
+    const moodBuffTxt = pObj && pObj.idealMoods.includes(mSt.id) ? '✨契合:訓+16%/戰UP' : (pObj && pObj.badMoods.includes(mSt.id) ? '⚠️不適:訓-14%' : '平穩');
+
+    // Classic Horizontal 8-Stat Progress Bars!
+    const statBars = Object.keys(STAT_LABELS).map(k => {
+      const val = s.stats[k];
+      const pct = Math.min(100, Math.round((val / 999) * 100));
+      const rk = s.growthRanks[k];
+      const rkCol = (rk==='S'||rk==='A') ? '#fbbf24' : (rk==='B' ? '#38bdf8' : '#94a3b8');
+      return `
+        <div class="hud-bar-row">
+          <span style="color:var(--muted);font-weight:700;">${STAT_LABELS[k]}</span>
+          <span style="color:${rkCol};font-weight:900;text-align:center;">${rk}</span>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${STAT_COLORS[k]};"></div></div>
+          <span style="text-align:right;font-weight:800;color:#f8fafc;">${val}</span>
+        </div>`;
+    }).join('');
+
+    // Discovered Ideal / Bad Mood States from training!
+    const idealLabels = (s.discoveredIdealMoods || []).map(id => {
+      const o = MOOD_STATES.find(x => x.id === id);
+      return o ? `${o.icon}${o.label}` : id;
+    });
+    const badLabels = (s.discoveredBadMoods || []).map(id => {
+      const o = MOOD_STATES.find(x => x.id === id);
+      return o ? `${o.icon}${o.label}` : id;
+    });
+
+    const usableCount = engine.items.filter(it => !it.notForSale && it.type !== 'recruit_boost' && (engine.inventory[it.id] || 0) > 0).length;
+    const blocked = isChoiceBlocked();
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:15.5px;font-weight:900;">🧑‍🎓 ${s.name}</span>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <span class="tag tag-blue">⏱️ 第${s.ageWeeks}週</span>
+          <span class="tag tag-gold">${rankStr}級</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">
+        <span class="tag tag-blue">${s.archetype}</span>
+        <span class="tag tag-green">${s.personality}</span>
+        ${(s.lineageGen||1)>1 ? `<span class="tag tag-gold">🔥第${s.lineageGen}代</span>` : ''}
+        ${s.traitWeapon ? `<span class="tag tag-purple">${s.traitName}</span>` : ''}
+        ${s.warned12Weeks && s.lifespan > 0 ? `<span class="tag tag-red">⏳ 黃金期尾聲</span>` : ''}
+        ${(() => { const pi = engine.getStudentPassiveInfo(s); return pi ? `<div style="width:100%;font-size:11px;color:#fde68a;background:rgba(180,83,9,0.22);border:1px solid rgba(251,191,36,0.35);border-radius:6px;padding:3px 6px;">✨ <b>${pi.name}</b>：${pi.desc}</div>` : ''; })()}
+        ${s.dressRequest ? `<div style="width:100%;font-size:11px;color:#f9a8d4;">🎟️ 換裝願望：想穿「<b>${s.dressRequest.name}</b>」</div>` : ''}
+      </div>
+
+      <!-- Fatigue & Affinity + Direct Rest & Quick Item Buttons right beside Fatigue! -->
+      <div style="background:rgba(15,23,42,0.75);border:1px solid #334155;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;"><span>⚡疲勞</span><b style="color:${s.fatigue>=60?'#f87171':'#f8fafc'};">${s.fatigue}%</b></div>
+            <div class="bar-bg" style="height:6px;"><div class="bar-fill" style="width:${s.fatigue}%;background:${s.fatigue>=60?'#f87171':'#38bdf8'};"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;"><span>💞親密</span><b>${s.affinity}</b></div>
+            <div class="bar-bg" style="height:6px;"><div class="bar-fill" style="width:${s.affinity}%;background:#f472b6;"></div></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+          <button class="btn-green" style="padding:4px 6px;font-size:12px;" onclick="window.uiRest()" ${(s.lifespan<=0||blocked)?'disabled':''}>🛏️ 棉被休息</button>
+          <button style="padding:4px 6px;font-size:12px;border-color:#c084fc;" onclick="window.uiOpenQuickItems()" ${(s.lifespan<=0||blocked)?'disabled':''}>🧪 用道具 (${engine.monthlyItemsLeft}/2)</button>
+        </div>
+
+      </div>
+
+      <div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">
+        <div>成長：<b>${s.growthA}</b>／隱藏B：${s.revealedGrowthB ? `<b style="color:#f472b6;">${s.growthB}</b>` : '<span style="color:#64748b;">???</span>'}｜非HP均 <b style="color:var(--accent);">${avg7}</b></div>
+        <div>狀態：<span style="color:${mSt.color};font-weight:700;">${mSt.label}</span> <span style="color:#fde047;">(${moodBuffTxt})</span></div>
+        <div>體型：<span style="color:${bLbl.color};font-weight:700;">${bLbl.label}</span></div>
+        ${idealLabels.length ? `<div style="color:#6ee7b7;">💡 已發現契合：<b>${idealLabels.join(' / ')}</b></div>` : ''}
+        ${badLabels.length ? `<div style="color:#fca5a5;">⚠️ 已發現不適：<b>${badLabels.join(' / ')}</b></div>` : ''}
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:3.5px;">${statBars}</div>
+
+      ${s.milestones ? `<div style="font-size:11px;border-top:1px solid #334155;padding-top:4px;line-height:1.35;">
+        <div style="font-weight:800;color:var(--gold);">🎯 畢業夢想目標</div>
+        ${s.milestones.map(m => `<div style="color:${m.done?'#6ee7b7':'#cbd5e1'};">${m.done?'✅':'⬜'} ${m.label}</div>`).join('')}
+      </div>` : ''}
+    `;
+  }
+
+  function renderHub() {
+    const box = document.getElementById('hubContent');
+    const s = engine.student;
+
+    if (activeTab === 'train') {
+      if (!s) { box.innerHTML = '<p style="color:var(--muted);">請先招募學生。</p>'; return; }
+      const light = engine.facilities.filter(f => f.tier === 'light');
+      const heavy = engine.facilities.filter(f => f.tier === 'heavy');
+      const dis = (s.lifespan <= 0 || !engine.monthlyMealChosen);
+
+      const renderCompactFac = (f) => {
+        const lv = engine.facilityLevels[f.id] || 1;
+        const tb = engine.getTrainingBonusInfo(f);
+        const isLast = (lastTrainedFacId === f.id);
+        const isPromised = (s.promisedGreatFacId === f.id);
+        const aptStr = Object.keys(f.gains).map(k => {
+          const rk = s.growthRanks[k] || 'C';
+          const col = (rk==='S'||rk==='A') ? '#fde047' : (rk==='B' ? '#7dd3fc' : '#cbd5e1');
+          return `<span style="color:${col};">${STAT_SHORT[k]}:${rk}</span>`;
+        }).join(' ');
+        const pills = Object.entries(f.gains).map(([k,v]) => `<span class="tag tag-green">${STAT_LABELS[k]}+${v}</span>`).join(' ')
+          + Object.entries(f.penalties || {}).map(([k,v])=>` <span class="tag tag-red">${STAT_LABELS[k]}${v}</span>`).join('');
+        return `
+          <button class="fac-pill-card ${f.tier==='heavy'?'heavy':''}" style="${isLast?'border-color:var(--gold);box-shadow:0 0 10px rgba(251,191,36,0.28);':''}" onclick="window.uiTrain('${f.id}')" ${dis?'disabled':''} title="${f.desc}">
+            <div style="display:flex;justify-content:space-between;align-items:center;width:100%;font-weight:800;font-size:13px;gap:4px;">
+              <span>${isPromised?'🔥必大成功 ': (isLast?'⭐ ':'')}${f.name} <span class="tag tag-gold">Lv.${lv}</span></span>
+              <span style="font-size:11px;font-weight:800;">${aptStr}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:3px;">${pills}</div>
+            <div style="font-size:11px;color:${tb.failPenalty>0?'#fca5a5':'var(--muted)'};">疲+${f.fatigue}${tb.note ? '｜' + tb.note.slice(0,14) : ''}</div>
+          </button>`;
+      };
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span style="font-weight:800;color:#7dd3fc;font-size:12.5px;">🔹 基礎輕訓（右上為該設施適性 Rank）</span>
+          <label style="font-size:12px;color:#fde68a;display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" ${keepTrainDrawerOpen?'checked':''} onchange="window.uiToggleKeepTrain(this.checked)" /> 📌 連續訓練（不自動收合）
+          </label>
+        </div>
+        <div class="fac-compact-grid">${light.map(renderCompactFac).join('')}</div>
+        <div style="font-weight:800;color:#fdba74;font-size:12.5px;margin-top:2px;">🔸 強化重訓（6 項・3 升 1 降）</div>
+        <div class="fac-heavy-grid">${heavy.map(renderCompactFac).join('')}</div>
+      `;
+    } else if (activeTab === 'expedition') {
+      if (!s) { box.innerHTML = '<p style="color:var(--muted);">請先招募學生。</p>'; return; }
+      const hasPass = (engine.inventory.expedition_pass || 0) > 0;
+      box.innerHTML = `
+        <div style="font-size:13px;color:#cbd5e1;">✈️ <b>海外交流修行（固定消耗 4 週／1 個月）</b>：大漲雙圍並有 <b>78% 高機率領悟該地專屬強招</b>（含剋制迴避的高命中技與魔導技）！${hasPass ? '<span class="tag tag-purple">已持有半價券，本次費用自動 5 折！</span>' : ''}</div>
+        <div class="fac-grid">
+          ${engine.expeditions.map(ex => {
+            const cost = hasPass ? Math.round(ex.cost * 0.5) : ex.cost;
+            const gStr = Object.entries(ex.gains).map(([k,v])=>`${STAT_LABELS[k]}+${v}`).join(' ');
+            const skNames = ex.learnableSkills.map(id => {
+              const sk = engine.skillMap[id];
+              const owned = s.skills.some(x => x.id === id);
+              return `<span class="tag ${owned?'tag-green':'tag-purple'}">${sk.name}${owned?'(已會)':''}</span>`;
+            }).join(' ');
+            return `
+              <div class="fac-card" style="border-color:rgba(192,132,252,0.45);">
+                <div class="fac-head">
+                  <span>🌍 ${ex.name}</span>
+                  <span class="tag tag-gold">${cost} G / 4週</span>
+                </div>
+                <div style="font-size:12px;color:#6ee7b7;font-weight:700;">基礎增幅：${gStr}｜疲勞 +${ex.fatigue}</div>
+                <div style="font-size:12px;">可領悟招式：${skNames}</div>
+                <div style="font-size:11.5px;color:var(--muted);">${ex.desc}</div>
+                <button class="btn-purple" style="margin-top:4px;" onclick="window.uiExpedition('${ex.id}')" ${(s.lifespan<=0||engine.gold<cost)?'disabled':''}>出發海外修行 (-${cost} G)</button>
+              </div>`;
+          }).join('')}
+        </div>`;
+    } else if (activeTab === 'tourney') {
+      if (!s) { box.innerHTML = '<p style="color:var(--muted);">請先招募學生。</p>'; return; }
+      const ev = engine.getAvailableEventsThisWeek();
+      const fmtName = { round_robin_4: '4人循環賽 (3場)', elim_4: '4強淘汰賽 (2場)', elim_8: '8強盛大賽 (3場)' };
+
+      let html = `<div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:9px 11px;font-size:13px;">
+        📅 <b>學園全年賽程（第 ${engine.month} 月 第 ${engine.week} 週）</b>：每月第 4 週開打公式聯賽，全年共有 <b>9 大主題特殊盃賽</b>（各於指定月份第 2 週開打）：
+        <div class="cal-strip" style="margin-top:6px;">
+          ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
+            const c = engine.specialCups.find(x => x.month === m);
+            const cWon = c ? ((engine.trophies && engine.trophies.cups && engine.trophies.cups[c.id]) || 0) : 0;
+            return `<div class="cal-cell ${m===engine.month?'now':''}"><b>${m}月</b>${c ? (cWon > 0 ? ' <span style="color:#4ade80;font-size:10px;">✅</span>' : ' <span style="color:#facc15;font-size:10px;">🆕</span>') : ''}<br>${c ? `<span style="color:#f5d0fe;">${c.name.slice(0,7)}</span><br><span style="color:#fde047;font-size:10px;">${c.recRank||''}</span>` : '<span style="color:#64748b;">公式聯賽</span>'}</div>`;
+          }).join('')}
+        </div>
+      </div>`;
+
+      if (ev.cup) {
+        html += `
+          <div class="fac-card" style="border-color:var(--purple);background:rgba(107,33,168,0.16);">
+            <div class="fac-head">
+              <span style="font-size:15px;color:#f5d0fe;">${ev.cup.name} ${((engine.trophies&&engine.trophies.cups&&engine.trophies.cups[ev.cup.id])||0)>0 ? `<span class="tag tag-green">🏆 已奪冠 ×${engine.trophies.cups[ev.cup.id]}</span>` : '<span class="tag tag-gold">🆕 未奪冠</span>'}</span>
+              <span><span class="tag tag-gold">${ev.cup.recRank || '建議C級'}</span> <span class="tag tag-purple">${fmtName[ev.cup.format]}</span></span>
+            </div>
+            <div style="font-size:13px;color:var(--gold);font-weight:700;">🏆 冠軍獎金 ${ev.cup.prize.toLocaleString()} G＋特獎：${ev.cup.rewardName}</div>
+            <div style="font-size:12px;color:#cbd5e1;">${ev.cup.desc}</div>
+            <button class="btn-purple" onclick="window.uiStartCup('${ev.cup.id}')">⚔️ 立即報名本週特殊盃賽</button>
+          </div>`;
+      }
+
+      if (ev.leagues.length > 0) {
+        html += `<div style="font-weight:700;color:var(--gold);">🏟️ 本週（第 4 週）可報名公式聯賽（支援格上挑戰 1 級）：</div><div class="fac-grid">`;
+        ev.leagues.forEach(lg => {
+          html += `
+            <div class="fac-card" style="border-color:rgba(251,191,36,0.45);">
+              <div class="fac-head">
+                <span>${lg.name} ${((engine.trophies&&engine.trophies.leagues&&engine.trophies.leagues[lg.rank])||0)>0 ? `<span class="tag tag-green">🏆 已奪冠 ×${engine.trophies.leagues[lg.rank]}</span>` : '<span class="tag tag-gold">🆕 未奪冠</span>'}</span>
+                <span class="tag tag-gold">${fmtName[lg.format]}</span>
+              </div>
+              <div style="font-size:12.5px;color:#fde68a;font-weight:700;">冠軍 ${lg.prize.toLocaleString()} G｜亞軍 ${lg.runnerUpPrize.toLocaleString()} G｜名聲 +${lg.fame}</div>
+              <div style="font-size:12px;color:var(--muted);">${lg.desc}</div>
+              <button class="btn-gold" onclick="window.uiStartLeague('${lg.id}')">⚔️ 報名參加</button>
+            </div>`;
+        });
+        html += `</div>`;
+      } else if (!ev.cup) {
+        const nextCup = engine.specialCups.find(c => c.month > engine.month || (c.month === engine.month && c.week > engine.week)) || engine.specialCups[0];
+        html += `<div class="fac-card"><div style="color:var(--muted);">本週沒有賽事（公式聯賽於每月第 4 週開放）。<br>下場特殊盃賽：<b>${nextCup.month} 月 第 ${nextCup.week} 週【${nextCup.name}】</b>（獎金 ${nextCup.prize.toLocaleString()} G＋${nextCup.rewardName}）。</div></div>`;
+      }
+      // Fixed Academy Rivals Intel Dossier!
+      html += `<div style="font-weight:700;color:var(--pink);margin-top:8px;">📓 學園王牌宿敵情報冊（初次交手隱藏半數能力與底牌・戰後永久解鎖！）</div><div class="fac-grid">`;
+      engine.rivals.forEach(rv => {
+        const rec = engine.scoutedRivals && engine.scoutedRivals[rv.id];
+        if (!rec) {
+          html += `<div class="fac-card" style="opacity:0.7;"><div class="fac-head"><span>🔒 ${rv.rank}級宿敵・???</span><span class="tag tag-red">未交手</span></div><div style="font-size:12px;color:var(--muted);">在 ${rv.rank} 級聯賽或盃賽交手一次後解鎖完整情報與招式。</div></div>`;
+        } else {
+          html += `<div class="fac-card" style="border-color:rgba(244,114,182,0.5);">
+            <div class="fac-head"><span>⭐ ${rv.name} <span class="tag tag-gold">${rv.rank}級</span></span><span class="tag tag-green">${rec.wins}勝 ${rec.losses}敗</span></div>
+            <div style="font-size:11.5px;color:var(--muted);">${rv.title}｜性格:${rv.personality}｜${rv.quote}</div>
+            <div class="mini-stat-grid">${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:10px;color:var(--muted);">${STAT_LABELS[k]}</div><b>${rv.stats[k]}</b></div>`).join('')}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">${rv.skills.map(sk=>`<span class="tag tag-purple">${engine.skillMap[sk.id]?engine.skillMap[sk.id].name:sk.id}</span>`).join('')}</div>
+          </div>`;
+        }
+      });
+      html += `</div>`;
+      box.innerHTML = html;
+    } else if (activeTab === 'skills') {
+      if (!s) { box.innerHTML = '<p style="color:var(--muted);">請先招募學生。</p>'; return; }
+      engine._ensureStudentSkillsMeta(s);
+      const wishes = engine.evaluateWishes();
+      const eqSkills = s.skills.map((sk, idx) => ({ sk, idx })).filter(x => x.sk.equipped);
+      const libSkills = s.skills.map((sk, idx) => ({ sk, idx })).filter(x => !x.sk.equipped);
+      const focCount = eqSkills.filter(x => x.sk.focused).length;
+      const renderSkillCard = ({ sk, idx }, isEq) => {
+        const d = engine.skillMap[sk.id];
+        return `
+          <div class="skill-card ${sk.locked?'locked':''}" style="${sk.focused?'border-color:#facc15;background:rgba(250,204,21,0.08);':''}">
+            <div class="fac-head">
+              <span>${sk.focused?'⭐ ':''}${d.name} <span class="tag tag-blue">Lv.${sk.lv}</span></span>
+              <span style="display:flex;gap:4px;flex-wrap:wrap;">
+                ${isEq ? `<button style="padding:2px 7px;font-size:11px;${sk.focused?'border-color:#facc15;background:#713f12;color:#fef08a;':''}" onclick="window.uiToggleSkillFocus(${idx})" title="演武場與賽後升級 75% 優先提升星標招式">${sk.focused?'★ 重點中':'☆ 重點'}</button>` : ''}
+                ${isEq ? `<button style="padding:2px 7px;font-size:11px;" onclick="window.uiTogglePreLock(${idx})">${sk.locked?'🔒停用':'✅自動'}</button>` : ''}
+                <button style="padding:2px 7px;font-size:11px;" onclick="window.uiToggleSkillEquip(${idx})">${isEq?'⬇️ 書庫':'⬆️ 出戰'}</button>
+              </span>
+            </div>
+            <div style="font-size:12px;display:flex;flex-wrap:wrap;gap:5px;">
+              <span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}">${d.dmgType==='mag'?'魔攻':'物攻'}</span>
+              <span class="tag tag-blue">${RANGE_LABEL[d.range]}</span>
+              <span class="tag tag-gold">傷${d.dmgRank} 命${d.hitRank}</span>
+              ${d.critRank ? `<span class="tag tag-orange">暴${d.critRank}</span>` : ''}
+              ${d.gutsDmgRank ? `<span class="tag tag-purple">氣傷${d.gutsDmgRank}</span>` : ''}
+              ${d.status ? `<span class="tag tag-red">${STATUS_DESC[d.status]||d.status}</span>` : ''}
+              <span class="tag">耗氣 ${d.gutsCost}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);">${d.desc}</div>
+          </div>`;
+      };
+      box.innerHTML = `
+        <div style="font-weight:700;color:var(--accent);">⚔️ 出戰招式槽（${eqSkills.length}/9 招｜★重點修練 ${focCount}/2 招）</div>
+        <div style="font-size:12px;color:#fde68a;">演武場與賽後升級<b>只會升出戰槽</b>的招式，點亮 <b>★ 重點修練</b>（最多 2 招）可讓 75% 升級集中灌給主力大招！</div>
+        <div class="fac-grid">
+          ${eqSkills.map(x => renderSkillCard(x, true)).join('')}
+        </div>
+        <div style="font-weight:700;color:#94a3b8;margin-top:6px;">📚 招式書庫（${libSkills.length} 招・未出戰且不搶升級）</div>
+        ${libSkills.length === 0 ? '<div style="font-size:12px;color:var(--muted);">目前沒有收進書庫的過渡招。學到上位招後可隨時按「⬇️ 書庫」收納。</div>' : `<div class="fac-grid">${libSkills.map(x => renderSkillCard(x, false)).join('')}</div>`}
+
+        <div style="font-weight:700;color:var(--pink);margin-top:6px;">💖 隱藏偏好與【心境共鳴覺醒】（目前滿足 ${wishes.metCount}/5｜已觸發共鳴 Lv.${s.wishes.resonanceTier}）</div>
+        <div style="font-size:12px;color:var(--muted);">透過月初談話與日常互動逐步揭露角色真正喜歡的狀態；同時滿足 <b>3 項</b>觸發共鳴 Lv.1（雙圍突破＋減壓），滿足 <b>4 項</b>觸發完全體共鳴 Lv.2（領悟強招＋750G＋導師繼承率+20%）！</div>
+        <div class="fac-grid">
+          ${wishes.items.map(it => `
+            <div class="fac-card" style="border-color:${it.met?'var(--green)':'#334155'};">
+              <div style="font-weight:700;font-size:13px;">${it.met ? '✅ 已滿足' : '⬜ 未滿足'}｜${it.revealed ? it.text : '<span style="color:#64748b;">???（透過談話或日常探索揭露）</span>'}</div>
+            </div>`).join('')}
+        </div>
+      `;
+    } else if (activeTab === 'shop') {
+      const hasTicket = (engine.inventory.style_ticket || 0) > 0;
+      box.innerHTML = `
+        <div style="font-weight:700;color:var(--green);">🧪 道具商店（不販售延長壽命道具｜本月剩餘使用次數：<b style="color:var(--gold);">${engine.monthlyItemsLeft}/2</b>）</div>
+        <div class="fac-grid">
+          ${engine.items.filter(it => !it.notForSale).map(it => {
+            const cnt = engine.inventory[it.id] || 0;
+            return `
+              <div class="fac-card">
+                <div class="fac-head"><span>${it.name} <span class="tag tag-blue">持有 ${cnt}</span></span><span class="tag tag-gold">${it.cost} G</span></div>
+                <div style="font-size:11.5px;color:var(--muted);">${it.desc}</div>
+                <div style="display:flex;gap:6px;margin-top:4px;">
+                  <button onclick="window.uiBuyItem('${it.id}')" ${engine.gold < it.cost ? 'disabled' : ''}>購買</button>
+                  ${it.type !== 'recruit_boost' ? `<button class="btn-green" onclick="window.uiUseItem('${it.id}')" ${(cnt<=0||!s||engine.monthlyItemsLeft<=0)?'disabled':''}>使用</button>` : ''}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+        <div style="font-weight:700;color:var(--pink);margin-top:4px;">👗 造型商店（僅供當前學生單獨解鎖）${hasTicket ? '<span class="tag tag-pink">持有造型禮券，可免費解鎖1件！</span>' : ''}</div>
+        <div style="font-size:12px;color:#f9a8d4;">👀 點擊未購買的服裝／髮型會<b>先在主舞台免費試穿預覽</b>，滿意再按確認購買！</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${engine.styleOutfits.map(o => {
+            const owned = s && s.ownedOutfits.includes(o.id);
+            const eq = s && s.outfit === o.id;
+            const trying = previewOutfit === o.id;
+            const isWish = s && s.wishes && s.wishes.revealed.style && s.wishes.prefStyle.kind==='outfit' && s.wishes.prefStyle.id===o.id;
+            const uncollected = !(engine.codex && engine.codex.outfits && engine.codex.outfits[o.id]);
+            return `<button onclick="window.uiTryOrEquipStyle('outfit','${o.id}')" ${!s?'disabled':''} style="${trying?'border-color:#f472b6;background:#831843;':(eq?'border-color:var(--gold);background:#334155;':'')}">${uncollected?'🆕':''}${isWish?'💖':''}${o.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'👀試穿中':(hasTicket?'🎟️免費':o.cost+'G')))}</button>`;
+          }).join('')}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${engine.styleHairs.map(h => {
+            const owned = s && s.ownedHairs.includes(h.id);
+            const eq = s && s.hair === h.id;
+            const trying = previewHair === h.id;
+            const isWish = s && s.wishes && s.wishes.revealed.style && s.wishes.prefStyle.kind==='hair' && s.wishes.prefStyle.id===h.id;
+            const uncollected = !(engine.codex && engine.codex.hairs && engine.codex.hairs[h.id]);
+            return `<button onclick="window.uiTryOrEquipStyle('hair','${h.id}')" ${!s?'disabled':''} style="${trying?'border-color:#f472b6;background:#831843;':(eq?'border-color:var(--gold);background:#334155;':'')}">${uncollected?'🆕':''}${isWish?'💖':''}${h.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'👀試穿中':(hasTicket?'🎟️免費':h.cost+'G')))}</button>`;
+          }).join('')}
+        </div>
+        <div style="font-weight:700;color:#c084fc;margin-top:6px;">🎨 染髮沙龍（8 色自由染髮・免費試色預覽・已解鎖可隨時切換）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${(window.HAIR_COLOR_CATALOG || []).map(hc => {
+            const ownedCols = (s && Array.isArray(s.ownedHairColors)) ? s.ownedHairColors : (s ? [s.hairColorIdx || 0] : []);
+            const owned = ownedCols.includes(hc.idx);
+            const eq = s && (s.hairColorIdx || 0) === hc.idx;
+            const trying = previewHairColor === hc.idx;
+            const uncollected = !(engine.codex && engine.codex.hairColors && engine.codex.hairColors[String(hc.idx)]);
+            return `<button onclick="window.uiTryOrEquipHairColor(${hc.idx})" ${!s?'disabled':''} style="display:inline-flex;align-items:center;gap:5px;${trying?'border-color:#f472b6;background:#831843;':(eq?'border-color:var(--gold);background:#334155;':'')}"><span style="width:11px;height:11px;border-radius:50%;background:${hc.hex};border:1px solid rgba(255,255,255,0.65);display:inline-block;"></span>${uncollected?'🆕':''}${hc.name} ${eq?'(目前)':(owned?'(已購)':(trying?'👀試色中':(hasTicket?'🎟️免費':hc.cost+'G')))}</button>`;
+          }).join('')}
+        </div>
+      `;
+    } else if (activeTab === 'mentors') {
+      const pricing = engine.getRecruitPricing();
+      box.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <div style="font-weight:700;color:var(--gold);">🎓 招生招募＆免費 3 次導師畢業繼承</div>
+          ${s ? `<button class="btn-danger" onclick="window.uiGraduate()">🎓 讓「${s.name}」立即畢業登錄導師</button>` : ''}
+        </div>
+        <div class="fac-grid">
+          ${['free','silver','gold'].map(tier => {
+            const p = pricing[tier];
+            const ok = !s && engine.gold >= p.cost && engine.fame >= p.minFame;
+            return `
+              <div class="fac-card">
+                <div class="fac-head"><span>${tier==='free'?'🌱 免費入學':(tier==='silver'?'🥈 白銀招募':'👑 黃金名門')}</span><span class="tag tag-gold">${p.cost} G</span></div>
+                <div style="font-size:12px;color:var(--muted);">${p.label}</div>
+                <button class="btn-primary" onclick="window.uiOpenRecruit('${tier}')" ${ok?'':'disabled'}>${s ? '須先讓現任學生畢業' : (engine.fame < p.minFame ? `需名聲 ${p.minFame}` : '開始三選一招募')}</button>
+              </div>`;
+          }).join('')}
+        </div>
+
+        <div style="font-weight:700;color:var(--accent);margin-top:4px;">🏅 畢業生導師名冊（完整能力與招式一覽・每位免費指導 3 屆）</div>
+        ${engine.mentors.length === 0 ? '<div style="color:var(--muted);font-size:13px;">尚無畢業導師。培養學生畢業後即可在這裡檢視完整 8 圍能力與招式，並於招募新生時免費繼承！</div>' : ''}
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${engine.mentors.map((m, mi) => `
+            <div class="fac-card mentor-row" style="border-color:rgba(56,189,248,0.45);">
+              <div class="mentor-thumb"><canvas id="mentorThumb_${mi}" width="84" height="104"></canvas></div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+              <div class="fac-head">
+                <span>🎓 ${m.name} <span class="tag tag-gold">${m.leagueRank}級畢業</span> <span class="tag tag-purple">${m.traitName}</span></span>
+                <span><span class="tag tag-green">剩餘 ${m.usesLeft}/3 次</span> ${s ? `<button style="padding:2px 8px;font-size:11.5px;margin-left:4px;border-color:#fbbf24;" onclick="window.uiSparMentor('${m.id}')">⚔️ 友誼切磋</button>` : ''}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">性格：${m.personality}｜成長：${m.growthA}${m.resonanceTier>=2?'｜👑 完全體共鳴 (+20%繼承率)':''}</div>
+              <div class="mini-stat-grid">
+                ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="color:var(--muted);font-size:11px;">${STAT_LABELS[k]}</div><b>${m.stats[k]}</b></div>`).join('')}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;">
+                ${m.skills.map(sk => {
+                  const d = engine.skillMap[sk.id];
+                  return `<span class="tag tag-blue">${d?d.name:sk.id} Lv.${sk.lv}</span>`;
+                }).join('')}
+              </div>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">🏆 聯賽獎盃櫃、傳說殿堂、學園成就與圖鑑已整合至底部 <b>「📖 圖鑑＆成就」</b> 頁面！</div>
+      `;
+      requestAnimationFrame(() => {
+        engine.mentors.forEach((m, mi) => {
+          const cv = document.getElementById('mentorThumb_' + mi);
+          if (!cv) return;
+          const ctx = cv.getContext('2d');
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          drawDollOnCtx(ctx, m, 'idle', 'happy', 42, 96, 0.19, 1, m.traitWeapon, false, 0);
+        });
+      });
+    } else if (activeTab === 'codex') {
+      engine._ensureCodexAndAchievements();
+      const tr = engine.trophies || { leagues: {}, cups: {}, sClears: 0, legends: [] };
+      const cx = engine.codex || { weapons: {}, skills: {}, outfits: {}, hairs: {}, hairColors: {} };
+      const achDefs = window.ACHIEVEMENT_DEFS || [];
+      const unlockedAch = achDefs.filter(a => engine.achievements && engine.achievements[a.id]).length;
+      const totalSkills = engine.skills.length;
+      const seenSkills = Object.keys(cx.skills || {}).length;
+      const wepDefs = window.WEAPON_TRAITS || [];
+      const seenWeps = Object.keys(cx.weapons || {}).length;
+
+      let subHtml = '';
+      if (codexSubTab === 'trophies') {
+        subHtml = `
+          <div style="font-weight:700;color:var(--gold);">🏆 聯賽獎盃櫃（S 級稱霸：${tr.sClears || 0} 次）</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${['E','D','C','B','A','S'].map(rk => {
+              const cnt = (tr.leagues && tr.leagues[rk]) || 0;
+              return `<span class="tag ${cnt>0?'tag-gold':'tag-blue'}" style="${cnt===0?'opacity:0.42;':''}padding:4px 8px;font-size:12px;">🏆 ${rk}級聯賽 ×${cnt}</span>`;
+            }).join('')}
+          </div>
+          <div style="font-weight:700;color:#c084fc;margin-top:6px;">👑 季節特別盃獎盃（已奪冠 ${Object.values(tr.cups||{}).filter(v=>v>0).length}/${engine.specialCups.length} 種）</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${engine.specialCups.map(cp => {
+              const cnt = (tr.cups && tr.cups[cp.id]) || 0;
+              return `<span class="tag ${cnt>0?'tag-purple':'tag-blue'}" style="${cnt===0?'opacity:0.42;':''}padding:4px 8px;font-size:12px;">👑 ${cp.name} ×${cnt}</span>`;
+            }).join('')}
+          </div>
+          <div style="font-weight:700;color:var(--accent);margin-top:8px;">✨ S 級傳說霸主殿堂</div>
+          ${(tr.legends && tr.legends.length) ? `
+            <div class="fac-grid">
+              ${tr.legends.map(lg => `<div class="fac-card" style="border-color:var(--gold);"><div class="fac-head"><span>👑 ${lg.name}</span><span class="tag tag-gold">Y${lg.year} M${lg.month}</span></div><div style="font-size:11.5px;color:var(--muted);">${lg.traitName}<br>HP ${lg.stats.hp}｜物攻 ${lg.stats.patk}｜魔攻 ${lg.stats.matk}｜命中 ${lg.stats.hit}</div></div>`).join('')}
+            </div>` : '<div style="font-size:12.5px;color:var(--muted);">尚未誕生 S 級聯賽霸主。稱霸 S 級聯賽後將永久銘刻於此！</div>'}
+          ${s ? `<div class="fac-card" style="margin-top:6px;border-color:#334155;"><div style="font-weight:700;font-size:12.5px;color:#93c5fd;">📊 本屆「${s.name}」累計紀錄</div><div style="font-size:12px;color:var(--muted);">訓練 <b>${s.trainCount||0}</b> 次｜棉被休養 <b>${s.restCount||0}</b> 次｜海外修行 <b>${s.expeditionCount||0}</b> 次｜正式出賽 <b>${s.battleCount||0}</b> 場（${s.battleWins||0}勝 ${s.battleLosses||0}敗）</div></div>` : ''}
+        `;
+      } else if (codexSubTab === 'achievements') {
+        subHtml = `
+          <div style="font-size:12.5px;color:var(--muted);">已達成 <b style="color:var(--gold);">${unlockedAch} / ${achDefs.length}</b> 項學園成就（達成自動發放一次性資金／名聲獎勵）</div>
+          <div class="fac-grid">
+            ${achDefs.map(a => {
+              const rec = engine.achievements && engine.achievements[a.id];
+              const rw = [a.rewardGold ? `+${a.rewardGold}G` : '', a.rewardFame ? `名聲+${a.rewardFame}` : ''].filter(Boolean).join(' ');
+              return `
+                <div class="fac-card" style="border-color:${rec ? 'var(--gold)' : '#334155'};opacity:${rec ? '1' : '0.72'};">
+                  <div class="fac-head">
+                    <span>${a.icon} ${a.name}</span>
+                    <span class="tag ${rec ? 'tag-gold' : 'tag-blue'}">${rec ? `✅ Y${rec.year}M${rec.month}` : '未達成'}</span>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--muted);">${a.desc}</div>
+                  <div style="font-size:11px;color:${rec ? '#4ade80' : '#fbbf24'};">獎勵：${rw}</div>
+                </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const rangeLabels = { close: '近距招式', mid: '中距招式', far: '遠距招式' };
+        subHtml = `
+          <div style="font-weight:700;color:#fbbf24;">🗡️ 武器特質圖鑑（${seenWeps} / ${wepDefs.length}）</div>
+          <div class="fac-grid">
+            ${wepDefs.map(wt => {
+              const seen = !!(cx.weapons && cx.weapons[wt.weapon]);
+              return `
+                <div class="fac-card" style="border-color:${seen ? '#fbbf24' : '#334155'};opacity:${seen ? '1' : '0.55'};">
+                  <div class="fac-head"><span>${seen ? wt.trait : '？？？'}</span><span class="tag ${seen ? 'tag-purple' : 'tag-blue'}">${seen ? wt.rarity : '未發現'}</span></div>
+                  <div style="font-size:11.5px;color:var(--muted);">${seen ? `${wt.passiveDesc || ''}` : '培育擁有此武器特質的學生即可收錄'}</div>
+                </div>`;
+            }).join('')}
+          </div>
+          <div style="font-weight:700;color:#f472b6;margin-top:6px;">🎨 造型＆染髮收集度</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">
+            <span class="tag tag-pink">👗 服裝 ${Object.keys(cx.outfits||{}).length}/${engine.styleOutfits.length}</span>
+            <span class="tag tag-purple">💇 髮型 ${Object.keys(cx.hairs||{}).length}/${engine.styleHairs.length}</span>
+            <span class="tag tag-blue">🎨 髮色 ${Object.keys(cx.hairColors||{}).length}/${(window.HAIR_COLOR_CATALOG||[]).length}</span>
+          </div>
+          <div style="font-weight:700;color:#38bdf8;margin-top:6px;">📘 招式圖鑑（${seenSkills} / ${totalSkills}）</div>
+          ${['close','mid','far'].map(rg => {
+            const list = engine.skills.filter(sk => sk.range === rg);
+            return `
+              <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-top:4px;">▸ ${rangeLabels[rg]}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                ${list.map(sk => {
+                  const maxLv = cx.skills && cx.skills[sk.id];
+                  if (!maxLv) return `<span class="tag tag-blue" style="opacity:0.38;">???</span>`;
+                  return `<span class="tag tag-green" title="傷害${sk.dmgRank} / 命中${sk.hitRank} / 耗氣${sk.guts}">${sk.name} <small>(傷${sk.dmgRank}/命${sk.hitRank}・MaxLv.${maxLv})</small></span>`;
+                }).join('')}
+              </div>`;
+          }).join('')}
+        `;
+      }
+
+      box.innerHTML = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="${codexSubTab==='trophies'?'btn-gold':''}" onclick="window.uiSetCodexTab('trophies')">🏆 獎盃殿堂</button>
+          <button class="${codexSubTab==='achievements'?'btn-gold':''}" onclick="window.uiSetCodexTab('achievements')">🏅 學園成就 (${unlockedAch}/${achDefs.length})</button>
+          <button class="${codexSubTab==='encyclopedia'?'btn-gold':''}" onclick="window.uiSetCodexTab('encyclopedia')">📖 學園圖鑑 (${seenSkills}/${totalSkills})</button>
+        </div>
+        ${subHtml}
+      `;
+    }
+  }
+
+  // ===== MODALS =====
+  function openModal(html) {
+    document.getElementById('modalBox').innerHTML = html;
+    document.getElementById('modalBackdrop').classList.remove('hidden');
+  }
+  function closeModal() {
+    document.getElementById('modalBackdrop').classList.add('hidden');
+  }
+
+  function showMonthlyMeetingModal() {
+    const m = engine.pendingMonthlyMeeting;
+    const bar = document.getElementById('inlineMealBar');
+    if (!m || !bar) { if (bar) bar.classList.add('hidden'); return; }
+    const s = engine.student;
+    // Put Monthly Talk right inside the Hero Stage VN Dialogue Box!
+    vnSpeakerTxt = `📅 ${m.title}`;
+    vnBodyTxt = m.lines.join(' ｜ ');
+    stageBubbleText = (m.lines[0] || '').slice(0, 62);
+    stageBubbleTimer = 5.5;
+    if (m.giftMsg) {
+      SFX.great();
+      spawnRaisingFloats([{ text: m.giftMsg, color: '#fde047', big: true }]);
+    }
+    document.getElementById('vnSpeaker').textContent = vnSpeakerTxt;
+    document.getElementById('vnText').textContent = vnBodyTxt;
+
+    drawerOpen = true;
+    document.getElementById('hubContent').classList.add('hidden');
+    bar.classList.remove('hidden');
+    syncDrawerDOM(DRAWER_TITLES.meal);
+    bar.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-weight:900;color:var(--gold);font-size:14px;">🍽️ 請選擇第 ${engine.month} 月伙食（一次扣整月餐費｜目前資金 ${engine.gold.toLocaleString()} G）</span>
+        <span style="font-size:12px;color:#6ee7b7;">${s && (s.discoveredIdealMoods||[]).length ? '💡 已知契合：' + s.discoveredIdealMoods.map(id => (MOOD_STATES.find(x=>x.id===id)||{}).label).join('/') : '⚠️ 餘額歸負即破產'}</span>
+      </div>
+      <div class="meal-grid-compact">
+        ${engine.meals.map(meal => {
+          const rem = engine.gold - meal.cost;
+          const isKnownFav = s && s.wishes.revealed.meal && s.wishes.prefMeal === meal.id;
+          return `
+            <button class="fac-pill-card" style="border-color:${isKnownFav?'var(--pink)':(rem<0?'var(--red)':'#475569')};" onclick="window.uiChooseMeal('${meal.id}')">
+              <div style="display:flex;justify-content:space-between;width:100%;font-weight:800;font-size:13px;">
+                <span>${meal.name} ${isKnownFav?'💖':''}</span>
+                <span style="color:var(--gold);">${meal.cost} G</span>
+              </div>
+              <div style="font-size:11.5px;color:#cbd5e1;">疲${meal.fatigueDelta} 情${meal.moodDelta>=0?'+':''}${meal.moodDelta} 體${meal.bodyDelta>=0?'+':''}${meal.bodyDelta} 親${meal.affinityDelta>=0?'+':''}${meal.affinityDelta}</div>
+              <div style="font-size:11px;color:${rem<0?'#f87171':'#6ee7b7'};">選後餘額：${rem.toLocaleString()} G</div>
+            </button>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function showTournamentLobbyModal() {
+    const t = engine.activeTournament;
+    if (!t) return;
+    const s = engine.student;
+    const opp = engine.getCurrentTournamentOpponent();
+
+    let bracketHtml = '';
+    if (t.format === 'round_robin_4') {
+      const sorted = [...t.participants].sort((a,b) => (b.pts - a.pts) || (b.wins - a.wins));
+      bracketHtml = `
+        <div style="font-weight:700;color:var(--gold);">📊 4 人循環賽積分榜（第 ${t.round + 1} / ${t.totalRounds} 輪）</div>
+        <table class="standings">
+          <tr><th>名次</th><th>選手</th><th>勝</th><th>平</th><th>敗</th><th>積分</th></tr>
+          ${sorted.map((p,i)=>`<tr class="${p.isPlayer?'row-player':''}"><td>${i+1}</td><td>${p.name}</td><td>${p.wins}</td><td>${p.draws}</td><td>${p.losses}</td><td><b>${p.pts}</b></td></tr>`).join('')}
+        </table>`;
+    } else {
+      const rName = t.roundNames[t.round] || `第 ${t.round+1} 輪`;
+      bracketHtml = `
+        <div style="font-weight:700;color:var(--gold);">🏆 ${t.format==='elim_8'?'8 強盛大淘汰賽':'4 強淘汰賽'} — 當前階段：<span style="color:var(--accent);">${rName}</span>（第 ${t.round+1} / ${t.totalRounds} 戰）</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;">
+          ${t.roundNames.map((rn, idx) => `<span class="tag ${idx < t.round ? 'tag-green' : (idx === t.round ? 'tag-gold' : 'tag-blue')}">${idx < t.round ? '✅ ' : (idx === t.round ? '⚔️ ' : '')}${rn}</span>`).join(' ➡️ ')}
+        </div>`;
+    }
+
+    const renderFighterScout = (f, isPlayer) => `
+      <div class="fac-card" style="border-color:${isPlayer?'var(--accent)':'var(--red)'};">
+        <div class="fac-head">
+          <span>${isPlayer?'🔵 我方：':'🔴 對手：'}${f.name}</span>
+          <span class="tag tag-purple">${f.personality}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">${f.title || f.traitName || ''}｜體型：${engine.getBodyLabel(f.bodyType).short}</div>
+        ${!isPlayer && isRivalMasked(f) ? '<div class="tag tag-red">🔒 初遇王牌宿敵：半數能力與底牌未知（交手後永久登錄情報冊！）</div>' : ''}
+        ${!isPlayer && f.quote ? `<div style="font-size:12px;color:#fde68a;font-style:italic;">${f.quote}</div>` : ''}
+        <div class="mini-stat-grid">
+          ${Object.keys(STAT_LABELS).map((k, ki) => {
+            const hide = !isPlayer && isRivalMasked(f) && (ki % 2 === 1);
+            return `<div class="mini-stat"><div style="color:var(--muted);font-size:11px;">${STAT_LABELS[k]}</div><b>${hide ? '???' : f.stats[k]}</b></div>`;
+          }).join('')}
+        </div>
+        <div style="font-size:12px;font-weight:700;margin-top:4px;">攜帶招式${isPlayer?'（賽前可點選鎖定／解鎖）':''}：</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          ${f.skills.map((sk, idx) => {
+            const d = engine.skillMap[sk.id];
+            if (isPlayer) {
+              return `<button style="padding:3px 7px;font-size:11.5px;${sk.locked?'opacity:0.45;text-decoration:line-through;':''}" onclick="window.uiTogglePreLock(${idx}, true)">${sk.locked?'🔒':'✅'} ${d.name}(${d.dmgType==='mag'?'魔':'物'}・${RANGE_LABEL[d.range]}・傷${d.dmgRank}/命${d.hitRank})</button>`;
+            }
+            if (isRivalMasked(f) && idx >= 2) {
+              return `<span class="tag" style="background:#334155;color:#94a3b8;">🔒 未知底牌招式</span>`;
+            }
+            return `<span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}">${d.name} (${d.dmgType==='mag'?'魔':'物'}・${RANGE_LABEL[d.range]}・傷${d.dmgRank}/命${d.hitRank})</span>`;
+          }).join('')}
+        </div>
+      </div>`;
+
+    openModal(`
+      <div class="card-title" style="font-size:17px;color:var(--gold);">🏟️ ${t.def.name} — 賽前情報與對戰整備</div>
+      ${bracketHtml}
+      <div class="scout-grid">
+        ${renderFighterScout(s, true)}
+        ${renderFighterScout(opp, false)}
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn-gold" style="font-size:15px;padding:10px 22px;" onclick="window.uiLaunchMatch()">⚔️ 進入競技場開打！</button>
+      </div>
+    `);
+  }
+
+  function showRecruitModal(tier) {
+    pendingRecruitTier = tier;
+    const useCharm = (engine.inventory.trait_charm || 0) > 0;
+    recruitCandidates = engine.generateRecruitCandidates(tier, useCharm);
+    const pricing = engine.getRecruitPricing()[tier];
+
+    const renderCand = (c, idx) => `
+      <div class="fac-card" style="border-color:rgba(56,189,248,0.45);">
+        <div class="cand-portrait"><canvas id="candCanvas_${idx}"></canvas></div>
+        <div class="fac-head">
+          <span style="font-size:18px;font-weight:900;">${c.name}</span>
+          <span>${(c.traitWeapon && !(engine.codex && engine.codex.weapons && engine.codex.weapons[c.traitWeapon])) ? '<span class="tag tag-gold">🆕 新武器特質</span> ' : ''}<span class="tag tag-purple">${c.traitName}</span></span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">${c.archetype}｜性格：${c.personality}｜成長：${c.growthA}</div>
+        <div style="font-size:11.5px;color:#fde68a;">${(() => { const pi = engine.getStudentPassiveInfo(c); return pi ? `✨ ${pi.name}：${pi.desc}` : ''; })()}</div>
+        <div class="mini-stat-grid">
+          ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:12px;color:var(--muted);">${STAT_LABELS[k]} <b style="color:${(c.growthRanks[k]==='S'||c.growthRanks[k]==='A')?'#fbbf24':(c.growthRanks[k]==='B'?'#38bdf8':'#cbd5e1')};">${c.growthRanks[k]}</b></div><b>${c.stats[k]}</b></div>`).join('')}
+        </div>
+        <div style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px;">
+          ${c.skills.map(sk => `<span class="tag tag-blue">${engine.skillMap[sk.id].name}</span>`).join('')}
+        </div>
+        <div style="display:flex;gap:5px;margin-top:6px;"><input id="candName_${idx}" value="${c.name}" maxlength="12" style="width:96px;background:#0b1120;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 7px;font-size:13px;" title="可自訂學生姓名" /><button class="btn-primary" style="flex:1;" onclick="window.uiConfirmRecruit(${idx})">錄取入學</button></div>
+      </div>`;
+
+    const mentorOptions = engine.mentors.length > 0 ? `
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:13px;">
+        <div style="font-weight:700;color:var(--green);margin-bottom:6px;">🎓 免費選擇 1 位畢業導師進行開局繼承（完全免費・每位限 3 次）：</div>
+        <div style="font-size:12px;color:#fde047;margin-bottom:4px;">✨ 已自動為你預選最強免費導師（完全免費！如不想繼承可手動改選「不使用導師」）：</div>
+        <select id="selMentor" onchange="window.uiRenderMentorSkillPicker()" style="background:#1e293b;color:#f8fafc;border:2px solid var(--green);border-radius:6px;padding:6px 8px;width:100%;font-weight:700;">
+          ${[...engine.mentors].sort((a,b) => Object.values(b.stats).reduce((x,y)=>x+y,0) - Object.values(a.stats).reduce((x,y)=>x+y,0)).map((m, i) => `<option value="${m.id}" ${i===0?'selected':''}>⭐ ${m.name}（第${m.lineageGen||1}代・${m.leagueRank}級・${m.traitName}・剩${m.usesLeft}次${m.resonanceTier>=2?'・共鳴+20%':''}）</option>`).join('')}
+          <option value="">不使用導師</option>
+        </select>
+        <div id="mentorSkillPickerBox" style="margin-top:7px;"></div>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;">
+          <input type="checkbox" id="chkInheritWep" checked /> 若導師有掏武器特質，嘗試高機率繼承其武器特質
+        </label>
+      </div>` : '';
+
+    openModal(`
+      <div class="card-title">🌸 三選一入學招募（${pricing.label}・費用 ${pricing.cost} G）</div>
+      ${useCharm ? '<div class="tag tag-gold">✨ 已自動感應「武器特質護符」，本次招募大幅提高特質武器出現率！</div>' : ''}
+      ${mentorOptions}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        ${recruitCandidates.map(renderCand).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn-gold" onclick="window.uiRerollRecruit()" ${((tier !== 'free' && recruitRerollsLeft <= 0) || engine.gold < (pricing.rerollCost || 0)) ? 'disabled' : ''}>🎲 重刷 3 位候選（${tier === 'free' ? '免費無限次' : `剩 ${recruitRerollsLeft} 次・-${pricing.rerollCost} G`}）</button>
+        ${(isOpeningStarterPick || pendingRecruitTier !== 'free') ? '<span style="font-size:12.5px;color:#fde68a;">請從以上 3 位候選中擇一錄取！</span>' : '<button onclick="window.uiCloseModal()">取消返回</button>'}
+      </div>
+    `);
+    if (window.uiRenderMentorSkillPicker) window.uiRenderMentorSkillPicker();
+    // Draw live v25 paper-doll portraits on all 3 candidate canvases!
+    requestAnimationFrame(() => {
+      recruitCandidates.forEach((c, idx) => {
+        const cv = document.getElementById('candCanvas_' + idx);
+        if (!cv) return;
+        const { w, h } = resizeCanvasToDisplay(cv);
+        const ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        const sc = (h / 520) * 0.92;
+        drawDollOnCtx(ctx, c, 'idle', 'happy', w * 0.5, h * 0.94, sc, 1, c.traitWeapon, false, 0);
+      });
+    });
+  }
+
+
+  function showSkillPickerModal() {
+    const p = engine.pendingSkillChoices;
+    if (!p) return;
+    SFX.victory();
+    openModal(`
+      <div class="card-title" style="font-size:18px;color:var(--gold);">🌟 海外修行頓悟！「${p.expName}」領悟新招三選一</div>
+      <div style="font-size:13.5px;color:#cbd5e1;">請根據宿敵情報與你的流派，親自挑選 <b>1 招</b>納入招式表（已移除招式上限！）：</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
+        ${p.choices.map(d => `
+          <div class="fac-card" style="border-color:rgba(251,191,36,0.6);">
+            <div class="fac-head">
+              <span style="font-size:16px;">${d.name} ${(engine.codex && engine.codex.skills && engine.codex.skills[d.id]) ? `<span class="tag tag-blue">📖 已收錄 MaxLv.${engine.codex.skills[d.id]}</span>` : '<span class="tag tag-gold">🆕 圖鑑未收錄</span>'}</span>
+              <span class="tag tag-gold">耗氣 ${d.gutsCost}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;font-size:12px;">
+              <span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}">${d.dmgType==='mag'?'魔攻':'物攻'}</span>
+              <span class="tag tag-blue">${RANGE_LABEL[d.range]}</span>
+              <span class="tag tag-gold">傷${d.dmgRank} 命${d.hitRank}</span>
+              ${d.castTime > 0 ? `<span class="tag tag-purple">🔮詠唱 ${d.castTime}s</span>` : '<span class="tag tag-green">瞬發</span>'}
+              ${d.critRank ? `<span class="tag tag-orange">暴${d.critRank}</span>` : ''}
+              ${d.gutsDmgRank ? `<span class="tag tag-purple">氣傷${d.gutsDmgRank}</span>` : ''}
+              ${d.status ? `<span class="tag tag-red">${STATUS_DESC[d.status]||d.status}</span>` : ''}
+            </div>
+            <div style="font-size:12.5px;color:var(--muted);flex:1;">${d.desc}</div>
+            <button class="btn-gold" style="margin-top:6px;" onclick="window.uiPickExpSkill('${d.id}')">✨ 習得「${d.name}」</button>
+          </div>`).join('')}
+      </div>
+    `);
+  }
+  window.uiPickExpSkill = (id) => {
+    const sk = engine.chooseExpeditionSkill(id);
+    closeModal();
+    if (sk) spawnRaisingFloats([{ text: `🌟 習得「${sk.name}」！`, color: '#fde047', big: true }]);
+    renderAll();
+  };
+
+  function showRandomEventModal() {
+    const ev = engine.pendingRandomEvent;
+    if (!ev) return;
+    openModal(`
+      <div class="card-title" style="font-size:18px;color:var(--accent);">🎲 學園突發事件：${ev.title}</div>
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;font-size:14.5px;color:#f1f5f9;">${ev.text}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${ev.choices.map((c, idx) => `<button style="text-align:left;padding:10px 14px;font-size:14px;" onclick="window.uiResolveEvent(${idx})">👉 ${c.label}</button>`).join('')}
+      </div>
+    `);
+  }
+  window.uiResolveEvent = (idx) => {
+    const res = engine.resolveRandomEvent(idx);
+    closeModal();
+    if (res && res.ok && res.fx && res.fx.stats) {
+      SFX.train();
+      spawnRaisingFloats(Object.entries(res.fx.stats).map(([k,v])=>({ text: `${STAT_LABELS[k]} +${v}`, color: STAT_COLORS[k] })));
+    }
+    renderAll();
+  };
+
+  function showSEndingModal() {
+    engine.sEndingPending = false;
+    SFX.victory();
+    const s = engine.student;
+    openModal(`
+      <div style="text-align:center;padding:12px 6px;">
+        <div style="font-size:30px;font-weight:900;color:var(--gold);">👑 恭喜制霸 S 級學園霸主盃！</div>
+        <div style="font-size:15px;color:#cbd5e1;margin:8px 0;">歷經第 <b>${engine.year}</b> 年的世代傳承，「<b style="color:var(--accent);">${s ? s.name : ''}</b>」正式登頂魔導學園傳說殿堂！</div>
+        <div style="background:#0f172a;border:1px solid var(--gold);border-radius:12px;padding:12px;margin:12px auto;max-width:560px;font-size:13.5px;">
+          <div>🏆 累計名聲：<b>${engine.fame}</b>｜殿堂導師數：<b>${engine.mentors.length + engine.hallOfFame.length}</b>｜本屆血脈：<b>第 ${(s && s.lineageGen) || 1} 代</b></div>
+          <div style="margin-top:6px;color:#fde68a;">「你的名字已被刻入學園榮譽殿堂！現在可以繼續無盡遊玩，挑戰全宿敵情報與全季節盃賽！」</div>
+        </div>
+        <button class="btn-gold" style="font-size:15px;padding:10px 26px;" onclick="window.uiCloseAndRefresh()">✨ 繼續無盡育成之旅</button>
+      </div>
+    `);
+  }
+
+  function showGameOverModal() {
+    openModal(`
+      <div style="text-align:center;padding:18px 8px;">
+        <div style="font-size:32px;font-weight:900;color:var(--red);">💀 GAME OVER</div>
+        <p style="font-size:15px;margin:12px 0;">${engine.gameOverReason}</p>
+        <button class="btn-primary" style="font-size:15px;padding:10px 24px;" onclick="window.uiRestart()">🔄 重新開學</button>
+      </div>
+    `);
+  }
+
+  // ===== BATTLE MODE =====
+  function startBattleView(opp) {
+    closeModal();
+    document.getElementById('raisingView').classList.add('hidden');
+    document.getElementById('battleView').classList.remove('hidden');
+    document.getElementById('btnBattleDone').classList.add('hidden');
+    const qb = document.getElementById('btnQuickBattle'); if (qb) qb.disabled = false;
+
+    floatTexts = [];
+    vfxList = [];
+    impactVfxList = [];
+    cutInState = null;
+    shakeState = { power: 0, dur: 0 };
+    battle = new BattleEngine(engine.student, opp, B.skills, Math.random);
+    const t = engine.activeTournament;
+    const rTag = t ? (t.format === 'round_robin_4' ? `循環賽 第 ${t.round+1}/3 輪` : `${t.roundNames[t.round]}`) : '';
+    document.getElementById('battleRoundTag').textContent = `${t ? t.def.name : ''} ${rTag}`;
+
+    window.uiBattleSideTab('intel');
+    updateSceneBgm();
+    renderBattleCompareStrip();
+    lastBattleBand = battle ? battle.getRangeBand() : '';
+    lastBattleLogKey = '';
+    renderBattleSkills();
+    battleSpeed = settings.battleSpeed || 1;
+    updateBattleSpeedUI();
+    updateBattleStanceUI();
+    lastBattleTs = performance.now();
+    battleRaf = requestAnimationFrame(battleLoop);
+  }
+
+  function renderBattleCompareStrip() {
+    const p = battle.fighters.player, e = battle.fighters.enemy;
+    const renderSide = (f, label, col) => `
+      <div class="card" style="padding:8px 10px;border-color:${col};">
+        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;">
+          <span>${label} ${f.name}（${f.personality}）</span>
+          <span style="color:var(--muted);font-size:12px;">體型:${engine.getBodyLabel(f.bodyType).short}</span>
+        </div>
+        <div class="mini-stat-grid">
+          ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><span style="color:var(--muted);font-size:10.5px;">${STAT_LABELS[k]}</span> <b>${f.stats[k]}</b></div>`).join('')}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;font-size:11.5px;">
+          ${f.skills.map(sk => {
+            const d = sk.def;
+            const st = d.status ? ` [${STATUS_DESC[d.status]||d.status}]` : '';
+            return `<span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}" style="${sk.locked?'opacity:0.4;':''}">${RANGE_SHORT[d.range]}(傷${d.dmgRank}/命${d.hitRank})${d.name}${st}</span>`;
+          }).join('')}
+        </div>
+      </div>`;
+    document.getElementById('battleCompareStrip').innerHTML =
+      renderSide(p, '🔵', 'rgba(56,189,248,0.5)') + renderSide(e, '🔴', 'rgba(248,113,113,0.5)');
+  }
+
+  function renderBattleSkills() {
+    if (!battle) return;
+    const p = battle.fighters.player;
+    const band = battle.getRangeBand();
+    const zones = [
+      { key: 'close', label: '🔴 近距 (0–22)', color: '#fca5a5' },
+      { key: 'mid',   label: '🔵 中距 (22–46)', color: '#7dd3fc' },
+      { key: 'far',   label: '🟣 遠距 (46–100)', color: '#e9d5ff' }
+    ];
+    document.getElementById('battleSkillBar').innerHTML = zones.map(z => {
+      const list = p.skills.map((sk, idx) => ({ sk, idx })).filter(x => x.sk.def.range === z.key);
+      const isActiveZone = (band === z.key);
+      return `
+        <div class="sk-zone ${isActiveZone ? 'active-zone' : ''}">
+          <div class="sk-zone-hdr" style="color:${z.color};">
+            <span>${z.label}</span>
+            <span>${isActiveZone ? '✨ 當前射程' : ''}</span>
+          </div>
+          ${list.length === 0 ? '<div style="font-size:11.5px;color:#64748b;padding:4px;">無此距離招式</div>' : list.map(({ sk, idx }) => {
+            const d = sk.def;
+            const ready = battle.canPlayerCastSkill(idx);
+            const effCost = battle.getEffectiveGutsCost(sk);
+            const castSec = battle.getEffectiveCastTime(p, d, sk.lv);
+            const liveHit = battle.getLiveHitChance(p, battle.fighters.enemy, sk);
+            const hitCol = liveHit >= 75 ? '#6ee7b7' : (liveHit >= 45 ? '#fde047' : '#fca5a5');
+            const cls = ready ? 'ready' : (isActiveZone ? 'inrange notready' : 'notready');
+            return `
+              <button class="sk-btn ${cls}" onclick="window.uiCastPlayerSkill(${idx})">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:12.5px;width:100%;">
+                  <span>${idx < 9 ? `<span style="color:var(--gold);">[${idx+1}]</span> ` : ''}${d.name}</span>
+                  <span style="display:flex;gap:3px;align-items:center;">
+                    <span style="font-size:11.5px;font-weight:900;color:${hitCol};">🎯${liveHit}%</span>
+                    <span class="tag tag-gold">氣${effCost}</span>
+                  </span>
+                </div>
+                <div style="font-size:11px;color:#cbd5e1;display:flex;flex-wrap:wrap;gap:4px;">
+                  <span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}">${d.dmgType==='mag'?'魔':'物'}</span>
+                  <span>傷<b>${d.dmgRank}</b> Lv.${sk.lv}</span>
+                  ${castSec > 0 ? `<span class="tag tag-purple">🔮${castSec.toFixed(1)}s</span>` : ''}
+                  ${d.status ? `<span class="tag tag-red">${STATUS_DESC[d.status]||d.status}</span>` : ''}
+                </div>
+              </button>`;
+          }).join('')}
+        </div>`;
+    }).join('');
+  }
+
+  function updateBattleStanceUI() {
+    if (!battle) return;
+    const ab = document.getElementById('btnAutoPilot');
+    if (ab) {
+      ab.textContent = battle.autoControl ? '🤖 自動託管：開' : '🤖 自動託管：關';
+      ab.classList.toggle('btn-primary', battle.autoControl);
+    }
+    const sw = document.getElementById('autoStanceWrap');
+    if (sw) sw.classList.toggle('hidden', !battle.autoControl);
+    ['Cons','Bal','Aggr'].forEach(k => { const el = document.getElementById('btnAs'+k); if (el) el.classList.remove('btn-primary'); });
+    const smap = { conservative:'Cons', balanced:'Bal', aggressive:'Aggr' };
+    const curEl = document.getElementById('btnAs' + (smap[battle.gutsStance] || 'Bal'));
+    if (curEl) curEl.classList.add('btn-primary');
+  }
+
+  function formatBattleLogLine(line) {
+    let cls = '';
+    if (line.includes('KO') || line.includes('獲勝') || line.includes('勝出')) cls = 'hl-ko';
+    else if (line.includes('暴擊')) cls = 'hl-crit';
+    else if (line.includes('羈絆')) cls = 'hl-bond';
+    else if (line.includes('刮痧')) cls = 'hl-scratch';
+    else if (line.includes('揮空')) cls = 'hl-miss';
+    return `<div class="battle-log-item ${cls}">${line}</div>`;
+  }
+
+  function battleLoop(ts) {
+    if (!battle) return;
+    const dt = Math.min(0.05, (ts - lastBattleTs) / 1000);
+    lastBattleTs = ts;
+
+    if (!battle.finished) {
+      const steps = Math.max(1, battleSpeed);
+      for (let _s = 0; _s < steps && !battle.finished; _s++) battle.step(dt);
+      const evs = battle.consumeEvents();
+      evs.forEach(ev => {
+        if (ev.type === 'floatText' && String(ev.text).includes('MISS')) SFX.miss();
+        if (ev.type === 'floatText') floatTexts.push({ side: ev.side, text: ev.text, color: ev.color, big: !!ev.big, dy: ev.dy || 0, t: ev.big ? 1.45 : 1.15, maxT: ev.big ? 1.45 : 1.15 });
+        if (ev.type === 'skillVfx') { vfxList.push({ ...ev, t: 0.52, maxT: 0.52 }); if (ev.dmgType === 'mag') SFX.magic(); else SFX.hit(); }
+        if (ev.type === 'impactVfx') { impactVfxList.push({ ...ev, t: 0.50, maxT: 0.50 }); if (ev.sprite === 'vfx_impact_crit') SFX.crit(); else SFX.scratch(); }
+        if (ev.type === 'cutIn' && settings.showCutIn) cutInState = { ...ev, t: 0.62, maxT: 0.62 };
+        if (ev.type === 'shake' && settings.screenShake) shakeState = { power: ev.power, dur: ev.dur };
+      });
+    }
+
+    // Update HUD
+    const p = battle.fighters.player, e = battle.fighters.enemy;
+    const dist = Math.round(battle.getDistance());
+    const bandTxt = { close:'近', mid:'中', far:'遠' }[battle.getRangeBand()];
+    document.getElementById('battleTimer').textContent = battle.timeLeft.toFixed(1);
+    document.getElementById('battleDist').textContent = `距離 ${dist} (${bandTxt})`;
+
+    const renderHud = (f, align) => `
+      <div style="text-align:${align};display:flex;flex-direction:column;gap:4px;">
+        <div style="font-weight:900;font-size:15px;">${f.name} ${f.status ? `<span class="tag tag-red">${({stun:'💫暈眩(迴避減半)',daydream:'💭分心(迴避減半)',weaken:'🛡️破防',burn:'🔥灼燒'})[f.status.type]||f.status.type} ${f.status.timer.toFixed(1)}s</span>` : ''}</div>
+        <div class="hud-bar-wrap">
+          <div class="bar-fill" style="width:${(f.hp/f.maxHp)*100}%;background:linear-gradient(90deg,#10b981,#34d399);"></div>
+          <div class="hud-bar-text">HP ${Math.ceil(f.hp)} / ${f.maxHp}</div>
+        </div>
+        <div class="hud-bar-wrap" style="height:15px;">
+          <div class="bar-fill" style="width:${f.guts}%;background:linear-gradient(90deg,#f59e0b,#fde047);"></div>
+          <div class="hud-bar-text" style="font-size:11px;">⚡ 氣力 ${Math.floor(f.guts)} / 100</div>
+        </div>
+      </div>`;
+    document.getElementById('hudPlayer').innerHTML = renderHud(p, 'left');
+    document.getElementById('hudEnemy').innerHTML = renderHud(e, 'right');
+
+    const shoveBtn = document.getElementById('btnShove');
+    shoveBtn.disabled = battle.finished || battle.getDistance() > 2.2 || p.shoveCooldown > 0;
+    const surBtn = document.getElementById('btnSurrender');
+    if (surBtn) surBtn.disabled = battle.finished;
+
+    // Draw arena canvas
+    const canvas = document.getElementById('battleCanvas');
+    const { w, h } = resizeCanvasToDisplay(canvas);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    if (shakeState.dur > 0) {
+      shakeState.dur = Math.max(0, shakeState.dur - dt);
+      const sx = (Math.random() - 0.5) * 2 * shakeState.power;
+      const sy = (Math.random() - 0.5) * 2 * shakeState.power;
+      ctx.translate(sx, sy);
+    }
+    const bg = getImg(battleContext === 'expedition' ? 'backgrounds/bg_expedition.jpg' : 'backgrounds/bg_arena.jpg');
+    if (bg) ctx.drawImage(bg, 0, 0, w, h);
+
+    const xToPx = (x) => w * (0.07 + (x / 100) * 0.86);
+    const scale = (h / 520) * 0.64;
+    const groundY = h * 0.90;
+
+    // Draw smooth motion afterimage trails first (eliminates teleport feel!)
+    [p, e].forEach(f => {
+      (f.trail || []).forEach(tr => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.05, tr.alpha * 0.55);
+        drawDollOnCtx(ctx, f, tr.pose, 'normal', xToPx(tr.x), groundY, scale, tr.facing, null, false, ts / 1000);
+        ctx.restore();
+      });
+    });
+
+    // Draw fighters at smooth interpolated renderX!
+    drawDollOnCtx(ctx, p, p.pose, p.expr, xToPx(p.renderX), groundY, scale, p.facing, p.activeWeapon, false, ts / 1000);
+    drawDollOnCtx(ctx, e, e.pose, e.expr, xToPx(e.renderX), groundY, scale, e.facing, e.activeWeapon, false, ts / 1000);
+
+    // Draw Magic Casting Channel Bar above any casting fighter!
+    [p, e].forEach(f => {
+      if (f.casting) {
+        const fx = xToPx(f.renderX), fy = h * 0.23;
+        const pct = clamp(1 - (f.casting.remaining / f.casting.total), 0, 1);
+        const bw = 116, bh = 12;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15,23,42,0.88)';
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(fx - bw/2, fy, bw, bh, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c084fc';
+        ctx.beginPath(); ctx.roundRect(fx - bw/2 + 2, fy + 2, (bw - 4) * pct, bh - 4, 4); ctx.fill();
+        ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#f5d0fe'; ctx.textAlign = 'center';
+        ctx.fillText(`🔮 ${f.casting.skillEntry.def.name} ${f.casting.remaining.toFixed(1)}s`, fx, fy - 5);
+        ctx.restore();
+      }
+    });
+
+    // Skill Callout Banners & Speech Bubbles (clear readable cues of WHO is casting WHAT!)
+    [p, e].forEach(f => {
+      const fx = xToPx(f.renderX);
+      if (f.lastBanner) {
+        const by = h * 0.14;
+        ctx.save();
+        ctx.font = '900 15px "Noto Sans TC", sans-serif';
+        const tw = ctx.measureText(f.lastBanner).width + 24;
+        ctx.fillStyle = 'rgba(15,23,42,0.92)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(fx - tw/2, by - 16, tw, 30, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.textAlign = 'center';
+        ctx.fillText(f.lastBanner, fx, by + 4);
+        ctx.restore();
+      } else if (f.bubbleText) {
+        const by = h * 0.16;
+        ctx.save();
+        ctx.font = 'bold 13.5px "Noto Sans TC", sans-serif';
+        const tw = ctx.measureText(f.bubbleText).width + 18;
+        ctx.fillStyle = 'rgba(15,23,42,0.88)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(fx - tw/2, by - 15, tw, 26, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+        ctx.fillText(f.bubbleText, fx, by + 3);
+        ctx.restore();
+      }
+    });
+
+    // 1. Anime Illustrated Skill VFX Sprites (screen-blended luminous glow!)
+    vfxList = vfxList.filter(v => {
+      v.t -= dt;
+      if (v.t <= 0) return false;
+      const prog = 1 - (v.t / v.maxT);
+      const ax = xToPx(v.atkX), dx = xToPx(v.defX), my = groundY - h * 0.35;
+      const img = getImg(`vfx/${v.sprite || 'vfx_slash_phys'}.png`);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = Math.min(1, (v.t / v.maxT) * 1.5);
+      const sz = h * (v.isFinisher ? 0.62 : 0.46) * (0.75 + prog * 0.42);
+      if (img) {
+        if (v.sprite === 'vfx_magic_orb') {
+          // Traveling radiant arcane orb from attacker to defender!
+          const cx = ax + (dx - ax) * Math.min(1, prog * 1.45);
+          ctx.translate(cx, my);
+          ctx.rotate(prog * Math.PI * 1.2);
+          ctx.drawImage(img, -sz/2, -sz/2, sz, sz);
+        } else {
+          // Impact slash / holy burst / wind cyclone at defender (flipped by attack direction!)
+          const dir = dx >= ax ? 1 : -1;
+          ctx.translate(dx, my);
+          ctx.scale(dir, 1);
+          ctx.drawImage(img, -sz/2, -sz/2, sz, sz);
+        }
+      }
+      ctx.restore();
+      return true;
+    });
+
+    // 2. Impact VFX Sprites (CRIT Starburst / -1 Scratch Hex Shield!)
+    impactVfxList = impactVfxList.filter(iv => {
+      iv.t -= dt;
+      if (iv.t <= 0) return false;
+      const prog = 1 - (iv.t / iv.maxT);
+      const ix = xToPx(iv.side === 'player' ? p.renderX : e.renderX);
+      const iy = groundY - h * 0.35;
+      const img = getImg(`vfx/${iv.sprite}.png`);
+      if (img) {
+        const sz = h * 0.56 * (iv.scale || 1.0) * (0.72 + prog * 0.48);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = Math.min(1, (iv.t / iv.maxT) * 1.6);
+        ctx.drawImage(img, ix - sz/2, iy - sz/2, sz, sz);
+        ctx.restore();
+      }
+      return true;
+    });
+
+    // 3. Pop-in Animated Floating Damage / Crit / Scratch / Guts / Status Numbers!
+    floatTexts = floatTexts.filter(ft => {
+      ft.t -= dt;
+      if (ft.t <= 0) return false;
+      const prog = 1 - (ft.t / ft.maxT);
+      const pop = prog < 0.14 ? (0.45 + (prog / 0.14) * 0.85) : (prog < 0.28 ? (1.30 - ((prog - 0.14) / 0.14) * 0.30) : 1.0);
+      const fx = xToPx(ft.side === 'player' ? p.renderX : e.renderX);
+      const fy = h * 0.33 + (ft.dy || 0) - prog * 62;
+      ctx.save();
+      ctx.globalAlpha = ft.t < 0.30 ? (ft.t / 0.30) : 1.0;
+      ctx.translate(fx, fy);
+      ctx.scale(pop, pop);
+      ctx.font = `900 ${ft.big ? 34 : 25}px "Noto Sans TC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = ft.big ? 6 : 4.5;
+      ctx.strokeText(ft.text, 0, 0);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, 0, 0);
+      ctx.restore();
+      return true;
+    });
+
+    // 4. Anime Diagonal Cut-In Flash Strip on Crits & A/S Finishers!
+    if (cutInState) {
+      cutInState.t -= dt;
+      if (cutInState.t <= 0) {
+        cutInState = null;
+      } else {
+        const f = cutInState.side === 'player' ? p : e;
+        const alpha = cutInState.t < 0.16 ? (cutInState.t / 0.16) : 0.92;
+        const bandH = h * 0.21;
+        const bandY = h * 0.04;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const grad = ctx.createLinearGradient(0, bandY, w, bandY);
+        grad.addColorStop(0, 'rgba(15,23,42,0.0)');
+        grad.addColorStop(0.2, 'rgba(15,23,42,0.88)');
+        grad.addColorStop(0.8, 'rgba(15,23,42,0.88)');
+        grad.addColorStop(1, 'rgba(15,23,42,0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, bandY, w, bandH);
+        ctx.strokeStyle = cutInState.color || '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(w*0.12, bandY); ctx.lineTo(w*0.88, bandY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(w*0.12, bandY+bandH); ctx.lineTo(w*0.88, bandY+bandH); ctx.stroke();
+        // Draw attacker's v25 fierce face portrait inside the cut-in strip!
+        const headImg = getImg('heads/head_fierce.png') || getImg('heads/head_normal.png');
+        const hfImg = getImg(`hairs/hair_${f.hair}_front.png`);
+        const px = cutInState.side === 'player' ? w * 0.25 : w * 0.75;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(w*0.12, bandY, w*0.76, bandH); ctx.clip();
+        if (headImg) ctx.drawImage(headImg, px - 68, bandY - 46, 136, 182);
+        if (hfImg) ctx.drawImage(hfImg, px - 68, bandY - 46, 136, 182);
+        ctx.restore();
+        ctx.font = '900 22px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#020617'; ctx.lineWidth = 4;
+        ctx.strokeText(cutInState.title, w * 0.5, bandY + bandH * 0.62);
+        ctx.fillStyle = cutInState.color || '#fde047';
+        ctx.fillText(cutInState.title, w * 0.5, bandY + bandH * 0.62);
+        ctx.restore();
+      }
+    }
+    // Draw Arena Floor Visual Distance Ruler Bar (Close 0-22 | Mid 22-46 | Far 46-100) + Fighter Dots!
+    const ry = h - 18, rx1 = xToPx(0), rx2 = xToPx(100), rw = rx2 - rx1;
+    ctx.save();
+    ctx.fillStyle = 'rgba(9,14,26,0.72)';
+    ctx.fillRect(rx1, ry - 4, rw, 14);
+    ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1;
+    ctx.strokeRect(rx1, ry - 4, rw, 14);
+    // Highlight distance span between fighters colored by current range band!
+    const px = xToPx(p.renderX), ex = xToPx(e.renderX);
+    const bandCol = bandTxt === '近' ? 'rgba(248,113,113,0.72)' : (bandTxt === '中' ? 'rgba(56,189,248,0.72)' : 'rgba(192,132,252,0.72)');
+    ctx.fillStyle = bandCol;
+    ctx.fillRect(Math.min(px, ex), ry - 2, Math.abs(ex - px), 10);
+    // Fighter dots
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px, ry + 3, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f87171'; ctx.beginPath(); ctx.arc(ex, ry + 3, 5, 0, Math.PI*2); ctx.fill();
+    ctx.font = 'bold 11px "Noto Sans TC", sans-serif'; ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+    ctx.fillText(`距離 ${dist}｜${bandTxt}距${dist <= 2 ? '（可推開!）' : ''}`, (px + ex) * 0.5, ry - 8);
+    ctx.restore();
+
+    ctx.restore(); // end shake transform
+
+    const curLogKey = battle.logs.length + ':' + (battle.logs[0] || '');
+    if (curLogKey !== lastBattleLogKey) {
+      lastBattleLogKey = curLogKey;
+      document.getElementById('battleLogBox').innerHTML = battle.logs.map(formatBattleLogLine).join('');
+    }
+    const readyMask = battle.getRangeBand() + ':' + battle.getGutsState(battle.fighters.player) + ':' + battle.getGutsState(battle.fighters.enemy) + ':' + (battle.fighters.enemy.status ? battle.fighters.enemy.status.type : '0') + ':' + battle.fighters.player.repeatCount + ':' + battle.fighters.player.skills.map((_, i) => battle.canPlayerCastSkill(i) ? '1' : '0').join('') + ':' + (battle.fighters.player.casting ? 'C' : 'N');
+    if (readyMask !== lastBattleBand) {
+      lastBattleBand = readyMask;
+      renderBattleSkills();
+    }
+
+    if (battle.finished) {
+      document.getElementById('btnBattleDone').classList.remove('hidden');
+    }
+    battleRaf = requestAnimationFrame(battleLoop);
+  }
+
+  // ===== WINDOW UI HANDLERS =====
+  window.uiSwitchTab = (tab) => { window.uiOpenDrawer(tab); };
+  const _unusedSwitch = (tab) => {
+    activeTab = tab;
+    document.querySelectorAll('#hubTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    renderHub();
+  };
+  window.uiCloseModal = closeModal;
+
+  window.uiChooseMeal = (mealId) => {
+    const meal = engine.meals.find(m => m.id === mealId);
+    engine.selectMonthlyMeal(mealId);
+    const bar = document.getElementById('inlineMealBar');
+    if (bar) bar.classList.add('hidden');
+    document.getElementById('hubContent').classList.remove('hidden');
+    drawerOpen = false; syncDrawerDOM();
+    if (engine.student && meal) {
+      vnSpeakerTxt = `🍽️ ${engine.student.name}`;
+      vnBodyTxt = `「這個月吃【${meal.name}】！好，我們開始本月的訓練計畫吧！」`;
+    }
+    renderAll();
+  };
+
+  window.uiTrain = (facId) => {
+    if (isChoiceBlocked()) return;
+    const res = engine.doTrain(facId);
+    if (!res) return;
+    stageBg = 'backgrounds/bg_training.jpg';
+    stageSleep = false;
+    stagePose = res.success ? res.facility.pose : 'hurt';
+    lastTrainedFacId = facId;
+    stageTimer = 1.9;
+    if (!keepTrainDrawerOpen) { drawerOpen = false; syncDrawerDOM(); }
+    if (!res.success) {
+      spawnRaisingFloats([{ text: '💦 訓練失敗！', color: '#f87171', big: true }]);
+    } else {
+      const fl = [];
+      if (res.isGreat) { SFX.great(); fl.push({ text: '🌟 大成功！！', color: '#fde047', big: true }); } else { SFX.train(); }
+      Object.entries(res.deltas || {}).forEach(([k, v]) => {
+        fl.push({
+          text: `${STAT_LABELS[k]} ${v >= 0 ? '+' + v : v}`,
+          color: v >= 0 ? (STAT_COLORS[k] || '#6ee7b7') : '#fb7185',
+          big: v >= 12
+        });
+      });
+      spawnRaisingFloats(fl);
+    }
+    renderAll();
+  };
+
+  window.uiRest = () => {
+    if (isChoiceBlocked()) return;
+    const res = engine.doRest();
+    if (!res) return;
+    stageBg = 'backgrounds/bg_dorm.jpg';
+    stageSleep = true;
+    stagePose = 'ko';
+    stageTimer = 2.2;
+    spawnRaisingFloats([{ text: `💤 疲勞 -${res.recovered}`, color: '#34d399', big: true }]);
+    renderAll();
+  };
+
+  function showExpFloats(res) {
+    if (!res || !res.success) return;
+    const fl = [{ text: `✈️ ${res.exp.name} 歸來！`, color: '#38bdf8', big: true }];
+    Object.entries(res.deltas || {}).forEach(([k, v]) => {
+      fl.push({ text: `${STAT_LABELS[k]} +${v}`, color: STAT_COLORS[k] || '#6ee7b7', big: v >= 18 });
+    });
+    if (res.learnedSkill) fl.push({ text: `🌟 領悟「${res.learnedSkill.name}」！`, color: '#fde047', big: true });
+    spawnRaisingFloats(fl);
+  }
+
+  window.uiExpedition = (expId) => {
+    const res = engine.prepareExpedition(expId);
+    if (!res || res.error) return;
+    if (res.ambush && res.pending) {
+      const opp = res.pending.ambushOpp;
+      openModal(`
+        <div class="card-title" style="font-size:17px;color:var(--gold);">⚔️ 海外修行突發事件：當地師範亂入踢館！</div>
+        <p style="font-size:14px;">在前往「<b>${res.pending.exp.name}</b>」交流途中，當地強敵 <b>${opp.name}</b> 主動提出實戰切磋！</p>
+        <div style="background:#0f172a;border:1px solid #475569;border-radius:9px;padding:10px;font-size:13px;">
+          <div>🏆 <b>迎戰並獲勝</b>：本次修行 <b>100% 必學新招</b> ＋ <b>返還 50% 旅費</b> ＋ <b>能力額外 +22%</b> ＋ <b>名聲 +12</b>！</div>
+          <div style="color:#fca5a5;margin-top:4px;">⚠️ <b>落敗風險</b>：若在踢館戰遭到 KO 會額外折損黃金期（戰中可棄權保命）。</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button onclick="window.uiExpeditionSkipAmbush()">🏃 禮貌婉拒（照常完成修行）</button>
+          <button class="btn-gold" onclick="window.uiExpeditionFightAmbush()">⚔️ 接受踢館挑戰！</button>
+        </div>
+      `);
+      return;
+    }
+    stageBg = 'backgrounds/bg_expedition.jpg';
+    stageSleep = false; stagePose = 'raise'; stageTimer = 2.6;
+    showExpFloats(res);
+    renderAll();
+  };
+  window.uiExpeditionSkipAmbush = () => {
+    const p = engine.pendingExpedition;
+    closeModal();
+    if (!p) return;
+    const res = engine.completeExpedition(p.expId, false, false, false);
+    stageBg = 'backgrounds/bg_expedition.jpg'; stagePose = 'raise'; stageTimer = 2.6;
+    showExpFloats(res);
+    renderAll();
+  };
+  window.uiExpeditionFightAmbush = () => {
+    const p = engine.pendingExpedition;
+    if (!p) return;
+    battleContext = 'expedition';
+    startBattleView(p.ambushOpp);
+  };
+
+  window.uiBuyItem = (id) => { engine.buyItem(id); renderAll(); };
+
+  window.uiOpenQuickItems = () => {
+    if (isChoiceBlocked() || !engine.student) return;
+    const usable = engine.items.filter(it => !it.notForSale && it.type !== 'recruit_boost');
+    openModal(`
+      <div class="card-title" style="font-size:17px;color:var(--purple);">🧪 快速使用道具（本月剩餘可用次數：${engine.monthlyItemsLeft}/2）</div>
+      <div class="fac-grid">
+        ${usable.map(it => {
+          const cnt = engine.inventory[it.id] || 0;
+          return `
+            <div class="fac-card">
+              <div class="fac-head"><span>${it.name} <span class="tag tag-blue">持有 ${cnt}</span></span><span class="tag tag-gold">${it.cost} G</span></div>
+              <div style="font-size:12px;color:var(--muted);">${it.desc}</div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <button class="btn-green" onclick="window.uiUseItem('${it.id}');window.uiCloseModal();" ${(cnt<=0||engine.monthlyItemsLeft<=0)?'disabled':''}>使用</button>
+                <button onclick="window.uiBuyItem('${it.id}');window.uiOpenQuickItems();" ${engine.gold < it.cost ? 'disabled' : ''}>順手買 1 個</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+      <div style="text-align:right;"><button onclick="window.uiCloseModal()">關閉</button></div>
+    `);
+  };
+
+  window.uiUseItem = (id) => {
+    const it = engine.items.find(x => x.id === id);
+    if (!engine.useItem(id) || !it) return;
+    const fl = [];
+    if (it.fatigueDelta) fl.push({ text: `疲勞 ${it.fatigueDelta}`, color: '#34d399' });
+    if (it.affinityDelta) fl.push({ text: `親密 ${it.affinityDelta > 0 ? '+' + it.affinityDelta : it.affinityDelta}`, color: '#f472b6' });
+    if (it.bodyDelta) fl.push({ text: `體型 ${it.bodyDelta > 0 ? '+' + it.bodyDelta : it.bodyDelta}`, color: '#fbbf24' });
+    if (fl.length) spawnRaisingFloats(fl);
+    renderAll();
+  };
+
+  function renderTryOnBanner() {
+    const el = document.getElementById('tryOnBanner');
+    if (!el) return;
+    if (!previewOutfit && !previewHair && previewHairColor === null) { el.classList.add('hidden'); return; }
+    const hasTicket = (engine.inventory.style_ticket || 0) > 0;
+    let label = '';
+    let cost = 0;
+    let actionWord = '確認購買';
+    if (previewHairColor !== null) {
+      const hc = (window.HAIR_COLOR_CATALOG || []).find(c => c.idx === previewHairColor);
+      label = hc ? hc.name : `髮色#${previewHairColor}`;
+      cost = hc ? hc.cost : 350;
+      actionWord = '確認染髮';
+    } else {
+      const kind = previewOutfit ? 'outfit' : 'hair';
+      const id = previewOutfit || previewHair;
+      const def = (kind === 'outfit' ? engine.styleOutfits : engine.styleHairs).find(x => x.id === id);
+      label = def ? def.name : id;
+      cost = def ? def.cost : 0;
+    }
+    const costTxt = hasTicket ? '🎟️ 禮券免費' : `${cost} G`;
+    el.classList.remove('hidden');
+    el.innerHTML = `👀 試穿預覽「${label}」 <button class="btn-gold" style="padding:2px 8px;font-size:12px;" onclick="event.stopPropagation();window.uiBuyPreviewStyle()">${actionWord} (${costTxt})</button> <button style="padding:2px 8px;font-size:12px;" onclick="event.stopPropagation();window.uiCancelTryOn()">取消</button>`;
+  }
+  window.uiTryOrEquipStyle = (kind, id) => {
+    const s = engine.student;
+    if (!s) return;
+    const owned = kind === 'outfit' ? s.ownedOutfits : s.ownedHairs;
+    if (owned.includes(id)) {
+      previewOutfit = null; previewHair = null; previewHairColor = null;
+      engine.buyOrEquipStyle(kind, id);
+      renderTryOnBanner(); renderAll();
+    } else {
+      previewHairColor = null;
+      if (kind === 'outfit') { previewOutfit = id; previewHair = null; }
+      else { previewHair = id; previewOutfit = null; }
+      stageBg = 'backgrounds/bg_shop_street.jpg';
+      vnSpeakerTxt = `👗 商店街試穿間`;
+      vnBodyTxt = `「教練，這套穿起來好看嗎？喜歡的話按上方確認購買喔！」`;
+      renderTryOnBanner(); renderHub(); renderStageBadges();
+    }
+  };
+  window.uiTryOrEquipHairColor = (colorIdx) => {
+    const s = engine.student;
+    if (!s) return;
+    const idx = Number(colorIdx);
+    const ownedCols = Array.isArray(s.ownedHairColors) ? s.ownedHairColors : [s.hairColorIdx || 0];
+    if (ownedCols.includes(idx)) {
+      previewOutfit = null; previewHair = null; previewHairColor = null;
+      engine.buyOrEquipHairColor(idx);
+      SFX.train();
+      renderTryOnBanner(); renderAll();
+    } else {
+      previewOutfit = null; previewHair = null; previewHairColor = idx;
+      const hc = (window.HAIR_COLOR_CATALOG || []).find(c => c.idx === idx);
+      stageBg = 'backgrounds/bg_shop_street.jpg';
+      vnSpeakerTxt = `🎨 學園染髮沙龍`;
+      vnBodyTxt = `「換成『${hc ? hc.name : ''}』感覺整個人氣氛都不一樣了呢！滿意就按上方確認染髮吧！」`;
+      renderTryOnBanner(); renderHub(); renderStageBadges();
+    }
+  };
+  window.uiBuyPreviewStyle = () => {
+    if (previewHairColor !== null) {
+      if (engine.buyOrEquipHairColor(previewHairColor)) {
+        SFX.train();
+        previewOutfit = null; previewHair = null; previewHairColor = null;
+        renderTryOnBanner(); renderAll();
+      }
+      return;
+    }
+    const kind = previewOutfit ? 'outfit' : (previewHair ? 'hair' : null);
+    const id = previewOutfit || previewHair;
+    if (!kind || !id) return;
+    if (engine.buyOrEquipStyle(kind, id)) {
+      SFX.train();
+      previewOutfit = null; previewHair = null; previewHairColor = null;
+      renderTryOnBanner(); renderAll();
+    }
+  };
+  window.uiSetCodexTab = (sub) => { codexSubTab = sub; renderHub(); };
+  window.uiCancelTryOn = () => { previewOutfit = null; previewHair = null; previewHairColor = null; renderTryOnBanner(); renderHub(); };
+
+  window.uiClickStage = (topic) => {
+    if (!engine || !engine.student || battle || isChoiceBlocked()) return;
+    const res = engine.interactWithStudent(topic || 'chat');
+    if (!res) return;
+    SFX.train();
+    vnSpeakerTxt = `💬 ${engine.student.name}`;
+    vnBodyTxt = res.line;
+    stageBubbleText = res.line;
+    stageBubbleTimer = 4.6;
+    vnExprOverride = res.expr || 'happy';
+    if (!res.already) spawnRaisingFloats([{ text: '💞 親密 +2', color: '#f472b6' }]);
+    setTimeout(() => { vnExprOverride = null; }, 2200);
+    renderAll();
+  };
+
+  window.uiSetAutoStance = (st) => {
+    if (!battle) return;
+    battle.setGutsStance(st);
+    updateBattleStanceUI();
+  };
+
+  window.uiExportSaveCode = () => {
+    const raw = engine.exportSaveState();
+    const b64 = btoa(unescape(encodeURIComponent(raw)));
+    prompt('請複製以下存檔碼妥善保存（可跨瀏覽器匯入）：', b64);
+  };
+  window.uiImportSaveCode = () => {
+    const code = prompt('請貼上先前匯出的存檔碼：');
+    if (!code) return;
+    try {
+      const jsonStr = decodeURIComponent(escape(atob(code.trim())));
+      if (engine.importSaveState(jsonStr)) {
+        saveProgress();
+        closeModal();
+        isTitleScreen = false;
+        document.getElementById('titleScreen').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+        renderAll();
+        alert('✅ 存檔匯入成功！');
+      } else { alert('❌ 存檔格式無效或版本不相容。'); }
+    } catch (e) { alert('❌ 存檔碼解析失敗，請確認複製完整。'); }
+  };
+
+  window.uiStyle = (kind, id) => { engine.buyOrEquipStyle(kind, id); renderAll(); };
+
+  let selectedMentorSkillIds = [];
+  window.uiRenderMentorSkillPicker = () => {
+    const box = document.getElementById('mentorSkillPickerBox');
+    const selEl = document.getElementById('selMentor');
+    if (!box || !selEl) return;
+    const mentorId = selEl.value;
+    const mentor = engine.mentors.find(m => m.id === mentorId);
+    if (!mentor) { selectedMentorSkillIds = []; box.innerHTML = ''; return; }
+    const limit = engine.getMentorInheritSkillLimit(mentor);
+    const nextGen = (mentor.lineageGen || 1) + 1;
+    // Keep only valid IDs of this mentor; if empty, auto-select top N highest Lv
+    selectedMentorSkillIds = selectedMentorSkillIds.filter(id => mentor.skills.some(ms => ms.id === id)).slice(0, limit);
+    if (selectedMentorSkillIds.length === 0) {
+      selectedMentorSkillIds = [...mentor.skills].sort((a,b) => b.lv - a.lv).slice(0, limit).map(ms => ms.id);
+    }
+    box.innerHTML = `
+      <div style="font-size:12px;color:#93c5fd;margin-bottom:4px;">📘 <b>第 ${nextGen} 代自選繼承招式（最多選 ${limit} 招・已選 ${selectedMentorSkillIds.length}/${limit}）</b>：新招以「導師 Lv−2」繼承，撞招直接完整繼承原等級！</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;">
+        ${mentor.skills.map(ms => {
+          const d = engine.skillMap[ms.id];
+          const picked = selectedMentorSkillIds.includes(ms.id);
+          const inhLv = Math.max(1, (ms.lv || 1) - 2);
+          return `<button type="button" onclick="window.uiToggleMentorSkill('${ms.id}')" style="padding:3px 8px;font-size:11.5px;${picked?'border-color:#facc15;background:#713f12;color:#fef08a;':'opacity:0.75;'}">${picked?'✅ ':''}${d?d.name:ms.id} (師Lv.${ms.lv}→Lv.${inhLv})</button>`;
+        }).join('')}
+      </div>
+    `;
+  };
+  window.uiToggleMentorSkill = (skillId) => {
+    const selEl = document.getElementById('selMentor');
+    const mentor = selEl ? engine.mentors.find(m => m.id === selEl.value) : null;
+    if (!mentor) return;
+    const limit = engine.getMentorInheritSkillLimit(mentor);
+    if (selectedMentorSkillIds.includes(skillId)) {
+      selectedMentorSkillIds = selectedMentorSkillIds.filter(id => id !== skillId);
+    } else {
+      if (selectedMentorSkillIds.length >= limit) {
+        selectedMentorSkillIds.shift();
+      }
+      selectedMentorSkillIds.push(skillId);
+    }
+    window.uiRenderMentorSkillPicker();
+  };
+  window.uiToggleSkillEquip = (idx) => {
+    const res = engine.toggleSkillEquip(idx);
+    if (res && res.error) { alert(res.error); return; }
+    SFX.train();
+    renderAll();
+  };
+  window.uiToggleSkillFocus = (idx) => {
+    const res = engine.toggleSkillFocus(idx);
+    if (res && res.error) { alert(res.error); return; }
+    SFX.train();
+    renderAll();
+  };
+  window.uiTogglePreLock = (idx, inLobby) => {
+    const sk = engine.student.skills[idx];
+    if (!sk) return;
+    sk.locked = !sk.locked;
+    if (inLobby) showTournamentLobbyModal();
+    else renderHub();
+  };
+
+  window.uiStartLeague = (id) => {
+    const lg = engine.leagues.find(l => l.id === id);
+    if (!lg) return;
+    engine.startTournament(lg, false);
+    showTournamentLobbyModal();
+  };
+
+  window.uiStartCup = (id) => {
+    const cup = engine.specialCups.find(c => c.id === id);
+    if (!cup) return;
+    engine.startTournament(cup, true);
+    showTournamentLobbyModal();
+  };
+
+  window.uiLaunchMatch = () => {
+    const opp = engine.getCurrentTournamentOpponent();
+    if (!opp) return;
+    battleContext = 'tournament';
+    startBattleView(opp);
+  };
+
+  window.uiSetStance = (st) => { if (battle) { battle.setGutsStance(st); updateBattleStanceUI(); } };
+  window.uiSetTendency = (m) => { if (battle) { battle.setCommandTendency(m); updateBattleStanceUI(); } };
+
+  window.uiHoldMove = (dir) => {
+    if (!battle || battle.finished) return;
+    if (dir !== 0 && battle.autoControl) { battle.setAutoControl(false); updateBattleStanceUI(); }
+    battle.setManualMove(dir);
+    const bb = document.getElementById('btnMoveBack'), bf = document.getElementById('btnMoveFwd');
+    if (bb) bb.classList.toggle('holding', dir === -1);
+    if (bf) bf.classList.toggle('holding', dir === 1);
+  };
+  window.uiCastPlayerSkill = (idx) => {
+    if (!battle || battle.finished) return;
+    if (battle.autoControl) { battle.setAutoControl(false); updateBattleStanceUI(); }
+    if (battle.triggerPlayerSkill(idx)) {
+      lastBattleBand = '';
+      renderBattleSkills();
+    }
+  };
+
+  window.uiBattleSideTab = (tab) => {
+    const logEl = document.getElementById('battleLogBox');
+    const intEl = document.getElementById('battleCompareStrip');
+    const bLog = document.getElementById('btnSideLog');
+    const bInt = document.getElementById('btnSideIntel');
+    if (tab === 'intel') {
+      logEl.classList.add('hidden'); intEl.classList.remove('hidden');
+      bInt.classList.add('btn-primary'); bLog.classList.remove('btn-primary');
+    } else {
+      intEl.classList.add('hidden'); logEl.classList.remove('hidden');
+      bLog.classList.add('btn-primary'); bInt.classList.remove('btn-primary');
+    }
+  };
+
+  window.uiToggleAutoPilot = () => {
+    if (!battle) return;
+    battle.setAutoControl(!battle.autoControl);
+    updateBattleStanceUI();
+  };
+  function syncHeldMoveKeys() {
+    const left = heldKeys.has('a') || heldKeys.has('arrowleft');
+    const right = heldKeys.has('d') || heldKeys.has('arrowright');
+    if (left && !right) window.uiHoldMove(-1);
+    else if (right && !left) window.uiHoldMove(1);
+    else window.uiHoldMove(0);
+  }
+  window.addEventListener('keydown', (ev) => {
+    if (!battle || battle.finished) return;
+    const k = ev.key.toLowerCase();
+    if (['a','arrowleft','d','arrowright'].includes(k)) { heldKeys.add(k); syncHeldMoveKeys(); }
+    else if (ev.key >= '1' && ev.key <= '9') window.uiCastPlayerSkill(parseInt(ev.key, 10) - 1);
+  });
+  window.addEventListener('keyup', (ev) => {
+    const k = ev.key.toLowerCase();
+    if (['a','arrowleft','d','arrowright'].includes(k)) { heldKeys.delete(k); if (battle) syncHeldMoveKeys(); }
+  });
+
+  window.uiShove = () => { if (battle) battle.triggerPlayerShove(); };
+  window.uiSurrender = () => { if (battle && !battle.finished) battle.surrenderPlayer(); };
+  window.uiBattleToggleSkill = (idx) => {
+    if (!battle) return;
+    battle.toggleSkillLock(idx);
+    renderBattleSkills();
+    window.uiBattleSideTab('intel');
+    renderBattleCompareStrip();
+  };
+
+  window.uiFinishBattle = () => {
+    if (!battle) return;
+    const winner = battle.winner;
+    const wasKO = !battle.surrendered && battle.finishReason.includes('KO');
+    if (battleRaf) { cancelAnimationFrame(battleRaf); battleRaf = null; }
+    battle = null;
+    if (battleContext === 'spar') {
+      document.getElementById('battleView').classList.add('hidden');
+      document.getElementById('raisingView').classList.remove('hidden');
+      stageBg = 'backgrounds/bg_ceremony.jpg'; stageTimer = 2.0;
+      vnSpeakerTxt = '⚔️ 友誼切磋結束';
+      vnBodyTxt = winner === 'player' ? '「太厲害了！竟然正面贏過歷代前輩導師了！」' : '「前輩果然好強…這場切磋學到好多經驗！（不消耗週數與疲勞）」';
+      renderAll();
+      return;
+    }
+    if (battleContext === 'expedition' && engine.pendingExpedition) {
+      document.getElementById('battleView').classList.add('hidden');
+      document.getElementById('raisingView').classList.remove('hidden');
+      const p = engine.pendingExpedition;
+      const res = engine.completeExpedition(p.expId, true, winner === 'player', wasKO);
+      stageBg = 'backgrounds/bg_expedition.jpg'; stagePose = winner === 'player' ? 'raise' : 'hurt'; stageTimer = 2.6;
+      showExpFloats(res);
+      renderAll();
+      return;
+    }
+
+    const rec = engine.recordTournamentMatch(winner, wasKO);
+    if (rec && !rec.tournamentFinished) {
+      showTournamentLobbyModal();
+    } else if (rec && rec.tournamentFinished) {
+      document.getElementById('battleView').classList.add('hidden');
+      document.getElementById('raisingView').classList.remove('hidden');
+      if (rec.place === 1) { stageBg = 'backgrounds/bg_ceremony.jpg'; stageTimer = 3.0; }
+      openModal(`
+        <div class="card-title" style="font-size:18px;color:var(--gold);">🏆 賽事最終結算（第 ${rec.place} 名）</div>
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;font-size:14px;line-height:1.7;">
+          ${rec.summary.map(x => `<div>• ${x}</div>`).join('')}
+        </div>
+        <div style="text-align:right;"><button class="btn-primary" onclick="window.uiCloseAndRefresh()">返回學園</button></div>
+      `);
+    }
+    renderTopBar();
+    renderStudentCard();
+    renderDrawerMiniHud();
+    renderWeeklyLog();
+  };
+
+  window.uiCloseAndRefresh = () => { closeModal(); renderAll(); };
+
+
+  window.uiSparMentor = (mentorId) => {
+    if (!engine.student) return;
+    const m = engine.mentors.find(x => x.id === mentorId);
+    if (!m) return;
+    battleContext = 'spar';
+    const opp = JSON.parse(JSON.stringify(m));
+    opp.title = `前輩導師・友誼模擬賽`;
+    opp.affinity = 75; opp.mood = 65; opp.bodyType = 50;
+    startBattleView(opp);
+  };
+
+  window.uiGraduate = () => {
+    if (!engine.student) return;
+    const sSnap = JSON.parse(JSON.stringify(engine.student));
+    const mentor = engine.graduateCurrentStudent();
+    SFX.victory();
+    stageBg = 'backgrounds/bg_ceremony.jpg';
+    drawerOpen = false; syncDrawerDOM();
+    openModal(`
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px;">
+        <div style="font-size:12px;color:#f9a8d4;letter-spacing:2px;font-weight:800;">MAGIC ACADEMY GRADUATION CERTIFICATE</div>
+        <div style="font-size:26px;font-weight:900;color:var(--gold);">🌸 魔導學園・畢業生涯紀念證書</div>
+        <div style="display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center;width:100%;max-width:680px;background:#0f172a;border:2px solid var(--gold);border-radius:14px;padding:14px;text-align:left;">
+          <div style="width:150px;height:186px;border-radius:10px;overflow:hidden;border:1px solid #475569;background:#0b1120;"><canvas id="gradCertCanvas" width="150" height="186"></canvas></div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+            <div style="font-size:20px;font-weight:900;color:#fff;">🎓 ${sSnap.name} <span class="tag tag-gold">${mentor.leagueRank} 級畢業生</span></div>
+            <div style="color:#cbd5e1;">性格：${sSnap.personality}｜特質：${sSnap.traitName}｜在校 <b>${sSnap.ageWeeks} 週</b></div>
+            <div style="color:#6ee7b7;">生涯通過階級：<b>${sSnap.clearedRanks.length ? sSnap.clearedRanks.join(' → ') : '初級實習'}</b>｜第 <b>${sSnap.lineageGen || 1}</b> 代血脈</div>
+            <div class="mini-stat-grid" style="margin-top:4px;">
+              ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:10.5px;color:var(--muted);">${STAT_LABELS[k]}</div><b>${sSnap.stats[k]}</b></div>`).join('')}
+            </div>
+            <div style="font-size:12px;color:#fde68a;margin-top:2px;">✨ 已登錄為免費導師（可免費指導 <b>3 屆</b>新生，並傳承血脈與招式！）</div>
+          </div>
+        </div>
+        <button class="btn-gold" style="font-size:15px;padding:10px 24px;" onclick="window.uiCloseModal();window.uiOpenDrawer('mentors');renderAll();">🌸 收下證書・前往招募下一屆新生</button>
+      </div>
+    `);
+    requestAnimationFrame(() => {
+      const cv = document.getElementById('gradCertCanvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const bg = getImg('backgrounds/bg_ceremony.jpg');
+      if (bg) ctx.drawImage(bg, 0, 0, cv.width, cv.height);
+      drawDollOnCtx(ctx, sSnap, 'raise', 'happy', 75, 174, 0.34, 1, sSnap.traitWeapon, false, 0);
+    });
+  };
+
+  window.uiOpenRecruit = (tier) => {
+    const p = engine.getRecruitPricing()[tier];
+    if (tier !== 'free') {
+      if (engine.gold < p.cost) return;
+      if (!confirm(`開啟「${tier==='gold'?'黃金名門':'白銀推薦'}」將直接支付勘察費 ${p.cost.toLocaleString()} G（須從 3 位候選中擇一錄取），確定開啟嗎？`)) return;
+      engine.gold -= p.cost;
+      if ((engine.inventory.trait_charm || 0) > 0) engine.inventory.trait_charm--;
+      renderTopBar();
+    }
+    recruitRerollsLeft = 2;
+    showRecruitModal(tier);
+  };
+
+
+  function updateBattleSpeedUI() {
+    [1, 2, 4].forEach(sp => {
+      const b = document.getElementById('btnSpd' + sp);
+      if (b) b.classList.toggle('btn-primary', battleSpeed === sp);
+    });
+  }
+  window.uiSetBattleSpeed = (sp) => { battleSpeed = sp; updateBattleSpeedUI(); };
+  window.uiQuickSettleBattle = () => {
+    if (!battle || battle.finished) return;
+    let guard = 0;
+    while (!battle.finished && guard < 2500) {
+      battle.step(0.05);
+      battle.consumeEvents();
+      guard++;
+    }
+    document.getElementById('battleLogBox').innerHTML = battle.logs.map(formatBattleLogLine).join('');
+    document.getElementById('btnBattleDone').classList.remove('hidden');
+    const qb = document.getElementById('btnQuickBattle'); if (qb) qb.disabled = true;
+  };
+
+  window.uiTitleNewGame = () => {
+    isTitleScreen = false;
+    isOpeningStarterPick = true;
+    document.getElementById('titleScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    engine.resetGame(true); // 3,000 G, wait for player to pick 1 of 3 starter!
+    renderTopBar();
+    renderStudentCard();
+    renderDrawerMiniHud();
+    renderWeeklyLog();
+    recruitRerollsLeft = 2;
+    showRecruitModal('free');
+  };
+
+  window.uiRerollRecruit = () => {
+    const tier = pendingRecruitTier || 'free';
+    if (tier !== 'free') {
+      if (recruitRerollsLeft <= 0) return;
+      recruitRerollsLeft--;
+    }
+    const p = engine.getRecruitPricing()[tier];
+    const rc = (p && p.rerollCost) ? p.rerollCost : 0;
+    if (rc > 0) {
+      if (engine.gold < rc) return;
+      engine.gold -= rc;
+      engine._log(`🎲 支付 ${rc} G 重刷新一輪「${tier==='gold'?'黃金':'白銀'}」招募候選名單！`);
+      renderTopBar();
+      renderWeeklyLog();
+    }
+    showRecruitModal(tier);
+  };
+
+  window.uiTitleLoadGame = () => {
+    window.uiOpenSaveSlots(true);
+  };
+  window.uiOpenSaveSlots = (fromTitle) => {
+    if (!fromTitle && isChoiceBlocked()) return;
+    const autoD = readSlotSummary(SAVE_KEY);
+    const renderSlotRow = (label, key, allowSave) => {
+      const d = readSlotSummary(key);
+      const timeStr = (d && d._savedAt) ? d._savedAt : '';
+      const info = d
+        ? `第 ${d.year} 年 ${d.month} 月 第 ${d.week} 週｜學生「<b style="color:var(--gold);">${d.student ? d.student.name : '待招募'}</b>」｜資金 ${Number(d.gold).toLocaleString()} G｜導師 ${(d.mentors||[]).length} 位${timeStr ? `｜<span style="color:#94a3b8;">${timeStr}</span>` : ''}`
+        : '<span style="color:#64748b;">— 空存檔槽 —</span>';
+      return `
+        <div class="fac-card" style="border-color:${d?'rgba(56,189,248,0.45)':'#334155'};">
+          <div class="fac-head">
+            <span>${label}</span>
+            <div style="display:flex;gap:6px;">
+              ${allowSave && !fromTitle ? `<button class="btn-green" style="padding:3px 10px;font-size:12.5px;" onclick="window.uiSaveToSlot('${key}')">💾 覆寫儲存</button>` : ''}
+              <button class="btn-primary" style="padding:3px 10px;font-size:12.5px;" onclick="window.uiLoadFromSlot('${key}')" ${d?'':'disabled'}>📂 讀取</button>
+              ${d && allowSave ? `<button class="btn-danger" style="padding:3px 8px;font-size:12px;" onclick="window.uiDeleteSlot('${key}', ${!!fromTitle})">🗑️</button>` : ''}
+            </div>
+          </div>
+          <div style="font-size:12.5px;color:#cbd5e1;">${info}</div>
+        </div>`;
+    };
+    openModal(`
+      <div class="card-title" style="font-size:18px;color:var(--accent);">💾 存檔與讀檔管理（自動存檔 ＋ 3 個手動存檔槽）</div>
+      ${renderSlotRow('⚡ 自動存檔（AUTO）', SAVE_KEY, false)}
+      ${renderSlotRow('📁 手動存檔槽 1', MANUAL_SLOT_KEYS[0], true)}
+      ${renderSlotRow('📁 手動存檔槽 2', MANUAL_SLOT_KEYS[1], true)}
+      ${renderSlotRow('📁 手動存檔槽 3', MANUAL_SLOT_KEYS[2], true)}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+        <div style="display:flex;gap:6px;">
+          ${!fromTitle ? '<button onclick="window.uiExportSaveCode()">📋 匯出存檔碼</button>' : ''}
+          <button onclick="window.uiImportSaveCode()">📥 匯入存檔碼</button>
+        </div>
+        <button onclick="window.uiCloseModal()">關閉</button>
+      </div>
+    `);
+  };
+  window.uiSaveToSlot = (key) => {
+    if (!engine || engine.activeTournament) { alert('請在非比賽中進行手動存檔！'); return; }
+    try {
+      const obj = JSON.parse(engine.exportSaveState());
+      const now = new Date();
+      obj._savedAt = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      localStorage.setItem(key, JSON.stringify(obj));
+      SFX.train();
+      window.uiOpenSaveSlots(false);
+    } catch(e) { alert('存檔失敗（瀏覽器空間不足或受限）。'); }
+  };
+  window.uiLoadFromSlot = (key) => {
+    const raw = localStorage.getItem(key);
+    if (!raw || !engine.importSaveState(raw)) { alert('讀取存檔失敗！'); return; }
+    closeModal();
+    isTitleScreen = false;
+    isOpeningStarterPick = false;
+    drawerOpen = false;
+    document.getElementById('titleScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    syncDrawerDOM();
+    renderAll();
+  };
+  window.uiDeleteSlot = (key, fromTitle) => {
+    if (!confirm('確定要刪除此存檔槽嗎？')) return;
+    try { localStorage.removeItem(key); } catch(e) {}
+    if (fromTitle) refreshTitleScreenInfo();
+    updateSceneBgm('title');
+    window.uiOpenSaveSlots(fromTitle);
+  };
+
+  window.uiBackToTitle = () => {
+    saveProgress();
+    isTitleScreen = true;
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('titleScreen').classList.remove('hidden');
+    refreshTitleScreenInfo();
+    updateSceneBgm('title');
+  };
+
+  window.uiOpenSettings = () => {
+    openModal(`
+      <div class="card-title" style="font-size:17px;color:var(--accent);">⚙️ 遊戲設定（SETTINGS）</div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>預設戰鬥倍速</span>
+          <div style="display:flex;gap:6px;">
+            <button class="${settings.battleSpeed===1?'btn-primary':''}" onclick="window.uiSetSetting('battleSpeed',1)">1x 標準</button>
+            <button class="${settings.battleSpeed===2?'btn-primary':''}" onclick="window.uiSetSetting('battleSpeed',2)">2x 加速</button>
+            <button class="${settings.battleSpeed===4?'btn-primary':''}" onclick="window.uiSetSetting('battleSpeed',4)">4x 超快</button>
+          </div>
+        </div>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>大招／暴擊頭像特寫 Cut-in</span>
+          <input type="checkbox" ${settings.showCutIn?'checked':''} onchange="window.uiSetSetting('showCutIn',this.checked)" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>戰鬥與育成合成音效（Web Audio）</span>
+          <input type="checkbox" ${settings.sfxEnabled?'checked':''} onchange="window.uiSetSetting('sfxEnabled',this.checked)" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>場景背景音樂（BGM）</span>
+          <input type="checkbox" ${settings.bgmEnabled!==false?'checked':''} onchange="window.uiSetSetting('bgmEnabled',this.checked)" />
+        </label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <span>音樂音量（${Math.round((settings.bgmVolume ?? 0.45) * 100)}%）</span>
+          <input type="range" min="0" max="100" value="${Math.round((settings.bgmVolume ?? 0.45) * 100)}" style="width:140px;" oninput="window.uiSetBgmVolume(this.value/100)" />
+        </div>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>暴擊與重擊畫面震動</span>
+          <input type="checkbox" ${settings.screenShake?'checked':''} onchange="window.uiSetSetting('screenShake',this.checked)" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>自動存檔（localStorage）</span>
+          <input type="checkbox" ${settings.autoSave?'checked':''} onchange="window.uiSetSetting('autoSave',this.checked)" />
+        </label>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+        <button onclick="window.uiExportSaveCode()">📋 匯出存檔碼</button>
+        <button onclick="window.uiImportSaveCode()">📥 匯入存檔碼</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;">
+        <button class="btn-danger" onclick="window.uiHardReset()">🗑️ 清除存檔並重開</button>
+        <button class="btn-primary" onclick="window.uiCloseModal()">完成關閉</button>
+      </div>
+    `);
+  };
+  window.uiToggleSfx = () => { settings.sfxEnabled = !settings.sfxEnabled; saveSettings(); renderTopBar(); };
+  window.uiToggleBgm = () => { settings.bgmEnabled = !(settings.bgmEnabled !== false); saveSettings(); syncBgmSettings(); renderTopBar(); };
+  window.uiSetBgmVolume = (v) => { settings.bgmVolume = clamp(Number(v), 0, 1); saveSettings(); BGM.setVolume(settings.bgmVolume); };
+  window.uiSetSetting = (k, v) => {
+    settings[k] = v;
+    if (k === 'battleSpeed') battleSpeed = v;
+    if (k === 'bgmEnabled' || k === 'bgmVolume') syncBgmSettings();
+    saveSettings();
+    window.uiOpenSettings();
+  };
+
+  window.uiConfirmRecruit = (idx) => {
+    const cand = recruitCandidates[idx];
+    if (!cand) return;
+    // Fee already charged upfront when opening paid recruit!
+    const selEl = document.getElementById('selMentor');
+    const chkEl = document.getElementById('chkInheritWep');
+    const mentorId = selEl ? selEl.value : null;
+    const inheritWep = chkEl ? chkEl.checked : false;
+
+    const customNameEl = document.getElementById('candName_' + idx);
+    const customName = customNameEl ? customNameEl.value : cand.name;
+    engine.recruitStudent(cand, mentorId || null, inheritWep, customName, selectedMentorSkillIds);
+    vnSpeakerTxt = `🌸 新生入學・${engine.student.name}`;
+    vnBodyTxt = `「教練你好！我是 ${engine.student.name}（${engine.student.personality}），以後請多多指教！」`;
+    isOpeningStarterPick = false;
+    closeModal();
+    activeTab = 'train';
+    if (!engine.monthlyMealChosen) engine._prepareMonthlyMeeting(true);
+    renderAll();
+  };
+
+  window.uiRestart = () => {
+    closeModal();
+    try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+    engine.resetGame();
+    renderAll();
+  };
+  window.uiHardReset = () => {
+    if (confirm('確定要清除自動存檔並重新開學嗎？')) window.uiRestart();
+  };
+};

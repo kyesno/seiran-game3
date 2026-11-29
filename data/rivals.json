@@ -1,0 +1,490 @@
+[
+  {
+    "id": "rival_d_tank",
+    "rank": "D",
+    "name": "鐵壁風紀・鐵心",
+    "title": "D級看板宿敵・重甲守衛",
+    "archetype": "tank",
+    "outfit": "paladin",
+    "hair": "short_bob",
+    "hairColorIdx": 7,
+    "personality": "認真守紀",
+    "personalityKey": "diligent",
+    "bodyType": 76,
+    "mood": 55,
+    "traitWeapon": null,
+    "stats": {
+      "hp": 360,
+      "patk": 215,
+      "pdef": 295,
+      "matk": 120,
+      "mdef": 210,
+      "hit": 195,
+      "eva": 110,
+      "int": 185
+    },
+    "skills": [
+      {
+        "id": "quick_jab",
+        "lv": 2
+      },
+      {
+        "id": "iron_shoulder",
+        "lv": 2
+      },
+      {
+        "id": "quake_stomp",
+        "lv": 2
+      },
+      {
+        "id": "sand_toss",
+        "lv": 2
+      }
+    ],
+    "quote": "「想過 D 級這關，先問過我的盾姿防禦！」"
+  },
+  {
+    "id": "rival_d_eva",
+    "rank": "D",
+    "name": "疾風見習・小凜",
+    "title": "D級看板宿敵・影步忍者",
+    "archetype": "evasion",
+    "outfit": "ninja",
+    "hair": "ponytail",
+    "hairColorIdx": 3,
+    "personality": "叛逆自由",
+    "personalityKey": "free_spirit",
+    "bodyType": 28,
+    "mood": 68,
+    "traitWeapon": null,
+    "stats": {
+      "hp": 255,
+      "patk": 210,
+      "pdef": 115,
+      "matk": 140,
+      "mdef": 135,
+      "hit": 245,
+      "eva": 310,
+      "int": 205
+    },
+    "skills": [
+      {
+        "id": "feint_step",
+        "lv": 2
+      },
+      {
+        "id": "gale_roundhouse",
+        "lv": 2
+      },
+      {
+        "id": "snipe_dart",
+        "lv": 2
+      },
+      {
+        "id": "phantom_step",
+        "lv": 2
+      }
+    ],
+    "quote": "「打不到的攻擊，傷害再高也沒用喔～」"
+  },
+  {
+    "id": "rival_c_mage",
+    "rank": "C",
+    "name": "星詠優等生・星奈",
+    "title": "C級看板宿敵・魔導首席",
+    "archetype": "magic",
+    "outfit": "mage",
+    "hair": "princess",
+    "hairColorIdx": 2,
+    "personality": "冷靜孤傲",
+    "personalityKey": "calm_aloof",
+    "bodyType": 36,
+    "mood": 34,
+    "traitWeapon": "staff",
+    "stats": {
+      "hp": 325,
+      "patk": 135,
+      "pdef": 165,
+      "matk": 345,
+      "mdef": 290,
+      "hit": 265,
+      "eva": 210,
+      "int": 310
+    },
+    "skills": [
+      {
+        "id": "chi_palm",
+        "lv": 3
+      },
+      {
+        "id": "mana_drain",
+        "lv": 3
+      },
+      {
+        "id": "arc_nova",
+        "lv": 3
+      },
+      {
+        "id": "staff_meteor",
+        "lv": 3
+      },
+      {
+        "id": "arcane_dart",
+        "lv": 3
+      }
+    ],
+    "quote": "「無謀衝過來的笨蛋，正好當星詠流星雨的標靶。」"
+  },
+  {
+    "id": "rival_c_baker",
+    "rank": "C",
+    "name": "烘焙聖女・米娜",
+    "title": "C級看板宿敵・法包奇才",
+    "archetype": "hybrid",
+    "outfit": "sailor",
+    "hair": "twintail_lace",
+    "hairColorIdx": 0,
+    "personality": "元氣好勝",
+    "personalityKey": "cheerful_rival",
+    "bodyType": 50,
+    "mood": 78,
+    "traitWeapon": "baguette",
+    "stats": {
+      "hp": 370,
+      "patk": 245,
+      "pdef": 230,
+      "matk": 310,
+      "mdef": 255,
+      "hit": 255,
+      "eva": 225,
+      "int": 270
+    },
+    "skills": [
+      {
+        "id": "mana_spark",
+        "lv": 3
+      },
+      {
+        "id": "flame_whip",
+        "lv": 3
+      },
+      {
+        "id": "homing_lance",
+        "lv": 3
+      },
+      {
+        "id": "baguette_holy",
+        "lv": 3
+      },
+      {
+        "id": "ember_volley",
+        "lv": 3
+      }
+    ],
+    "quote": "「剛出爐的聖光法國麵包，接招吧！」"
+  },
+  {
+    "id": "rival_b_pipe",
+    "rank": "B",
+    "name": "工地女王・夏樹",
+    "title": "B級看板宿敵・控氣霸王",
+    "archetype": "hybrid",
+    "outfit": "volleyball",
+    "hair": "halfbun",
+    "hairColorIdx": 4,
+    "personality": "熱血直率",
+    "personalityKey": "hot_blooded",
+    "bodyType": 64,
+    "mood": 76,
+    "traitWeapon": "pipe",
+    "stats": {
+      "hp": 520,
+      "patk": 360,
+      "pdef": 370,
+      "matk": 410,
+      "mdef": 345,
+      "hit": 385,
+      "eva": 295,
+      "int": 390
+    },
+    "skills": [
+      {
+        "id": "iron_shoulder",
+        "lv": 4
+      },
+      {
+        "id": "mana_drain",
+        "lv": 4
+      },
+      {
+        "id": "pipe_hydro",
+        "lv": 4
+      },
+      {
+        "id": "gravity_press",
+        "lv": 4
+      },
+      {
+        "id": "spark_chain",
+        "lv": 4
+      }
+    ],
+    "quote": "「想存氣放大招？我的高壓水管可不答應！」"
+  },
+  {
+    "id": "rival_b_guandao",
+    "rank": "B",
+    "name": "武神巫女・紅葉",
+    "title": "B級看板宿敵・青龍偃月",
+    "archetype": "brawler",
+    "outfit": "miko",
+    "hair": "long_straight",
+    "hairColorIdx": 5,
+    "personality": "冷靜孤傲",
+    "personalityKey": "calm_aloof",
+    "bodyType": 52,
+    "mood": 36,
+    "traitWeapon": "guandao",
+    "stats": {
+      "hp": 540,
+      "patk": 495,
+      "pdef": 365,
+      "matk": 240,
+      "mdef": 310,
+      "hit": 410,
+      "eva": 325,
+      "int": 350
+    },
+    "skills": [
+      {
+        "id": "pierce_palm",
+        "lv": 4
+      },
+      {
+        "id": "crescent_wave",
+        "lv": 4
+      },
+      {
+        "id": "phantom_step",
+        "lv": 4
+      },
+      {
+        "id": "guandao_sweep",
+        "lv": 4
+      },
+      {
+        "id": "aura_shot",
+        "lv": 4
+      }
+    ],
+    "quote": "「站穩了，這一刀不會手下留情。」"
+  },
+  {
+    "id": "rival_a_scythe",
+    "rank": "A",
+    "name": "冥界覺醒・克蘿伊",
+    "title": "A級看板宿敵・死神暴擊",
+    "archetype": "magic",
+    "outfit": "goth",
+    "hair": "side_braid",
+    "hairColorIdx": 6,
+    "personality": "戲劇中二",
+    "personalityKey": "chuunibyou",
+    "bodyType": 34,
+    "mood": 88,
+    "traitWeapon": "scythe",
+    "stats": {
+      "hp": 640,
+      "patk": 310,
+      "pdef": 340,
+      "matk": 655,
+      "mdef": 520,
+      "hit": 565,
+      "eva": 510,
+      "int": 540
+    },
+    "skills": [
+      {
+        "id": "chi_palm",
+        "lv": 5
+      },
+      {
+        "id": "frost_bind",
+        "lv": 5
+      },
+      {
+        "id": "lightning_spear",
+        "lv": 5
+      },
+      {
+        "id": "scythe_reap",
+        "lv": 5
+      },
+      {
+        "id": "mana_slash",
+        "lv": 5
+      },
+      {
+        "id": "star_lance",
+        "lv": 5
+      }
+    ],
+    "quote": "「漆黑的契約已成…感受冥界死神的暴擊吧！」"
+  },
+  {
+    "id": "rival_a_bat",
+    "rank": "A",
+    "name": "全壘打王牌・艾莉絲",
+    "title": "A級看板宿敵・轟飛強打",
+    "archetype": "brawler",
+    "outfit": "tennis",
+    "hair": "double_bun",
+    "hairColorIdx": 1,
+    "personality": "元氣好勝",
+    "personalityKey": "cheerful_rival",
+    "bodyType": 58,
+    "mood": 80,
+    "traitWeapon": "bat",
+    "stats": {
+      "hp": 720,
+      "patk": 645,
+      "pdef": 490,
+      "matk": 280,
+      "mdef": 420,
+      "hit": 545,
+      "eva": 430,
+      "int": 465
+    },
+    "skills": [
+      {
+        "id": "feint_step",
+        "lv": 5
+      },
+      {
+        "id": "suplex_slam",
+        "lv": 5
+      },
+      {
+        "id": "sonic_boom",
+        "lv": 5
+      },
+      {
+        "id": "bat_homerun",
+        "lv": 5
+      },
+      {
+        "id": "iron_press",
+        "lv": 5
+      },
+      {
+        "id": "aura_shot",
+        "lv": 5
+      }
+    ],
+    "quote": "「我要把你直接轟出觀眾席喔！」"
+  },
+  {
+    "id": "rival_s_sword",
+    "rank": "S",
+    "name": "聖光劍姬・菲歐娜",
+    "title": "S級傳說宿敵・瞬移劍聖",
+    "archetype": "hybrid",
+    "outfit": "kendo",
+    "hair": "princess",
+    "hairColorIdx": 0,
+    "personality": "潔癖完美",
+    "personalityKey": "perfectionist",
+    "bodyType": 44,
+    "mood": 68,
+    "traitWeapon": "sword",
+    "stats": {
+      "hp": 860,
+      "patk": 790,
+      "pdef": 670,
+      "matk": 690,
+      "mdef": 680,
+      "hit": 780,
+      "eva": 710,
+      "int": 720
+    },
+    "skills": [
+      {
+        "id": "pierce_palm",
+        "lv": 7
+      },
+      {
+        "id": "sword_blink",
+        "lv": 7
+      },
+      {
+        "id": "homing_lance",
+        "lv": 7
+      },
+      {
+        "id": "dragon_upper",
+        "lv": 7
+      },
+      {
+        "id": "knee_strike",
+        "lv": 7
+      },
+      {
+        "id": "star_lance",
+        "lv": 7
+      }
+    ],
+    "quote": "「只有無懈可擊的劍技，配得上學園霸主之名。」"
+  },
+  {
+    "id": "rival_s_axe",
+    "rank": "S",
+    "name": "裂地霸王・琥珀",
+    "title": "S級傳說宿敵・終極重斧",
+    "archetype": "tank",
+    "outfit": "paladin",
+    "hair": "single_bun",
+    "hairColorIdx": 5,
+    "personality": "熱血直率",
+    "personalityKey": "hot_blooded",
+    "bodyType": 78,
+    "mood": 86,
+    "traitWeapon": "axe",
+    "stats": {
+      "hp": 960,
+      "patk": 880,
+      "pdef": 810,
+      "matk": 420,
+      "mdef": 690,
+      "hit": 695,
+      "eva": 480,
+      "int": 640
+    },
+    "skills": [
+      {
+        "id": "quake_stomp",
+        "lv": 7
+      },
+      {
+        "id": "berserk_rush",
+        "lv": 7
+      },
+      {
+        "id": "phantom_step",
+        "lv": 7
+      },
+      {
+        "id": "axe_cleave",
+        "lv": 7
+      },
+      {
+        "id": "iron_press",
+        "lv": 7
+      },
+      {
+        "id": "stone_throw",
+        "lv": 7
+      }
+    ],
+    "quote": "「躲得掉的話就試試看吧，裂地重斧斬！」"
+  }
+]

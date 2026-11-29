@@ -1,0 +1,199 @@
+{
+  "version": "v25",
+  "canvas": {
+    "w": 376,
+    "h": 504
+  },
+  "neckIdle": {
+    "x": 190.7,
+    "y": 188.2
+  },
+  "anchors": {
+    "idle": {
+      "headX": 0.0,
+      "headY": 0.0,
+      "headRot": 0,
+      "wepX": 250,
+      "wepY": 310,
+      "wepRot": 28
+    },
+    "move": {
+      "headX": 0.0,
+      "headY": 0.0,
+      "headRot": 3,
+      "wepX": 285,
+      "wepY": 232,
+      "wepRot": 35
+    },
+    "swing": {
+      "headX": 0.0,
+      "headY": -0.8,
+      "headRot": 2,
+      "wepX": 324,
+      "wepY": 236,
+      "wepRot": 40
+    },
+    "raise": {
+      "headX": -2.5,
+      "headY": -0.8,
+      "headRot": -4,
+      "wepX": 294,
+      "wepY": 108,
+      "wepRot": -12
+    },
+    "punch": {
+      "headX": 0.0,
+      "headY": -0.8,
+      "headRot": 2,
+      "wepX": 346,
+      "wepY": 206,
+      "wepRot": 85
+    },
+    "kick": {
+      "headX": -82.3,
+      "headY": -13.4,
+      "headRot": -3,
+      "wepX": 204,
+      "wepY": 190,
+      "wepRot": -32
+    },
+    "hurt": {
+      "headX": -2.5,
+      "headY": 0.0,
+      "headRot": -8,
+      "wepX": 316,
+      "wepY": 178,
+      "wepRot": -12
+    },
+    "ko": {
+      "headX": -107.5,
+      "headY": 71.0,
+      "headRot": -86,
+      "wepX": 235,
+      "wepY": 315,
+      "wepRot": 90
+    }
+  },
+  "outfits": [
+    {
+      "id": "mage",
+      "name": "星詠魔導師"
+    },
+    {
+      "id": "ninja",
+      "name": "暗夜忍者裝"
+    },
+    {
+      "id": "kendo",
+      "name": "學園劍道服"
+    },
+    {
+      "id": "pe",
+      "name": "學園體育服"
+    },
+    {
+      "id": "volleyball",
+      "name": "排球部戰袍"
+    },
+    {
+      "id": "paladin",
+      "name": "聖騎士鎧甲"
+    },
+    {
+      "id": "miko",
+      "name": "神社巫女服"
+    },
+    {
+      "id": "sailor",
+      "name": "學園水手服"
+    },
+    {
+      "id": "tennis",
+      "name": "網球部百褶裙"
+    },
+    {
+      "id": "goth",
+      "name": "暗夜哥德洋裝"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "sword",
+      "name": "魔導劍",
+      "w": 51,
+      "h": 152,
+      "gripX": 25.0,
+      "gripY": 126
+    },
+    {
+      "id": "staff",
+      "name": "星詠法杖",
+      "w": 70,
+      "h": 205,
+      "gripX": 36.0,
+      "gripY": 127
+    },
+    {
+      "id": "bat",
+      "name": "球棒",
+      "w": 22,
+      "h": 140,
+      "gripX": 10.5,
+      "gripY": 115
+    },
+    {
+      "id": "baguette",
+      "name": "法包",
+      "w": 36,
+      "h": 128,
+      "gripX": 15.7,
+      "gripY": 100
+    },
+    {
+      "id": "pipe",
+      "name": "水管",
+      "w": 52,
+      "h": 136,
+      "gripX": 17.0,
+      "gripY": 103
+    },
+    {
+      "id": "axe",
+      "name": "戰斧",
+      "w": 80,
+      "h": 158,
+      "gripX": 29.1,
+      "gripY": 123
+    },
+    {
+      "id": "guandao",
+      "name": "關刀",
+      "w": 53,
+      "h": 224,
+      "gripX": 20.0,
+      "gripY": 146
+    },
+    {
+      "id": "scythe",
+      "name": "鐮刀",
+      "w": 145,
+      "h": 224,
+      "gripX": 37.0,
+      "gripY": 143
+    }
+  ],
+  "bedProps": {
+    "futon": {
+      "x": -128,
+      "y": 164,
+      "w": 595,
+      "h": 215
+    },
+    "quilt": {
+      "x": 42,
+      "y": 162,
+      "w": 430,
+      "h": 212
+    }
+  }
+}
