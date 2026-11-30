@@ -176,7 +176,7 @@
     "pose": "raise",
     "weaponTag": null,
     "vfx": "star_beam",
-    "desc": "【詠唱1.1s・上修傷C命S】詠唱鎖定光槍，必中制裁高迴避流！",
+    "desc": "【詠唱1.1s・上修傷C命S】詠唱鎖定光槍，極高命中制裁高迴避流！",
     "castTime": 1.1
   },
   {
@@ -272,19 +272,19 @@
   {
     "id": "sword_blink",
     "name": "瞬移魔導斬",
-    "range": "mid",
+    "range": "close",
     "dmgType": "phys",
-    "dmgRank": "C",
+    "dmgRank": "B",
     "hitRank": "B",
     "critRank": "C",
     "gutsDmgRank": null,
-    "status": null,
-    "gutsCost": 24,
+    "status": "weaken",
+    "gutsCost": 14,
     "moveDelta": -22.0,
     "pose": "swing",
     "weaponTag": "sword",
     "vfx": "lightning_burst",
-    "desc": "【劍道名門特質】穩健C傷B命瞬步斬，手感佳但缺乏一擊破坦火力。",
+    "desc": "【劍特質・初階物】近距瞬步魔導斬，兼具高命中與破防效果。",
     "castTime": 0.0,
     "weaponTier": "basic"
   },
@@ -348,19 +348,19 @@
   {
     "id": "guandao_sweep",
     "name": "青龍偃月橫掃",
-    "range": "mid",
+    "range": "close",
     "dmgType": "phys",
     "dmgRank": "A",
     "hitRank": "D",
     "critRank": "C",
     "gutsDmgRank": null,
-    "status": null,
-    "gutsCost": 44,
+    "status": "weaken",
+    "gutsCost": 13,
     "moveDelta": 14.0,
     "pose": "swing",
     "weaponTag": "guandao",
     "vfx": "crimson_slash",
-    "desc": "【武神血脈特質】A階破甲重劈＋擊退。",
+    "desc": "【關刀特質・初階物】近距青龍偃月橫掃，以大開大闔斬擊瓦解敵方防禦。",
     "castTime": 0.0,
     "weaponTier": "basic"
   },
@@ -436,7 +436,7 @@
     "pose": "punch",
     "weaponTag": null,
     "vfx": "punch_combo",
-    "desc": "【靈活拉打・傷E命S】近距必中刺拳並順勢拉開12距，專剋高迴避兼調整身位。",
+    "desc": "【靈活拉打・傷E命S】近距極高命中刺拳並順勢拉開12距，專剋高迴避兼調整身位。",
     "castTime": 0.0
   },
   {
@@ -953,7 +953,7 @@
     "critRank": "C",
     "gutsDmgRank": null,
     "status": null,
-    "gutsCost": 18,
+    "gutsCost": 15,
     "moveDelta": 0.0,
     "pose": "swing",
     "weaponTag": "sword",
@@ -968,14 +968,10 @@
     "range": "close",
     "dmgType": "phys",
     "dmgRank": "C",
-    "hitRank": "A",
+    "hitRank": "B",
     "critRank": "C",
     "gutsDmgRank": "D",
-    "status": {
-      "type": "stun",
-      "chance": 0.22,
-      "dur": 2.4
-    },
+    "status": null,
     "gutsCost": 15,
     "moveDelta": -12.0,
     "pose": "swing",
@@ -983,7 +979,7 @@
     "weaponTier": "basic",
     "vfx": "homerun_smash",
     "castTime": 0.12,
-    "desc": "【杖特質・初階物】近身以堅硬魔導杖猛敲並借力後跳拉開距離，附微暈。"
+    "desc": "【杖特質・初階物】近身以魔導杖猛敲並借力後跳拉開距離。"
   },
   {
     "id": "bat_plasma_pitch",
@@ -992,13 +988,9 @@
     "dmgType": "mag",
     "dmgRank": "B",
     "hitRank": "C",
-    "critRank": "B",
+    "critRank": "C",
     "gutsDmgRank": null,
-    "status": {
-      "type": "stun",
-      "chance": 0.2,
-      "dur": 2.2
-    },
+    "status": null,
     "gutsCost": 20,
     "moveDelta": 0.0,
     "pose": "swing",
@@ -1006,7 +998,7 @@
     "weaponTier": "basic",
     "vfx": "lightning_burst",
     "castTime": 0.28,
-    "desc": "【球棒特質・初階魔】揮棒將高壓電漿光球轟向遠方，兼具暴擊與感電暈眩。"
+    "desc": "【球棒特質・初階魔】揮棒將高壓電漿光球轟向遠方，補足遠距輸出。"
   },
   {
     "id": "baguette_crust_bash",
@@ -1087,7 +1079,7 @@
     "critRank": "C",
     "gutsDmgRank": null,
     "status": null,
-    "gutsCost": 21,
+    "gutsCost": 14,
     "moveDelta": 0.0,
     "pose": "raise",
     "weaponTag": "guandao",
@@ -1099,21 +1091,21 @@
   {
     "id": "scythe_hook_pull",
     "name": "勾魂疾影斬",
-    "range": "mid",
+    "range": "close",
     "dmgType": "phys",
     "dmgRank": "B",
     "hitRank": "A",
     "critRank": "B",
     "gutsDmgRank": "C",
-    "status": null,
-    "gutsCost": 18,
+    "status": "stun",
+    "gutsCost": 23,
     "moveDelta": 16.0,
     "pose": "swing",
     "weaponTag": "scythe",
     "weaponTier": "basic",
     "vfx": "dark_scythe",
     "castTime": 0.16,
-    "desc": "【鐮刀特質・初階物】中距高速突進勾斬，精準拉近身位並削減敵方氣勢。"
+    "desc": "【鐮刀特質・初階物】近距疾影勾斬，附帶暈眩控場並削弱敵方氣勢。"
   },
   {
     "id": "sword_crimson_eclipse",
@@ -1129,7 +1121,7 @@
       "chance": 0.35,
       "dur": 5.0
     },
-    "gutsCost": 34,
+    "gutsCost": 31,
     "moveDelta": 24.0,
     "pose": "swing",
     "weaponTag": "sword",
@@ -1273,7 +1265,7 @@
       "chance": 0.3,
       "dur": 2.5
     },
-    "gutsCost": 35,
+    "gutsCost": 27,
     "moveDelta": 16.0,
     "pose": "swing",
     "weaponTag": "guandao",
@@ -1297,7 +1289,7 @@
       "chance": 0.45,
       "dur": 6.0
     },
-    "gutsCost": 37,
+    "gutsCost": 40,
     "moveDelta": 12.0,
     "pose": "swing",
     "weaponTag": "scythe",
