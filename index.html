@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>《魔導學園育成錄》v5.9</title>
+<title>《魔導學園育成錄》v6.0</title>
 <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 <div id="bootLoader" class="boot-loader">
-  <div style="font-size:22px;font-weight:900;color:#fbbf24;">✨ 魔導學園育成錄 <span style="font-size:13px;color:#38bdf8;">v5.9</span></div>
+  <div style="font-size:22px;font-weight:900;color:#fbbf24;">✨ 魔導學園育成錄 <span style="font-size:13px;color:#38bdf8;">v6.0</span></div>
   <div class="boot-bar-wrap"><div id="bootBarFill" class="boot-bar-fill"></div></div>
   <div id="bootStatusText" style="font-size:13px;color:#94a3b8;">準備入學資料中...</div>
   <div id="bootErrorHint" style="display:none;max-width:460px;background:#1e293b;border:1px solid #f87171;border-radius:10px;padding:12px 14px;font-size:13px;color:#fecaca;line-height:1.6;"></div>
@@ -20,7 +20,7 @@
     <div class="title-preview"><canvas id="titleCanvas"></canvas></div>
     <div style="display:flex;flex-direction:column;gap:12px;">
       <div style="font-size:12px;color:var(--accent);font-weight:800;letter-spacing:1.5px;">MAGIC ACADEMY RAISING SIMULATOR</div>
-      <div style="font-size:30px;font-weight:900;color:var(--gold);line-height:1.15;">✨ 魔導學園育成錄 <span style="font-size:14px;color:var(--accent);">v5.9</span></div>
+      <div style="font-size:30px;font-weight:900;color:var(--gold);line-height:1.15;">✨ 魔導學園育成錄 <span style="font-size:14px;color:var(--accent);">v6.0</span></div>
       <p style="margin:0;color:#cbd5e1;font-size:13.5px;">開局 3,000 G 親自挑選你的第一屆新生！透過 14 項設施育成（8基礎+6重訓）、海外交流修行、68 招距離制半動態戰鬥（含 8 武器雙修奧義）與免費 3 次導師繼承，從 E 級循環賽一路制霸 S 級八強殿堂。</p>
       <div id="titleSaveInfo" style="background:#0b1120;border:1px solid #334155;border-radius:9px;padding:9px 12px;font-size:12.5px;color:var(--muted);"></div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
@@ -37,7 +37,7 @@
 
 
 <div class="topbar">
-  <div class="brand">✨ 魔導學園育成錄 <span style="font-size:12px;color:#38bdf8;">v5.9</span></div>
+  <div class="brand">✨ 魔導學園育成錄 <span style="font-size:12px;color:#38bdf8;">v6.0</span></div>
   <div class="chips" id="topChips"></div>
 </div>
 
@@ -128,6 +128,8 @@
           <button id="btnSpd1" style="padding:2px 7px;font-size:11.5px;" onclick="window.uiSetBattleSpeed(1)">1x</button>
           <button id="btnSpd2" style="padding:2px 7px;font-size:11.5px;" onclick="window.uiSetBattleSpeed(2)">2x</button>
           <button id="btnSpd4" style="padding:2px 7px;font-size:11.5px;" onclick="window.uiSetBattleSpeed(4)">4x</button>
+          <button id="btnMobileBattleIntel" class="mobile-intel-btn" style="padding:2px 7px;font-size:11.5px;border-color:#38bdf8;" onclick="window.uiToggleMobileBattleIntel()">📊 情報</button>
+          <button id="btnSurrender" class="btn-danger" style="padding:2px 7px;font-size:11px;opacity:0.86;" onclick="window.uiSurrender()" title="避免遭KO折損黃金期">🏳️ 棄權</button>
           <button id="btnBattleDone" class="btn-primary hidden" style="padding:3px 10px;font-size:12px;" onclick="window.uiFinishBattle()">下一步 ➡️</button>
         </div>
       </div>
@@ -144,6 +146,7 @@
       <div style="display:flex;gap:5px;">
         <button id="btnSideLog" class="btn-primary" style="flex:1;padding:4px 8px;font-size:12.5px;" onclick="window.uiBattleSideTab('log')">📣 即時戰報</button>
         <button id="btnSideIntel" style="flex:1;padding:4px 8px;font-size:12.5px;" onclick="window.uiBattleSideTab('intel')">📊 雙方能力＆招式</button>
+        <button class="mobile-intel-btn" style="padding:4px 9px;font-size:12px;" onclick="window.uiToggleMobileBattleIntel(false)">✕</button>
       </div>
       <div id="battleLogBox" class="battle-log"></div>
       <div id="battleCompareStrip" class="battle-intel-scroll hidden"></div>
@@ -152,7 +155,7 @@
 
   <!-- ROW 3: Pinned Bottom Command Deck (Move Pad + Clickable Skill Grid, ZERO SCROLL!) -->
   <div class="battle-deck">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+    <div class="battle-move-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
       <div class="move-pad">
         <button id="btnMoveBack" class="move-btn" onmousedown="window.uiHoldMove(-1)" onmouseup="window.uiHoldMove(0)" onmouseleave="window.uiHoldMove(0)" ontouchstart="event.preventDefault();window.uiHoldMove(-1)" ontouchend="window.uiHoldMove(0)" ontouchcancel="window.uiHoldMove(0)" oncontextmenu="return false;">⬅️ 後退 (A)</button>
         <button id="btnMoveFwd"  class="move-btn" onmousedown="window.uiHoldMove(1)"  onmouseup="window.uiHoldMove(0)" onmouseleave="window.uiHoldMove(0)" ontouchstart="event.preventDefault();window.uiHoldMove(1)"  ontouchend="window.uiHoldMove(0)" ontouchcancel="window.uiHoldMove(0)" oncontextmenu="return false;">前進 ➡️ (D)</button>
@@ -163,9 +166,9 @@
           <button id="btnAsBal"  style="padding:4px 8px;font-size:12px;" onclick="window.uiSetAutoStance('balanced')">⚖️均衡</button>
           <button id="btnAsAggr" style="padding:4px 8px;font-size:12px;" onclick="window.uiSetAutoStance('aggressive')">🔥進取</button>
         </span>
-        <button id="btnSurrender" class="btn-danger" style="padding:6px 12px;font-size:13px;" onclick="window.uiSurrender()" title="避免遭KO折損黃金期">🏳️ 棄權</button>
+        
       </div>
-      <div style="font-size:12px;color:var(--muted);">亮金框＝可立刻施放（點擊或按 <code>1-9</code>）</div>
+      <div class="battle-key-hint" style="font-size:12px;color:var(--muted);">亮金框＝可立刻施放（點擊或按 <code>1-9</code>）</div>
     </div>
     <div id="battleSkillBar" class="battle-skill-zones"></div>
   </div>
