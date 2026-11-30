@@ -1002,6 +1002,44 @@
     }
 
 
+    _nudgeMoodTowardIdeal(s, maxStep) {
+      if (!s) return '';
+      const persona = PERSONALITIES.find(p => p.key === s.personalityKey);
+      if (!persona || !persona.idealMoods || persona.idealMoods.length === 0) return '';
+      const curState = getMoodState(s.mood);
+      // Already in one of the ideal mood zones -> preserve it, never push out!
+      if (persona.idealMoods.includes(curState.id)) {
+        return `（維持契合狀態「${curState.label}」）`;
+      }
+      // Compute center of each ideal mood band and move toward the NEAREST ideal zone
+      const bandCenters = { depressed: 10, calm: 30, steady: 52, upbeat: 72, hyped: 92 };
+      let bestTarget = bandCenters[persona.idealMoods[0]] || 52;
+      let bestDist = Infinity;
+      persona.idealMoods.forEach(id => {
+        const c = bandCenters[id];
+        if (typeof c === 'number') {
+          const d = Math.abs(s.mood - c);
+          if (d < bestDist) { bestDist = d; bestTarget = c; }
+        }
+      });
+      const step = Math.min(maxStep || 14, bestDist);
+      const dir = bestTarget > s.mood ? 1 : -1;
+      s.mood = clamp(Math.round(s.mood + dir * step), 0, 100);
+      const nextSt = getMoodState(s.mood);
+      return `（情緒靠攏契合區→${nextSt.label}）`;
+    }
+
+    _grantFocusedSkillLv(s) {
+      if (!s || !s.skills || !s.skills.length) return '';
+      const eqPool = s.skills.filter(sk => sk.equipped && (sk.lv || 1) < 10);
+      const focused = eqPool.filter(sk => sk.focused);
+      const target = focused.length ? pick(focused, this.rng) : (eqPool.length ? pick(eqPool, this.rng) : null);
+      if (!target) return '';
+      target.lv = Math.min(10, (target.lv || 1) + 1);
+      const def = this.skillMap[target.id];
+      return `招式「${def ? def.name : target.id}」熟練度升至 Lv.${target.lv}！`;
+    }
+
     _rollMonthlyRequest(isOpening) {
       const s = this.student;
       if (!s) { this.monthlyRequest = null; return null; }
@@ -1011,22 +1049,20 @@
       this.monthlyRequest = null;
       if (isOpening) return null;
 
-      // High affinity (>=50) guarantees a monthly request; otherwise 75% chance
-      const triggerChance = (s.affinity || 0) >= 50 ? 1.0 : 0.75;
+      // Gentle 30%~45% trigger chance (roughly once every 2-3 months, never a forced chore)
+      const triggerChance = clamp(0.30 + ((s.affinity || 0) / 100) * 0.15, 0.30, 0.45);
       if (this.rng() > triggerChance) return null;
 
       const candidates = [];
-      // 1. Specific training facility request (always eligible)
+      // 1. Specific training facility (free action)
       const fac = pick(this.facilities, this.rng);
-      const mainStatKey = Object.keys(fac.gains || {})[0] || 'hp';
       candidates.push({
         type: 'train_fac',
         targetId: fac.id,
         targetName: fac.name,
-        mainStatKey,
         title: `練習「${fac.name}」2 次`,
-        dialogue: `「教練，這個月我想重點特訓【${fac.name}】2 次！達成的話我會更信任你喔！」`,
-        rewardLabel: `親密+6・情緒+10・主屬性+10`,
+        dialogue: `「教練，這個月我想重點練習【${fac.name}】2 次！」`,
+        rewardLabel: '疲勞-10・情緒靠攏契合區',
         progress: 0,
         target: 2,
         done: false
@@ -1037,46 +1073,46 @@
         candidates.push({
           type: 'do_rest',
           title: '安排「棉被休息」1 次',
-          dialogue: '「最近訓練有點緊繃…這個月能不能讓我鑽進大棉被好好睡一覺？」',
-          rewardLabel: '親密+6・情緒+12・額外減疲-10',
+          dialogue: '「最近訓練有點緊繃…這個月想鑽進大棉被好好睡一覺！」',
+          rewardLabel: '下次任意訓練必大成功',
           progress: 0,
           target: 1,
           done: false
         });
       }
 
-      // 3. Dress-up / Style change request (when gold >= 500 or owns multiple styles)
-      if (this.gold >= 500 || (s.ownedOutfits && s.ownedOutfits.length > 1) || (s.ownedHairs && s.ownedHairs.length > 1)) {
+      // 3. Buy NEW outfit / hair / hair color (true spend -> best reward!)
+      if (this.gold >= 900) {
         candidates.push({
-          type: 'change_style',
-          title: '到造型店「購買或更換」任一穿搭／髮型',
-          dialogue: '「好想換個新造型轉換心情喔～這個月帶我去造型店換件衣服或髮型吧！」',
-          rewardLabel: '親密+8・情緒+14・名聲+6',
+          type: 'buy_style',
+          title: '到造型店「購買」任一新服裝／髮型／髮色',
+          dialogue: '「好想換一件全新的造型轉換心情～這個月能幫我買件新穿搭嗎？」',
+          rewardLabel: '疲勞-18・重點招式+1級・情緒靠攏契合區',
           progress: 0,
           target: 1,
           done: false
         });
       }
 
-      // 4. Small treat / item shop request (when gold >= 300)
+      // 4. Buy shop item (mild bonus since the item itself already has full value)
       if (this.gold >= 300) {
         candidates.push({
-          type: 'buy_or_use_item',
-          title: '購買或使用任一商店道具 1 次',
-          dialogue: '「教練～這個月能不能在商店街買個小點心或補給品犒賞我一下？」',
-          rewardLabel: '親密+7・情緒+12・下次訓練必大成功',
+          type: 'buy_item',
+          title: '於商店「購買」任一補給道具 1 次',
+          dialogue: '「教練～這個月順路幫我買個小補給品備著好不好？」',
+          rewardLabel: '疲勞-8',
           progress: 0,
           target: 1,
           done: false
         });
       }
 
-      // 5. Tournament challenge request
+      // 5. Tournament challenge
       candidates.push({
         type: 'enter_tourney',
         title: '本月出賽任一場聯賽或盃賽',
-        dialogue: '「感覺手很癢！教練，這個月讓我站上正式賽場好好表現一場吧！」',
-        rewardLabel: '親密+7・名聲+10・賽後額外減疲-12',
+        dialogue: '「這個月好想站上正式賽場檢驗訓練成果！」',
+        rewardLabel: '疲勞-10・重點招式+1級',
         progress: 0,
         target: 1,
         done: false
@@ -1097,41 +1133,35 @@
       if (req.progress < req.target) return { progressed: true, done: false, req };
 
       req.done = true;
-      let bonusTxt = '';
+      const notes = [];
       if (req.type === 'train_fac') {
-        s.affinity = clamp(s.affinity + 6, 0, 100);
-        s.mood = clamp(s.mood + Math.round(10 * s.moodResist), 0, 100);
-        const k = req.mainStatKey || 'hp';
-        s.stats[k] = Math.min(999, (s.stats[k] || 0) + 10);
-      } else if (req.type === 'do_rest') {
-        s.affinity = clamp(s.affinity + 6, 0, 100);
-        s.mood = clamp(s.mood + Math.round(12 * s.moodResist), 0, 100);
         s.fatigue = Math.max(0, s.fatigue - 10);
-      } else if (req.type === 'change_style') {
-        s.affinity = clamp(s.affinity + 8, 0, 100);
-        s.mood = clamp(s.mood + Math.round(14 * s.moodResist), 0, 100);
-        this.fame += 6;
-      } else if (req.type === 'buy_or_use_item') {
-        s.affinity = clamp(s.affinity + 7, 0, 100);
-        s.mood = clamp(s.mood + Math.round(12 * s.moodResist), 0, 100);
-        const pf = pick(this.facilities, this.rng);
-        s.promisedGreatFacId = pf.id;
-        bonusTxt = `（下次練「${pf.name}」必大成功！）`;
+        notes.push('疲勞 -10');
+        const mn = this._nudgeMoodTowardIdeal(s, 14);
+        if (mn) notes.push(mn);
+      } else if (req.type === 'do_rest') {
+        s.promisedGreatAny = true;
+        notes.push('下次任意訓練必大成功！');
+      } else if (req.type === 'buy_style') {
+        s.fatigue = Math.max(0, s.fatigue - 18);
+        notes.push('疲勞 -18');
+        const sn = this._grantFocusedSkillLv(s);
+        if (sn) notes.push(sn);
+        const mn = this._nudgeMoodTowardIdeal(s, 14);
+        if (mn) notes.push(mn);
+      } else if (req.type === 'buy_item') {
+        s.fatigue = Math.max(0, s.fatigue - 8);
+        notes.push('疲勞 -8');
       } else if (req.type === 'enter_tourney') {
-        s.affinity = clamp(s.affinity + 7, 0, 100);
-        this.fame += 10;
-        s.fatigue = Math.max(0, s.fatigue - 12);
+        s.fatigue = Math.max(0, s.fatigue - 10);
+        notes.push('疲勞 -10');
+        const sn = this._grantFocusedSkillLv(s);
+        if (sn) notes.push(sn);
       }
 
-      // High-affinity (>=70) extra bond bonus!
-      if ((s.affinity || 0) >= 70) {
-        STAT_KEYS.forEach(k => { s.stats[k] = Math.min(999, s.stats[k] + 3); });
-        bonusTxt += ' 💖 高親密默契加碼：全能力 +3！';
-      }
-
-      this._log(`📌 完成本月心願【${req.title}】！獲得 ${req.rewardLabel}${bonusTxt}`);
+      this._log(`📌 完成本月心願【${req.title}】！${notes.join(' ')}`);
       this._syncCodexAndAchievements();
-      return { progressed: true, done: true, req, bonusTxt };
+      return { progressed: true, done: true, req, notes };
     }
 
     _prepareMonthlyMeeting(isOpening) {
@@ -1536,7 +1566,8 @@
       }
 
       // Great Success chance when in ideal mood!
-      const promisedGreat = (s.promisedGreatFacId === fac.id);
+      const promisedGreat = !!s.promisedGreatAny || (s.promisedGreatFacId === fac.id);
+      if (s.promisedGreatAny) s.promisedGreatAny = false;
       if (promisedGreat) s.promisedGreatFacId = null;
       const isGreat = promisedGreat || (tBonus.moodMult > 1.05 && this.rng() < 0.18);
       const greatMult = isGreat ? 1.35 : 1.0;
@@ -1726,7 +1757,7 @@
       const it = this.items.find(x => x.id === itemId);
       if (!it || it.type === 'recruit_boost' || it.type === 'voucher') return false;
       this.monthlyItemsLeft--;
-      this._progressMonthlyRequest('buy_or_use_item', itemId);
+      this._progressMonthlyRequest('buy_item', itemId);
       this.inventory[itemId]--;
       const s = this.student;
       s.fatigue = clamp(s.fatigue + (it.fatigueDelta || 0), 0, 100);
@@ -1744,7 +1775,6 @@
       if (!it || it.notForSale || this.gold < it.cost) return false;
       this.gold -= it.cost;
       this.inventory[itemId] = (this.inventory[itemId] || 0) + 1;
-      this._progressMonthlyRequest('buy_or_use_item', itemId);
       this._log(`🛍️ 購買「${it.name}」(-${it.cost} G)`);
       return true;
     }
@@ -1761,11 +1791,13 @@
         if ((this.inventory.style_ticket || 0) > 0 && def.cost > 0) {
           this.inventory.style_ticket--;
           owned.push(id);
+        this._progressMonthlyRequest('buy_style', id);
           this._log(`🎟️ 使用星詠造型禮券為 ${s.name} 免費解鎖「${def.name}」！`);
         } else {
           if (this.gold < def.cost) return false;
           this.gold -= def.cost;
           owned.push(id);
+        this._progressMonthlyRequest('buy_style', id);
           this._log(`👗 為 ${s.name} 單獨購入「${def.name}」(-${def.cost} G)`);
         }
       }
@@ -1806,16 +1838,17 @@
         if ((this.inventory.style_ticket || 0) > 0 && def.cost > 0) {
           this.inventory.style_ticket--;
           s.ownedHairColors.push(idx);
+        this._progressMonthlyRequest('buy_style', idx);
           this._log(`🎟️ 使用星詠造型禮券為 ${s.name} 免費解鎖髮色「${def.name}」！`);
         } else {
           if (this.gold < def.cost) return false;
           this.gold -= def.cost;
           s.ownedHairColors.push(idx);
+        this._progressMonthlyRequest('buy_style', idx);
           this._log(`🎨 為 ${s.name} 染上新髮色「${def.name}」(-${def.cost} G)`);
         }
       }
       s.hairColorIdx = idx;
-      this._progressMonthlyRequest('change_style', idx);
       s.dressCount = (s.dressCount || 0) + 1;
       this._syncCodexAndAchievements();
       return true;
