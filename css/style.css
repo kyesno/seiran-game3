@@ -1226,3 +1226,71 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+
+/* ===== v6.1 DEDICATED MONTHLY REQUEST BANNER & IN-DRAWER TRY-ON BUY BAR ===== */
+.monthly-req-float {
+  position: absolute;
+  top: 52px;
+  left: 346px;
+  max-width: calc(100% - 370px);
+  z-index: 13;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+}
+
+.drawer-tryon-bar {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, rgba(131, 24, 67, 0.94), rgba(88, 28, 135, 0.92));
+  border: 1.5px solid #f472b6;
+  border-radius: 9px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(244, 114, 182, 0.28);
+}
+
+@media (max-width: 960px) {
+  .monthly-req-float {
+    left: 270px;
+    max-width: calc(100% - 285px);
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .monthly-req-float {
+    top: 38px !important;
+    left: 6px !important;
+    right: 6px !important;
+    max-width: none !important;
+    font-size: 11.5px !important;
+    padding: 4px 9px !important;
+    border-radius: 10px !important;
+    white-space: normal !important;
+  }
+  #tryOnBanner { display: none !important; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .monthly-req-float {
+    top: 34px !important;
+    left: 6px !important;
+    max-width: 46vw !important;
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+    border-radius: 9px !important;
+  }
+  #tryOnBanner { display: none !important; }
+}
+
+.monthly-req-float.hidden,
+.drawer-tryon-bar.hidden {
+  display: none !important;
+}
