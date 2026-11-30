@@ -293,6 +293,19 @@ window.__startAcademyRaiserApp__ = function() {
 
         const s = engine.student;
         const phase = engine.getGrowthPhaseInfo(s);
+    const reqEl = document.getElementById('monthlyReqBadge');
+    if (reqEl) {
+      const rq = engine.monthlyRequest;
+      if (rq) {
+        reqEl.classList.remove('hidden');
+        reqEl.classList.toggle('done', !!rq.done);
+        reqEl.textContent = rq.done
+          ? `✅ 本月心願已達成：${rq.title}`
+          : `📌 本月心願：${rq.title} (${rq.progress || 0}/${rq.target})｜獎：${rq.rewardLabel}`;
+      } else {
+        reqEl.classList.add('hidden');
+      }
+    }
         // Subtle golden/burst aura!
         if (phase.isBurst || phase.isGolden) {
           const pulse = 0.22 + Math.sin(ts / 320) * 0.1;
@@ -418,6 +431,7 @@ window.__startAcademyRaiserApp__ = function() {
         </span>
       </div>
       <div class="mq-stats">${statItems}</div>
+      ${engine.monthlyRequest ? `<div class="mq-req ${engine.monthlyRequest.done?'done':''}">${engine.monthlyRequest.done ? '✅ 本月心願已達成！' : `📌 本月心願：${engine.monthlyRequest.title} (${engine.monthlyRequest.progress||0}/${engine.monthlyRequest.target})`}</div>` : ''}
     `;
   }
 

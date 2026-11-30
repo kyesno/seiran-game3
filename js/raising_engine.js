@@ -134,11 +134,11 @@
 
   const TRAIT_EVENTS = {
     baguette: { id:'tev_bag', title:'🥖 特質事件：學園盃麵包烘焙大賽！', text:'商店街麵包屋邀請有「烘焙魂」的她擔任壓軸選手！', choices:[
-      { label:'烤出神級聖光法包奪冠！（魔攻+16、名聲+16、資金+500G）', fx:{ stats:{matk:16}, fame:16, gold:500, fatigue:10 } },
+      { label:'烤出神級聖光法包奪冠！（魔攻+16、名聲+16、資金+220G）', fx:{ stats:{matk:16}, fame:16, gold:220, fatigue:10 } },
       { label:'分送全校免費試吃（親密+10、疲勞-14、情緒+10）', fx:{ affinity:10, fatigue:-14, mood:10 } }
     ]},
     pipe: { id:'tev_pipe', title:'🔧 特質事件：宿舍主水管大爆裂！', text:'半夜宿舍地下室水管爆裂淹水，她扛起招牌水管衝進現場！', choices:[
-      { label:'單手壓住水壓封口！（HP+20、物防+14、名聲+15、資金+450G）', fx:{ stats:{hp:20,pdef:14}, fame:15, gold:450, fatigue:12 } },
+      { label:'單手壓住水壓封口！（HP+20、物防+14、名聲+15、資金+200G）', fx:{ stats:{hp:20,pdef:14}, fame:15, gold:200, fatigue:12 } },
       { label:'順便開高壓水柱練習（魔攻+12、智力+10、疲勞+10）', fx:{ stats:{matk:12,int:10}, fatigue:10 } }
     ]},
     scythe: { id:'tev_scythe', title:'🌙 特質事件：屋頂的暗夜封印儀式', text:'黃昏屋頂上，她揮舞死神巨鐮宣告「漆黑結界即將覺醒」！', choices:[
@@ -158,7 +158,7 @@
       { label:'指導低年級打擊姿勢（命中+12、親密+8、疲勞-8）', fx:{ stats:{hit:12}, affinity:8, fatigue:-8 } }
     ]},
     axe: { id:'tev_axe', title:'🪓 特質事件：校慶營火劈柴冠軍賽', text:'學園祭營火需要大量原木，擁有怪力的她躍躍欲試！', choices:[
-      { label:'一斧劈開巨木震驚全場！（物攻+18、物防+12、資金+480G）', fx:{ stats:{patk:18,pdef:12}, gold:480, fatigue:14 } },
+      { label:'一斧劈開巨木震驚全場！（物攻+18、物防+12、資金+220G）', fx:{ stats:{patk:18,pdef:12}, gold:220, fatigue:14 } },
       { label:'把木柴雕成可愛小木雕（命中+12、親密+9、情緒+8）', fx:{ stats:{hit:12}, affinity:9, mood:8 } }
     ]},
     guandao: { id:'tev_guan', title:'🐉 特質事件：古武神石碑的共鳴', text:'後山神社的古武石碑忽然散發微光，與她體內的武神血脈呼應！', choices:[
@@ -174,14 +174,14 @@
       choices: [
         { label: '沙灘衝刺魔鬼特訓（迴避+14、HP+16、疲勞+16）', fx: { stats:{eva:14,hp:16}, fatigue:16, mood:6 } },
         { label: '在海邊玩沙灘排球放鬆（疲勞-18、情緒+12、親密+6）', fx: { fatigue:-18, mood:12, affinity:6 } },
-        { label: '撿拾海岸魔導貝殼變賣（資金+520G、體型-2）', fx: { gold:520, body:-2 } }
+        { label: '撿拾海岸魔導貝殼變賣（資金+220G、體型-2）', fx: { gold:220, body:-2 } }
       ]
     },
     {
       id: 'ev_festival', title: '🎪 魔導學園祭熱鬧開幕',
       text: '一年一度的學園祭到了，各社團攤位擠滿了校外來賓！',
       choices: [
-        { label: '開格鬥體驗攤位大賺一筆（資金+680G、名聲+10、疲勞+12）', fx: { gold:680, fame:10, fatigue:12 } },
+        { label: '開格鬥體驗攤位大賺一筆（資金+280G、名聲+10、疲勞+12）', fx: { gold:280, fame:10, fatigue:12 } },
         { label: '帶學生逛遍美食攤位（疲勞-16、情緒+15、體型+5、親密+8）', fx: { fatigue:-16, mood:15, body:5, affinity:8 } },
         { label: '挑戰射擊氣球王攤位（命中+13、迴避+7）', fx: { stats:{hit:13,eva:7}, mood:5 } }
       ]
@@ -219,7 +219,7 @@
       choices: [
         { label: '好好泡湯徹底舒壓（疲勞-28、情緒-6轉平穩、親密+6）', fx: { fatigue:-28, mood:-6, affinity:6 } },
         { label: '在溫泉蒸氣中練習呼吸法（HP+18、魔防+10、疲勞-12）', fx: { stats:{hp:18,mdef:10}, fatigue:-12 } },
-        { label: '回報校方獲得發現獎金（資金+500G、名聲+8）', fx: { gold:500, fame:8 } }
+        { label: '回報校方獲得發現獎金（資金+200G、名聲+8）', fx: { gold:200, fame:8 } }
       ]
     },
     {
@@ -228,7 +228,7 @@
       choices: [
         { label: '花 320G 買下《百步穿楊秘錄》（命中+16、迴避+8）', fx: { gold:-320, stats:{hit:16,eva:8} } },
         { label: '站著免費翻完目錄（智力+8、命中+6）', fx: { stats:{int:8,hit:6} } },
-        { label: '幫老闆整理書架賺零用錢（資金+380G、疲勞+6）', fx: { gold:380, fatigue:6 } }
+        { label: '幫老闆整理書架賺零用錢（資金+160G、疲勞+6）', fx: { gold:160, fatigue:6 } }
       ]
     },
     {
@@ -237,7 +237,7 @@
       choices: [
         { label: '許願成為最強攻手（物攻+12、魔攻+12、疲勞+6）', fx: { stats:{patk:12,matk:12}, fatigue:6, mood:8 } },
         { label: '許願身輕如燕無人能及（迴避+14、命中+10）', fx: { stats:{eva:14,hit:10}, mood:6 } },
-        { label: '許願學園財源廣進（資金+600G、親密+4）', fx: { gold:600, affinity:4 } }
+        { label: '許願學園財源廣進（資金+240G、親密+4）', fx: { gold:240, affinity:4 } }
       ]
     },
     {
@@ -246,7 +246,7 @@
       choices: [
         { label: '通宵研讀（智力+14、魔攻+8、疲勞+16）', fx: { stats:{int:14,matk:8}, fatigue:16, mood:-4 } },
         { label: '只挑重點看（智力+7、疲勞+5）', fx: { stats:{int:7}, fatigue:5, mood:2 } },
-        { label: '抄錄賣給校刊社（資金+420G、親密-4）', fx: { gold:420, affinity:-4 } }
+        { label: '抄錄賣給校刊社（資金+180G、親密-4）', fx: { gold:180, affinity:-4 } }
       ]
     },
     {
@@ -273,7 +273,7 @@
       choices: [
         { label: '高壓引導魔素（魔攻+14、魔防+10、疲勞+15）', fx: { stats:{matk:14,mdef:10}, fatigue:15 } },
         { label: '靜坐冥想吸收（魔防+9、疲勞-10、情緒-6轉沉靜）', fx: { stats:{mdef:9}, fatigue:-10, mood:-6 } },
-        { label: '收集星塵結晶變賣（資金+550G）', fx: { gold:550 } }
+        { label: '收集星塵結晶變賣（資金+220G）', fx: { gold:220 } }
       ]
     },
     {
@@ -281,7 +281,7 @@
       text: '幾位畢業校友前來參觀學園設施，對你們的表現頗有興趣。',
       choices: [
         { label: '安排華麗實戰表演（名聲+14、疲勞+12）', fx: { fame:14, fatigue:12, mood:6 } },
-        { label: '誠實哭窮爭取贊助（資金+600G、名聲-4）', fx: { gold:600, fame:-4 } },
+        { label: '誠實哭窮爭取贊助（資金+240G、名聲-4）', fx: { gold:240, fame:-4 } },
         { label: '請學生自由發揮（親密+8、情緒+8）', fx: { affinity:8, mood:8 } }
       ]
     },
@@ -422,6 +422,7 @@
       this.monthlyItemsLeft = 2;
       this.chattedThisWeek = false;
       this.pendingRandomEvent = null;
+      this.monthlyRequest = null;
       this.pendingSkillChoices = null;
       this.trophies = { leagues: {}, cups: {}, sClears: 0, legends: [] };
       this.codex = { weapons: {}, skills: {}, outfits: {}, hairs: {}, hairColors: {}, ambushWins: 0, graduatedCount: 0, maxGold: 3000, resonanceCount: 0 };
@@ -1000,6 +1001,139 @@
       return null;
     }
 
+
+    _rollMonthlyRequest(isOpening) {
+      const s = this.student;
+      if (!s) { this.monthlyRequest = null; return null; }
+      if (this.monthlyRequest && !this.monthlyRequest.done) {
+        this._log(`⏳ 上月心願「${this.monthlyRequest.title}」未完成，已隨換月自動失效。`);
+      }
+      this.monthlyRequest = null;
+      if (isOpening) return null;
+
+      // High affinity (>=50) guarantees a monthly request; otherwise 75% chance
+      const triggerChance = (s.affinity || 0) >= 50 ? 1.0 : 0.75;
+      if (this.rng() > triggerChance) return null;
+
+      const candidates = [];
+      // 1. Specific training facility request (always eligible)
+      const fac = pick(this.facilities, this.rng);
+      const mainStatKey = Object.keys(fac.gains || {})[0] || 'hp';
+      candidates.push({
+        type: 'train_fac',
+        targetId: fac.id,
+        targetName: fac.name,
+        mainStatKey,
+        title: `練習「${fac.name}」2 次`,
+        dialogue: `「教練，這個月我想重點特訓【${fac.name}】2 次！達成的話我會更信任你喔！」`,
+        rewardLabel: `親密+6・情緒+10・主屬性+10`,
+        progress: 0,
+        target: 2,
+        done: false
+      });
+
+      // 2. Rest request (when fatigue >= 30)
+      if (s.fatigue >= 30) {
+        candidates.push({
+          type: 'do_rest',
+          title: '安排「棉被休息」1 次',
+          dialogue: '「最近訓練有點緊繃…這個月能不能讓我鑽進大棉被好好睡一覺？」',
+          rewardLabel: '親密+6・情緒+12・額外減疲-10',
+          progress: 0,
+          target: 1,
+          done: false
+        });
+      }
+
+      // 3. Dress-up / Style change request (when gold >= 500 or owns multiple styles)
+      if (this.gold >= 500 || (s.ownedOutfits && s.ownedOutfits.length > 1) || (s.ownedHairs && s.ownedHairs.length > 1)) {
+        candidates.push({
+          type: 'change_style',
+          title: '到造型店「購買或更換」任一穿搭／髮型',
+          dialogue: '「好想換個新造型轉換心情喔～這個月帶我去造型店換件衣服或髮型吧！」',
+          rewardLabel: '親密+8・情緒+14・名聲+6',
+          progress: 0,
+          target: 1,
+          done: false
+        });
+      }
+
+      // 4. Small treat / item shop request (when gold >= 300)
+      if (this.gold >= 300) {
+        candidates.push({
+          type: 'buy_or_use_item',
+          title: '購買或使用任一商店道具 1 次',
+          dialogue: '「教練～這個月能不能在商店街買個小點心或補給品犒賞我一下？」',
+          rewardLabel: '親密+7・情緒+12・下次訓練必大成功',
+          progress: 0,
+          target: 1,
+          done: false
+        });
+      }
+
+      // 5. Tournament challenge request
+      candidates.push({
+        type: 'enter_tourney',
+        title: '本月出賽任一場聯賽或盃賽',
+        dialogue: '「感覺手很癢！教練，這個月讓我站上正式賽場好好表現一場吧！」',
+        rewardLabel: '親密+7・名聲+10・賽後額外減疲-12',
+        progress: 0,
+        target: 1,
+        done: false
+      });
+
+      this.monthlyRequest = pick(candidates, this.rng);
+      return this.monthlyRequest;
+    }
+
+    _progressMonthlyRequest(actionType, payloadId) {
+      const req = this.monthlyRequest;
+      const s = this.student;
+      if (!req || req.done || !s) return null;
+      if (req.type !== actionType) return null;
+      if (actionType === 'train_fac' && req.targetId !== payloadId) return null;
+
+      req.progress = Math.min(req.target, (req.progress || 0) + 1);
+      if (req.progress < req.target) return { progressed: true, done: false, req };
+
+      req.done = true;
+      let bonusTxt = '';
+      if (req.type === 'train_fac') {
+        s.affinity = clamp(s.affinity + 6, 0, 100);
+        s.mood = clamp(s.mood + Math.round(10 * s.moodResist), 0, 100);
+        const k = req.mainStatKey || 'hp';
+        s.stats[k] = Math.min(999, (s.stats[k] || 0) + 10);
+      } else if (req.type === 'do_rest') {
+        s.affinity = clamp(s.affinity + 6, 0, 100);
+        s.mood = clamp(s.mood + Math.round(12 * s.moodResist), 0, 100);
+        s.fatigue = Math.max(0, s.fatigue - 10);
+      } else if (req.type === 'change_style') {
+        s.affinity = clamp(s.affinity + 8, 0, 100);
+        s.mood = clamp(s.mood + Math.round(14 * s.moodResist), 0, 100);
+        this.fame += 6;
+      } else if (req.type === 'buy_or_use_item') {
+        s.affinity = clamp(s.affinity + 7, 0, 100);
+        s.mood = clamp(s.mood + Math.round(12 * s.moodResist), 0, 100);
+        const pf = pick(this.facilities, this.rng);
+        s.promisedGreatFacId = pf.id;
+        bonusTxt = `（下次練「${pf.name}」必大成功！）`;
+      } else if (req.type === 'enter_tourney') {
+        s.affinity = clamp(s.affinity + 7, 0, 100);
+        this.fame += 10;
+        s.fatigue = Math.max(0, s.fatigue - 12);
+      }
+
+      // High-affinity (>=70) extra bond bonus!
+      if ((s.affinity || 0) >= 70) {
+        STAT_KEYS.forEach(k => { s.stats[k] = Math.min(999, s.stats[k] + 3); });
+        bonusTxt += ' 💖 高親密默契加碼：全能力 +3！';
+      }
+
+      this._log(`📌 完成本月心願【${req.title}】！獲得 ${req.rewardLabel}${bonusTxt}`);
+      this._syncCodexAndAchievements();
+      return { progressed: true, done: true, req, bonusTxt };
+    }
+
     _prepareMonthlyMeeting(isOpening) {
       const s = this.student;
       if (!s) return;
@@ -1043,11 +1177,11 @@
 
       // v5.0 Rich Special Monthly Talk Surprises (diverse items, stress relief, style ticket + dress-up request, guaranteed great-success training!)
       let giftMsg = '';
-      if (!isOpening && this.rng() < Math.min(0.68, s.giftChance + 0.25)) {
+      if (!isOpening && this.rng() < Math.min(0.38, (s.giftChance || 0.15) + (s.affinity || 0) * 0.0015)) {
         const roll = this.rng();
-        if (roll < 0.22) {
-          this.gold += 260;
-          giftMsg = '🎁 談話贈禮：打工補助金 +260 G！';
+        if (roll < 0.25) {
+          this.gold += 120;
+          giftMsg = '🎁 談話贈禮：打工小貼補 +120 G！';
         } else if (roll < 0.46) {
           const itemPool = [
             { id: 'energy_bar', name: '魔導能量棒' },
@@ -1089,6 +1223,10 @@
         : `📅 本月賽事：第 4 週【公式循環／錦標聯賽】`;
       lines.push(scheduleNote);
 
+      const newReq = this._rollMonthlyRequest(isOpening);
+      if (newReq) {
+        lines.push(`📌 本月心願委託：${newReq.dialogue}（限本月完成・獎勵：${newReq.rewardLabel}）`);
+      }
       this.pendingMonthlyMeeting = {
         title: `📅 第 ${this.year} 年 ${this.month} 月・月初例會（選擇本月伙食）`,
         lines,
@@ -1228,21 +1366,7 @@
           const ev = this.evaluateWishes().items.find(x => x.key === rk);
           if (ev) extraLine = `（💡 察覺偏好：【${ev.text}】）`;
         }
-        if (this.rng() < 0.35) {
-          const sr = this.rng();
-          if (sr < 0.35) {
-            s.fatigue = Math.max(0, s.fatigue - 10);
-            extraLine += ' 💆‍♀️ 聊得很開心，疲勞 -10！';
-          } else if (sr < 0.70) {
-            const pf = pick(this.facilities, this.rng);
-            s.promisedGreatFacId = pf.id;
-            extraLine += ` 🔥 約定好了：下次練「${pf.name}」必大成功！`;
-          } else {
-            const gi = pick([{id:'energy_bar',name:'魔導能量棒'},{id:'sweet_cake',name:'草莓聖代'},{id:'slim_mint',name:'薄荷飲'},{id:'protein_shake',name:'乳清奶昔'}], this.rng);
-            this.inventory[gi.id] = (this.inventory[gi.id] || 0) + 1;
-            extraLine += ` 🎁 送你「${gi.name} ×1」！`;
-          }
-        }
+        // v5.9: Weekly chat stays pure affinity/preference bonding; tangible rewards moved to Monthly Talk & Monthly Requests!
         this._log(`💬 主舞台閒聊：${s.name} 親密 +2${extraLine}`);
       }
       this._checkResonanceTrigger();
@@ -1338,7 +1462,7 @@
       if (!this.pendingMonthlyMeeting && !this.pendingRandomEvent && !this.activeTournament && !this.pendingSkillChoices && this.student && this.student.lifespan > 0) {
         this._checkWeaponUltimateAwakening();
       }
-      if (!this.pendingMonthlyMeeting && !this.pendingRandomEvent && !this.activeTournament && !this.pendingSkillChoices && this.student && this.student.lifespan > 0 && numWeeks === 1 && this.rng() < 0.15) {
+      if (!this.pendingMonthlyMeeting && !this.pendingRandomEvent && !this.activeTournament && !this.pendingSkillChoices && this.student && this.student.lifespan > 0 && numWeeks === 1 && this.rng() < 0.08) {
         if (this.student.traitWeapon && TRAIT_EVENTS[this.student.traitWeapon] && !this.student.seenTraitEvent && this.rng() < 0.40) {
           this.student.seenTraitEvent = true;
           this.pendingRandomEvent = TRAIT_EVENTS[this.student.traitWeapon];
@@ -1465,6 +1589,7 @@
       const s = this.student;
       const rec = 40 + Math.floor(this.rng() * 10);
       s.fatigue = clamp(s.fatigue - rec, 0, 100);
+      this._progressMonthlyRequest('do_rest');
       // Resting gently pulls extreme mood back toward steady (~55)
       if (s.mood < 55) s.mood = clamp(s.mood + 6, 0, 100);
       else if (s.mood > 75) s.mood = clamp(s.mood - 5, 0, 100);
@@ -1601,6 +1726,7 @@
       const it = this.items.find(x => x.id === itemId);
       if (!it || it.type === 'recruit_boost' || it.type === 'voucher') return false;
       this.monthlyItemsLeft--;
+      this._progressMonthlyRequest('buy_or_use_item', itemId);
       this.inventory[itemId]--;
       const s = this.student;
       s.fatigue = clamp(s.fatigue + (it.fatigueDelta || 0), 0, 100);
@@ -1618,6 +1744,7 @@
       if (!it || it.notForSale || this.gold < it.cost) return false;
       this.gold -= it.cost;
       this.inventory[itemId] = (this.inventory[itemId] || 0) + 1;
+      this._progressMonthlyRequest('buy_or_use_item', itemId);
       this._log(`🛍️ 購買「${it.name}」(-${it.cost} G)`);
       return true;
     }
@@ -1688,6 +1815,7 @@
         }
       }
       s.hairColorIdx = idx;
+      this._progressMonthlyRequest('change_style', idx);
       s.dressCount = (s.dressCount || 0) + 1;
       this._syncCodexAndAchievements();
       return true;
@@ -1807,6 +1935,7 @@
           ...opponents.map(o => ({ id: o.id, name: o.name, isPlayer: false, pts: 0, wins: 0, draws: 0, losses: 0, data: o }))
         ];
         // 3 rounds, player faces opp[0], opp[1], opp[2]; other 2 NPCs sim each round!
+        this._progressMonthlyRequest('enter_tourney', eventDef.id);
         this.activeTournament = {
           def: eventDef, isSpecialCup, format: fmt,
           round: 0, totalRounds: 3,
@@ -2037,6 +2166,7 @@
       if (this.codex) this.codex.graduatedCount = (this.codex.graduatedCount || 0) + 1;
       this._log(`🎓 「${s.name}」正式畢業登錄為免費導師（可免費指導 3 屆新生）！`);
       this.student = null;
+      this.monthlyRequest = null;
       this._syncCodexAndAchievements();
       return mentor;
     }
@@ -2248,6 +2378,7 @@
         codex: this.codex,
         achievements: this.achievements,
         monthlyItemsLeft: this.monthlyItemsLeft,
+        monthlyRequest: this.monthlyRequest,
         year: this.year, month: this.month, week: this.week,
         gold: this.gold, fame: this.fame, gameOver: this.gameOver, gameOverReason: this.gameOverReason,
         facilityLevels: this.facilityLevels, facilityUpgradePity: this.facilityUpgradePity,
