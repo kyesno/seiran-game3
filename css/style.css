@@ -993,9 +993,143 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 }
 
 
-/* ===== v5.8 MOBILE BATTLE OVERHAUL (SCROLL FIX + LANDSCAPE ARCADE SPLIT) ===== */
-@media (max-width: 980px), (max-height: 540px) {
-  /* Critical fix: #appShell has overflow:hidden, so .battle-wrap MUST be a flex-1 scrollable container! */
+/* ===== v6.0 HANDHELD ZERO-SCROLL BATTLE LAYOUT ===== */
+.mobile-intel-btn {
+  display: none;
+}
+
+/* Shared Mobile Battle Rules (Portrait & Landscape Phones) */
+@media (max-width: 760px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+  .mobile-intel-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .battle-key-hint {
+    display: none !important;
+  }
+
+  /* Hide side-panel (Intel/Log) by default on phones; show as floating overlay when toggled! */
+  #battleView .battle-side-panel {
+    display: none !important;
+  }
+  #battleView .battle-side-panel.mobile-intel-open {
+    display: flex !important;
+    position: fixed !important;
+    inset: 48px 10px 10px 10px !important;
+    height: auto !important;
+    max-height: none !important;
+    z-index: 48 !important;
+    background: rgba(11, 17, 32, 0.96) !important;
+    border: 1.5px solid #38bdf8 !important;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78);
+    padding: 8px !important;
+  }
+}
+
+/* ===== MOBILE LANDSCAPE: TRUE HANDHELD SPLIT (Left = Arena + MovePad, Right = Skills!) ===== */
+@media (max-height: 540px) and (orientation: landscape) {
+  .battle-wrap:not(.hidden) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    display: grid !important;
+    grid-template-columns: 54% 46% !important;
+    grid-template-rows: auto 1fr auto !important;
+    gap: 5px 6px !important;
+    padding: 4px 6px !important;
+  }
+
+  /* Unwrap .battle-mid & .battle-deck into the 2-column grid */
+  .battle-mid:not(.hidden),
+  .battle-deck {
+    display: contents !important;
+  }
+
+  /* Row 1: Ultra-slim full-width HUD */
+  .battle-hud-card {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    padding: 3px 7px !important;
+  }
+  .battle-hud {
+    grid-template-columns: 1fr 225px 1fr !important;
+    gap: 6px !important;
+  }
+  #battleTimer { font-size: 16px !important; }
+  #battleDist { font-size: 10.5px !important; }
+  #battleRoundTag { display: none !important; }
+
+  /* Left Upper: 2D Arena Canvas fills available height */
+  .battle-canvas-box {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    width: 100% !important;
+    aspect-ratio: auto !important;
+    position: static !important;
+  }
+
+  /* Left Bottom: Move Pad docked right under Arena (left thumb!) */
+  .battle-move-row {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 5px !important;
+  }
+  .move-pad {
+    width: 100%;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .move-pad::-webkit-scrollbar { display: none; }
+  .move-pad .move-btn,
+  .move-pad button {
+    flex: 1 0 auto;
+    padding: 5px 6px !important;
+    font-size: 11px !important;
+    min-height: 32px !important;
+    white-space: nowrap;
+  }
+
+  /* Right Full-Height Column: All Skills (right thumb, independent internal scroll if >8 skills!) */
+  #battleSkillBar.battle-skill-zones {
+    grid-column: 2 !important;
+    grid-row: 2 / 4 !important;
+    height: 100% !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+  }
+  .battle-skill-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 4px !important;
+  }
+  .battle-skill-grid button {
+    padding: 5px 5px !important;
+    font-size: 11px !important;
+    min-height: 34px !important;
+    line-height: 1.2 !important;
+  }
+}
+
+/* ===== MOBILE PORTRAIT: ZERO-SCROLL ONE-HANDED STACK ===== */
+@media (max-width: 760px) and (orientation: portrait) {
   .battle-wrap:not(.hidden) {
     flex: 1 1 auto !important;
     min-height: 0 !important;
@@ -1006,152 +1140,76 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
     -webkit-overflow-scrolling: touch;
     display: flex !important;
     flex-direction: column !important;
-    padding: 5px 7px 14px !important;
-    gap: 6px !important;
-  }
-  .battle-hud-card, .battle-mid, .battle-deck {
-    flex-shrink: 0 !important;
-  }
-  .battle-deck {
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 6px 8px !important;
+    padding: 4px 6px 8px !important;
     gap: 5px !important;
   }
-  .battle-skill-zones {
-    max-height: none !important;
-    overflow: visible !important;
-  }
-}
-
-/* Mobile Landscape Battle (<= 540px height): Compact Arcade Split-Screen */
-@media (max-height: 540px) and (orientation: landscape) {
   .battle-hud-card {
-    padding: 4px 8px !important;
+    padding: 4px 6px !important;
+    flex-shrink: 0;
   }
   .battle-hud {
-    grid-template-columns: 1fr 185px 1fr !important;
-    gap: 6px !important;
+    grid-template-columns: 1fr 122px 1fr !important;
+    gap: 4px !important;
   }
-  #battleTimer {
-    font-size: 18px !important;
-  }
-  #battleDist {
-    font-size: 11px !important;
-  }
+  #battleTimer { font-size: 17px !important; }
+  #battleDist { font-size: 10.5px !important; }
+  #battleRoundTag { font-size: 10px !important; }
+
   .battle-mid:not(.hidden) {
-    display: grid !important;
-    grid-template-columns: 1.45fr 1fr !important;
-    gap: 6px !important;
-    min-height: 150px !important;
+    display: block !important;
+    flex-shrink: 0;
     overflow: visible !important;
   }
   .battle-canvas-box {
-    min-height: 145px !important;
-    height: 155px !important;
-    aspect-ratio: auto !important;
-    position: static !important;
-  }
-  .battle-side-panel {
-    height: 155px !important;
-    padding: 5px 6px !important;
-    gap: 4px !important;
-    overflow: hidden !important;
-  }
-  .battle-side-panel button {
-    padding: 3px 6px !important;
-    font-size: 11px !important;
-  }
-  .battle-log, .battle-intel-scroll {
-    font-size: 11px !important;
-    line-height: 1.3 !important;
-  }
-  .move-pad {
-    gap: 4px !important;
-    flex-wrap: wrap !important;
-  }
-  .move-btn, .battle-deck button {
-    padding: 4px 8px !important;
-    font-size: 11.5px !important;
-    min-height: 32px !important;
-  }
-  .battle-skill-zones {
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 5px !important;
-  }
-  .battle-skill-grid {
-    grid-template-columns: 1fr !important;
-    gap: 4px !important;
-  }
-}
-
-/* Mobile Portrait Battle (<= 760px width) */
-@media (max-width: 760px) and (orientation: portrait) {
-  .battle-hud-card {
-    padding: 5px 7px !important;
-  }
-  .battle-hud {
-    grid-template-columns: 1fr 108px 1fr !important;
-    gap: 5px !important;
-  }
-  #battleTimer {
-    font-size: 19px !important;
-  }
-  .battle-mid:not(.hidden) {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 6px !important;
-    overflow: visible !important;
-  }
-  .battle-canvas-box {
-    min-height: 170px !important;
+    min-height: 155px !important;
+    max-height: 28dvh !important;
     aspect-ratio: 16 / 9 !important;
     position: static !important;
   }
-  .battle-side-panel {
-    max-height: 135px !important;
-    padding: 6px !important;
-  }
-  .battle-skill-zones {
-    grid-template-columns: 1fr !important;
+
+  .battle-deck {
+    flex: 1 1 auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 5px 6px !important;
     gap: 5px !important;
   }
+  .move-pad {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 4px !important;
+  }
+  .move-pad .move-btn,
+  .move-pad button {
+    padding: 6px 4px !important;
+    font-size: 11px !important;
+    min-height: 36px !important;
+    white-space: nowrap;
+  }
+  #autoStanceWrap {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .battle-skill-zones {
+    max-height: none !important;
+    overflow: visible !important;
+    grid-template-columns: 1fr !important;
+    gap: 4px !important;
+  }
+  .battle-skill-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 4px !important;
+  }
+  .battle-skill-grid button {
+    padding: 6px 5px !important;
+    font-size: 11.5px !important;
+    min-height: 38px !important;
+    line-height: 1.2 !important;
+  }
 }
 
-
-/* ===== v5.9 MONTHLY REQUEST PROMINENT PILL & REMINDER ===== */
-.req-pill {
-  background: linear-gradient(90deg, rgba(180, 83, 9, 0.92), rgba(146, 64, 14, 0.92)) !important;
-  border: 1.5px solid #fbbf24 !important;
-  color: #fef08a !important;
-  font-weight: 800 !important;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
-}
-.req-pill.done {
-  background: rgba(4, 120, 87, 0.92) !important;
-  border-color: #34d399 !important;
-  color: #d1fae5 !important;
-  box-shadow: 0 0 10px rgba(52, 211, 153, 0.3);
-}
-.mq-req {
-  font-size: 11px;
-  font-weight: 800;
-  color: #fef08a;
-  background: rgba(180, 83, 9, 0.45);
-  border: 1px solid rgba(251, 191, 36, 0.55);
-  border-radius: 5px;
-  padding: 2px 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mq-req.done {
-  color: #a7f3d0;
-  background: rgba(4, 120, 87, 0.45);
-  border-color: rgba(52, 211, 153, 0.55);
-}
-
-/* v5.9d Safeguard: .hidden and .side-drawer.closed ALWAYS win over responsive rules */
+/* v6.0 Safeguard: .hidden and .side-drawer.closed ALWAYS win over responsive rules */
 .hidden,
 #titleScreen.hidden,
 #appShell.hidden,
