@@ -98,7 +98,7 @@
     { id: 'end_soulmate',        icon: '💖', tier: 'NORMAL', title: '黃金羈絆・最佳拍檔',     hint: '親密度 ≥ 95 且打通 B 級以上聯賽圓滿畢業。',            desc: '跨越無數訓練與賽事的深厚信賴，即使畢業後依然是最默契的搭檔。' },
     { id: 'end_world_traveler',  icon: '🌍', tier: 'NORMAL', title: '異域求道行者',           hint: '單一學生完成 3 次以上海外交流修行並畢業。',            desc: '足跡遍布極東武道場與星詠魔導塔，將異域絕學帶回學園的旅人。' },
     { id: 'end_iron_ace',        icon: '🛡️', tier: 'NORMAL', title: '百戰榮耀卒業',           hint: '累計勝場 ≥ 8 場並完成競技黃金期畢業。',                desc: '揮灑汗水與淚水走完競技黃金期，為學園留下閃耀戰績與導師薪火。' },
-    { id: 'end_bankrupt_rebuild',icon: '💸', tier: 'BAD',    title: '學園財政危機（Bad End）', hint: '資金見底無力支付伙食費導致學園破產。',                 desc: '雖然學園一時陷入破產危機，但重整旗鼓的經驗將化作下一輪經營的養分！' }
+    { id: 'end_grand_academy',   icon: '🏗️', tier: 'RARE',   title: '傳奇名門・魔導學府',     hint: '累計訓練設施總等級達 25 級以上並完成畢業。',            desc: '靠一場場聯賽冠軍逐步擴建出頂尖訓練設施，成為全國學子最嚮往的傳奇名校！' }
   ];
 
   // Starter Archetypes (includes weak-magic starter & physical+magic hybrid!)
@@ -2271,8 +2271,7 @@
       };
 
       if (context === 'bankrupt') {
-        add('end_bankrupt_rebuild');
-        return unlockedNow;
+        return unlockedNow; // Bankruptcy is pure GAME OVER, never traps Ending Codex!
       }
       if (!s) return unlockedNow;
 
@@ -2294,6 +2293,8 @@
         if ((s.affinity || 0) >= 95 && s.leagueRankIdx >= 3) add('end_soulmate');
         if ((s.expeditionsDone || 0) >= 3) add('end_world_traveler');
         if ((s.totalMatchWins || 0) >= 8 || (s.wins || 0) >= 8) add('end_iron_ace');
+        const totalFacLv = Object.values(this.facilityLevels || {}).reduce((acc, v) => acc + (v || 1), 0);
+        if (totalFacLv >= 25) add('end_grand_academy');
       }
       if (unlockedNow.length > 0) {
         unlockedNow.forEach(d => this._log(`🎬 多結局圖鑑新解鎖：【${d.icon} ${d.title}】！`));
