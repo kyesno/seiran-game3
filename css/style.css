@@ -991,7 +991,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 /* ===== v5.8 MOBILE BATTLE OVERHAUL (SCROLL FIX + LANDSCAPE ARCADE SPLIT) ===== */
 @media (max-width: 980px), (max-height: 540px) {
   /* Critical fix: #appShell has overflow:hidden, so .battle-wrap MUST be a flex-1 scrollable container! */
-  .battle-wrap {
+  .battle-wrap:not(.hidden) {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     height: auto !important;
@@ -1145,3 +1145,6 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   background: rgba(4, 120, 87, 0.45);
   border-color: rgba(52, 211, 153, 0.55);
 }
+
+/* v5.9c Hotfix: .hidden must ALWAYS override responsive display rules */
+.hidden, .battle-wrap.hidden, #battleView.hidden, #raisingView.hidden { display: none !important; }
