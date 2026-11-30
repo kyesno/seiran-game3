@@ -1460,6 +1460,7 @@ window.__startAcademyRaiserApp__ = function() {
     document.getElementById('battleRoundTag').textContent = `${t ? t.def.name : ''} ${rTag}`;
 
     window.uiBattleSideTab('intel');
+    if (typeof window.uiToggleMobileBattleIntel === 'function') window.uiToggleMobileBattleIntel(false);
     updateSceneBgm();
     renderBattleCompareStrip();
     lastBattleBand = battle ? battle.getRangeBand() : '';
@@ -2269,7 +2270,19 @@ window.__startAcademyRaiserApp__ = function() {
   });
 
   window.uiShove = () => { if (battle) battle.triggerPlayerShove(); };
-  window.uiSurrender = () => { if (battle && !battle.finished) battle.surrenderPlayer(); };
+  let mobileBattleIntelOpen = false;
+  window.uiToggleMobileBattleIntel = (forceState) => {
+    mobileBattleIntelOpen = (typeof forceState === 'boolean') ? forceState : !mobileBattleIntelOpen;
+    const panel = document.querySelector('#battleView .battle-side-panel');
+    const btn = document.getElementById('btnMobileBattleIntel');
+    if (panel) panel.classList.toggle('mobile-intel-open', mobileBattleIntelOpen);
+    if (btn) btn.classList.toggle('btn-primary', mobileBattleIntelOpen);
+  };
+  window.uiSurrender = () => {
+    if (!battle || battle.finished) return;
+    if (!confirm('確定要棄權本場比賽嗎？（可避免遭 KO 折損黃金期）')) return;
+    battle.surrenderPlayer();
+  };
   window.uiBattleToggleSkill = (idx) => {
     if (!battle) return;
     battle.toggleSkillLock(idx);
@@ -2282,6 +2295,7 @@ window.__startAcademyRaiserApp__ = function() {
     if (!battle) return;
     const winner = battle.winner;
     const wasKO = !battle.surrendered && battle.finishReason.includes('KO');
+    if (typeof window.uiToggleMobileBattleIntel === 'function') window.uiToggleMobileBattleIntel(false);
     if (battleRaf) { cancelAnimationFrame(battleRaf); battleRaf = null; }
     battle = null;
     if (battleContext === 'spar') {
