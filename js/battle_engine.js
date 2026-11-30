@@ -10,7 +10,7 @@
   const RANK_ARMOR_BLOCK = { E: 0.96, D: 0.82, C: 0.64, B: 0.50, A: 0.38, S: 0.28 };
   const RANK_HIT_BASE    = { E: 30,   D: 44,   C: 64,   B: 78,   A: 90,   S: 98   };
   const RANK_CRIT_CHANCE = { E: 0.05, D: 0.10, C: 0.16, B: 0.24, A: 0.34, S: 0.45 };
-  const RANK_GUTS_DMG    = { E: 4,    D: 7,    C: 10,   B: 14,   A: 18,   S: 24   };
+  const RANK_GUTS_DMG    = { E: 6,    D: 10,   C: 14,   B: 19,   A: 25,   S: 33   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -618,11 +618,23 @@
       if (stance === 'conservative' && self.guts < 42 && this.timeLeft > 10 && this.rng() < 0.55) return;
       if (stance === 'balanced' && self.guts < 28 && candidates.every(c => c.def.dmgRank === 'E') && this.rng() < 0.35) return;
 
+      // v6.2b: If fighter has an unlocked Ultimate in this range band and is close to affording it, hold Guts for 1 beat!
+      const bandUlt = unlocked.find(s => s.def.range === band && s.def.weaponTier === 'ultimate');
+      if (bandUlt) {
+        const ultCost = this.getEffectiveGutsCost(bandUlt);
+        if (self.guts < ultCost && self.guts >= ultCost * 0.55 && this.timeLeft > 10 && this.rng() < 0.68) {
+          return;
+        }
+      }
+
       const nonRepeat = candidates.filter(c => c.def.id !== self.lastSkillId);
       const pool = (nonRepeat.length > 0 && this.rng() < 0.78) ? nonRepeat : candidates;
 
       let chosen;
-      if (self.guts >= 62) {
+      const readyUlt = pool.find(c => c.def.weaponTier === 'ultimate');
+      if (readyUlt && this.rng() < 0.78) {
+        chosen = readyUlt;
+      } else if (self.guts >= 62) {
         pool.sort((a, b) => b.def.gutsCost - a.def.gutsCost);
         chosen = (this.rng() < 0.78) ? pool[0] : pool[Math.floor(this.rng() * pool.length)];
       } else {
@@ -725,11 +737,15 @@
       const atkStat = (sk.dmgType === 'mag') ? atk.stats.matk : atk.stats.patk;
       let defStat = (sk.dmgType === 'mag') ? def.stats.mdef : def.stats.pdef;
       if (def.status && def.status.type === 'weaken') defStat *= 0.72;
+      const isUltimate = (sk.weaponTier === 'ultimate');
+      if (isUltimate) defStat *= 0.70; // v6.2b: Weapon Ultimates pierce 30% of target defense
 
       const dmgMult = RANK_DMG_MULT[sk.dmgRank] || 1.0;
       const armorBlock = RANK_ARMOR_BLOCK[sk.dmgRank] || 0.6;
       const lowHpBoost = ((atk.hp / atk.maxHp) < 0.40) ? (atk.mods.lowHpDmgMult || 1.0) : 1.0;
-      const rawAtk = (atkStat * 0.20 + 11) * dmgMult * atk.mods.dmgMult * lowHpBoost;
+      const magGlassCannon = (sk.dmgType === 'mag') ? 1.07 : 1.0; // v6.2b: Mild mage burst + longer stun
+      const ultSurge = isUltimate ? 1.15 : 1.0;
+      const rawAtk = (atkStat * 0.20 + 11) * dmgMult * atk.mods.dmgMult * lowHpBoost * magGlassCannon * ultSurge;
       const armorMit = Math.pow(defStat / 100, 1.55) * 6.8 * armorBlock * (atk.mods.armorPierceBonus || 1.0);
 
       const hitEvaRatio = clamp((atk.stats.hit + 60) / (effDefEva + 60), 0.55, 1.45);
@@ -766,27 +782,34 @@
 
       let gutsNote = '';
       if (sk.gutsDmgRank) {
-        const gd = Math.round((RANK_GUTS_DMG[sk.gutsDmgRank] || 6) * (atk.mods.gutsDmgMult || 1.0));
+        const gd = Math.round((RANK_GUTS_DMG[sk.gutsDmgRank] || 8) * (atk.mods.gutsDmgMult || 1.0));
         def.guts = Math.max(0, def.guts - gd);
         gutsNote = `｜削氣 -${gd}`;
         this._emit({ type: 'floatText', side: defSide, text: `⚡氣力 -${gd}`, color: '#fbbf24', dy: -34 });
+      } else if (sk.dmgType === 'mag' && !isScratch) {
+        def.guts = Math.max(0, def.guts - 3);
       }
 
       let statusNote = '';
-      if (sk.status && def.hp > 0) {
-        const statusProb = clamp(0.48 + (atk.stats.int - def.stats.int) * 0.001 + (lv - 1) * 0.02, 0.20, 0.82);
+      if (isUltimate) statusNote += '｜⚡奧義穿防';
+      const statusType = (sk.status && typeof sk.status === 'object') ? sk.status.type : sk.status;
+      if (statusType && def.hp > 0) {
+        const baseProb = (sk.status && typeof sk.status === 'object' && sk.status.chance) ? Math.max(0.45, sk.status.chance) : 0.48;
+        const statusProb = clamp(baseProb + (atk.stats.int - def.stats.int) * 0.001 + (lv - 1) * 0.02, 0.22, 0.85);
         if (this.rng() < statusProb) {
-          // Longer, genuinely impactful Stun (4.2s base, min 2.6s)!
-          const baseDur = sk.status === 'stun' ? 4.2 : 6.5;
-          const dur = Math.max(sk.status === 'stun' ? 1.6 : 2.0, baseDur * (1 - clamp(def.stats.int / 1500, 0, 0.38)) * (def.mods.statusDurMult || 1.0));
-          def.status = { type: sk.status, timer: dur };
+          // v6.2: Mage stun buffed to 5.2s base (min 2.2s) for true glass-cannon control!
+          const stunBase = (sk.dmgType === 'mag') ? 5.2 : 4.4;
+          const stunMin  = (sk.dmgType === 'mag') ? 2.2 : 1.8;
+          const baseDur = (statusType === 'stun') ? stunBase : 6.8;
+          const dur = Math.max(statusType === 'stun' ? stunMin : 2.2, baseDur * (1 - clamp(def.stats.int / 1500, 0, 0.36)) * (def.mods.statusDurMult || 1.0));
+          def.status = { type: statusType, timer: dur };
           def.burnTick = 0;
-          if (sk.status === 'stun') {
+          if (statusType === 'stun') {
             this._interruptCasting(def, '暈眩');
             def.pose = 'stun'; def.expr = 'stun';
           }
-          const sLabel = { stun: '暈眩(迴避減半!)', weaken: '破防', burn: '灼燒' }[sk.status];
-          statusNote = `｜${sLabel}!`;
+          const sLabel = { stun: '暈眩(迴避減半!)', weaken: '破防', burn: '灼燒' }[statusType] || statusType;
+          statusNote += `｜${sLabel}!`;
           this._emit({ type: 'floatText', side: defSide, text: `⚠️ ${sLabel}`, color: '#f472b6', dy: -62 });
         }
       }
