@@ -53,6 +53,92 @@ window.__startAcademyRaiserApp__ = function() {
   let previewHair = null;
   let previewHairColor = null;
   let codexSubTab = 'trophies';
+  let studioState = { pose: 'idle', expr: 'normal', bg: 'backgrounds/bg_arena.jpg', weapon: null, sleep: false, vfx: null, vfxTimer: 0, vfxName: '' };
+  let studioRaf = null;
+  function getVfxSpriteForSkill(sk) {
+    if (!sk) return 'vfx_slash_phys';
+    if (sk.vfx === 'crimson_slash' || sk.vfx === 'heavy_slash') return 'vfx_crimson_slash';
+    if (sk.vfx === 'dark_scythe') return 'vfx_dark_scythe';
+    if (sk.vfx === 'star_meteor' || sk.vfx === 'star_beam') return 'vfx_star_meteor';
+    if (sk.vfx === 'homerun_smash') return 'vfx_homerun_smash';
+    if (sk.vfx === 'baguette_nova') return 'vfx_baguette_nova';
+    if (sk.vfx === 'lightning_burst' || sk.vfx === 'blue_slash') return 'vfx_lightning_burst';
+    if (sk.vfx === 'holy_ray') return 'vfx_holy_pillar';
+    if (sk.vfx === 'water_jet' || sk.vfx === 'kick_arc' || sk.vfx === 'dash_impact') return 'vfx_water_wind';
+    if (sk.dmgType === 'mag') return 'vfx_magic_orb';
+    return 'vfx_slash_phys';
+  }
+  function startStudioLoop() {
+    if (studioRaf) cancelAnimationFrame(studioRaf);
+    let lastTs = performance.now();
+    const tick = (now) => {
+      const cv = document.getElementById('studioCanvas');
+      if (!cv || activeTab !== 'codex' || codexSubTab !== 'studio' || !drawerOpen) { studioRaf = null; return; }
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (studioState.vfxTimer > 0) studioState.vfxTimer = Math.max(0, studioState.vfxTimer - dt);
+      const rect = cv.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(240, Math.round(rect.width || 300));
+      const h = Math.max(170, Math.round(rect.height || 200));
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr);
+        cv.height = Math.round(h * dpr);
+      }
+      const ctx = cv.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#090e1a';
+      ctx.fillRect(0, 0, w, h);
+      const bgIm = getImg(studioState.bg);
+      if (bgIm && bgIm.complete && bgIm.naturalWidth > 0) {
+        const sc = Math.max(w / bgIm.naturalWidth, h / bgIm.naturalHeight);
+        const bw = bgIm.naturalWidth * sc, bh = bgIm.naturalHeight * sc;
+        ctx.drawImage(bgIm, (w - bw) / 2, (h - bh) / 2, bw, bh);
+      }
+      const s = engine && engine.student;
+      const demoChar = s || { outfit: 'sailor', hair: 'long_straight', hairColorIdx: 0 };
+      const pose = studioState.sleep ? 'ko' : studioState.pose;
+      const expr = studioState.sleep ? 'sleep' : studioState.expr;
+      const wep = (pose === 'punch' || pose === 'kick' || pose === 'ko') ? null : studioState.weapon;
+      drawDollOnCtx(ctx, demoChar, pose, expr, w * 0.42, h * 0.88, Math.min(w, h) / 370 * 0.92, 1, wep, studioState.sleep, now / 1000);
+      if (studioState.vfx && studioState.vfxTimer > 0) {
+        const vim = getImg('vfx/' + studioState.vfx + '.png');
+        if (vim && vim.complete && vim.naturalWidth > 0) {
+          const prog = 1 - (studioState.vfxTimer / 0.75);
+          const alpha = prog < 0.2 ? prog / 0.2 : Math.max(0, 1 - (prog - 0.35) / 0.65);
+          const sz = Math.min(w, h) * (0.72 + prog * 0.32);
+          ctx.save();
+          ctx.globalAlpha = clamp(alpha, 0, 1);
+          ctx.drawImage(vim, w * 0.60 - sz / 2, h * 0.50 - sz / 2, sz, sz);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+      studioRaf = requestAnimationFrame(tick);
+    };
+    studioRaf = requestAnimationFrame(tick);
+  }
+  window.uiStudioSet = (k, v) => {
+    if (k === 'sleep') { studioState.sleep = !!v; }
+    else { studioState.sleep = false; studioState[k] = v; }
+    renderHub();
+  };
+  window.uiStudioCastSkill = (skillId) => {
+    const sk = engine && engine.skillMap && engine.skillMap[skillId];
+    if (!sk) return;
+    studioState.sleep = false;
+    studioState.pose = sk.pose || 'swing';
+    studioState.expr = 'fierce';
+    if (sk.weaponTag) studioState.weapon = sk.weaponTag;
+    studioState.vfx = getVfxSpriteForSkill(sk);
+    studioState.vfxTimer = 0.75;
+    studioState.vfxName = sk.name;
+    if (sk.weaponTier === 'ultimate') SFX.crit();
+    else if (sk.dmgType === 'mag') SFX.magic();
+    else SFX.hit();
+    renderHub();
+  };
   let vnSpeakerTxt = '💬 學園日常';
   let vnBodyTxt = '歡迎來到魔導學園！點擊主舞台上的學生可以隨時閒聊、提振親密並發掘隱藏偏好。';
   let vnExprOverride = null;
@@ -1155,12 +1241,83 @@ window.__startAcademyRaiserApp__ = function() {
       }
 
 
+
+      if (codexSubTab === 'studio') {
+        const curStudent = engine.student;
+        const unlockedWeps = new Set(Object.keys((cx && cx.weapons) || {}));
+        if (curStudent && curStudent.traitWeapon) unlockedWeps.add(curStudent.traitWeapon);
+        const unlockedSkillIds = new Set(Object.keys((cx && cx.skills) || {}));
+        if (curStudent && curStudent.skills) curStudent.skills.forEach(x => unlockedSkillIds.add(x.id));
+        const unlockedSkills = engine.skills.filter(sk => unlockedSkillIds.has(sk.id));
+
+        const poses = [
+          ['idle','待機'],['move','移動'],['swing','揮砍'],['raise','詠唱'],
+          ['punch','出拳'],['kick','踢擊'],['hurt','受擊'],['ko','倒地']
+        ];
+        const exprs = [
+          ['normal','普通'],['fierce','認真'],['happy','開心'],
+          ['hurt','受傷'],['stun','暈眩'],['sleep','睡顏']
+        ];
+        const bgs = [
+          ['backgrounds/bg_arena.jpg','競技場'], ['backgrounds/bg_dorm.jpg','宿舍'],
+          ['backgrounds/bg_training.jpg','訓練場'], ['backgrounds/bg_shop_street.jpg','商店街'],
+          ['backgrounds/bg_expedition.jpg','海外'], ['backgrounds/bg_ceremony.jpg','殿堂']
+        ];
+        const wepLabels = { sword:'⚔️劍', staff:'🪄杖', bat:'⚾球棒', baguette:'🥖法包', pipe:'🔧水管', axe:'🪓戰斧', guandao:'🐉關刀', scythe:'💀鐮刀' };
+
+        subHtml = `
+          <div style="font-weight:700;color:var(--accent);">🎭 角色動作・表情・已解鎖武器與招式特效鑑賞室</div>
+          <div style="position:relative;width:100%;height:195px;border-radius:10px;overflow:hidden;border:1.5px solid #475569;background:#090e1a;">
+            <canvas id="studioCanvas" style="width:100%;height:100%;display:block;"></canvas>
+            ${studioState.vfxName ? `<div style="position:absolute;top:6px;right:8px;background:rgba(15,23,42,0.85);border:1px solid #fbbf24;color:#fef08a;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;">✨ ${studioState.vfxName}</div>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+            <div>
+              <span style="color:var(--muted);font-weight:700;">動作：</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;">
+                ${poses.map(([k,lbl]) => `<button class="${(!studioState.sleep && studioState.pose===k)?'btn-primary':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('pose','${k}')">${lbl}</button>`).join('')}
+                <button class="${studioState.sleep?'btn-purple':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('sleep',true)">🛏️ 蓋棉被</button>
+              </div>
+            </div>
+            <div>
+              <span style="color:var(--muted);font-weight:700;">表情：</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;">
+                ${exprs.map(([k,lbl]) => `<button class="${(!studioState.sleep && studioState.expr===k)?'btn-primary':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('expr','${k}')">${lbl}</button>`).join('')}
+              </div>
+            </div>
+            <div>
+              <span style="color:var(--muted);font-weight:700;">背景：</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;">
+                ${bgs.map(([k,lbl]) => `<button class="${studioState.bg===k?'btn-primary':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('bg','${k}')">${lbl}</button>`).join('')}
+              </div>
+            </div>
+            <div>
+              <span style="color:var(--muted);font-weight:700;">已收集武器（${unlockedWeps.size}/8）：</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;">
+                <button class="${studioState.weapon===null?'btn-gold':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('weapon',null)">空手</button>
+                ${Object.entries(wepLabels).map(([wk, lbl]) => {
+                  const ok = unlockedWeps.has(wk);
+                  return `<button class="${studioState.weapon===wk?'btn-gold':''}" style="padding:3px 7px;font-size:11.5px;${ok?'':'opacity:0.4;'}" ${ok?'':'disabled'} onclick="window.uiStudioSet('weapon','${wk}')">${ok ? lbl : '🔒 未解鎖'}</button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div>
+              <span style="color:var(--muted);font-weight:700;">已收錄招式特效試演（${unlockedSkills.length}/${engine.skills.length}，點擊即播動作＋VFX）：</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;max-height:130px;overflow-y:auto;">
+                ${unlockedSkills.map(sk => `<button class="${sk.weaponTier==='ultimate'?'btn-gold':(sk.dmgType==='mag'?'btn-purple':'')}" style="padding:3px 7px;font-size:11px;" onclick="window.uiStudioCastSkill('${sk.id}')">${sk.weaponTier==='ultimate'?'⚡':''}${sk.name}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        setTimeout(startStudioLoop, 30);
+      }
       box.innerHTML = `
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="${codexSubTab==='trophies'?'btn-gold':''}" onclick="window.uiSetCodexTab('trophies')">🏆 獎盃殿堂</button>
           <button class="${codexSubTab==='achievements'?'btn-gold':''}" onclick="window.uiSetCodexTab('achievements')">🏅 學園成就 (${unlockedAch}/${achDefs.length})</button>
           <button class="${codexSubTab==='encyclopedia'?'btn-gold':''}" onclick="window.uiSetCodexTab('encyclopedia')">📖 學園圖鑑 (${seenSkills}/${totalSkills})</button>
           <button class="${codexSubTab==='endings'?'btn-gold':''}" onclick="window.uiSetCodexTab('endings')">🎬 多結局圖鑑 (${Object.keys((cx && cx.endings) || {}).length}/${(window.ENDING_DEFS || []).length})</button>
+          <button class="${codexSubTab==='studio'?'btn-gold':''}" onclick="window.uiSetCodexTab('studio')">🎭 鑑賞室</button>
         </div>
         ${subHtml}
       `;

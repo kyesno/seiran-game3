@@ -10,7 +10,7 @@
   const RANK_ARMOR_BLOCK = { E: 0.96, D: 0.82, C: 0.64, B: 0.50, A: 0.38, S: 0.28 };
   const RANK_HIT_BASE    = { E: 30,   D: 44,   C: 64,   B: 78,   A: 90,   S: 98   };
   const RANK_CRIT_CHANCE = { E: 0.05, D: 0.10, C: 0.16, B: 0.24, A: 0.34, S: 0.45 };
-  const RANK_GUTS_DMG    = { E: 6,    D: 10,   C: 14,   B: 19,   A: 25,   S: 33   };
+  const RANK_GUTS_DMG    = { E: 5,    D: 8,    C: 12,   B: 16,   A: 21,   S: 27   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
