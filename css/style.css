@@ -891,3 +891,98 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
     text-align: left !important;
   }
 }
+
+
+/* ===== v5.7 BUILT-IN MOBILE QUICK STATS & AIRY LAYOUT ===== */
+.mobile-quick-stats {
+  display: none;
+}
+
+@media (max-width: 760px), (max-height: 540px) {
+  /* Hide desktop-only mini-HUD button on phones */
+  #btnToggleMiniHud {
+    display: none !important;
+  }
+
+  /* Show compact live 8-stat + fatigue + quick Rest bar right inside the drawer */
+  .mobile-quick-stats {
+    display: flex !important;
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 8px;
+    padding: 5px 7px;
+    margin-bottom: 5px;
+    flex-shrink: 0;
+  }
+  .mobile-quick-stats.hidden {
+    display: none !important;
+  }
+  .mq-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .mq-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px 5px;
+    font-size: 10.5px;
+    color: #e2e8f0;
+  }
+  .mq-stat {
+    white-space: nowrap;
+    background: rgba(30, 41, 59, 0.72);
+    border-radius: 4px;
+    padding: 1px 4px;
+    text-align: center;
+  }
+
+  /* When user manually opens full status HUD on phone, float it ABOVE the drawer so it's never blocked */
+  .hud-float-left.mobile-open {
+    z-index: 32 !important;
+  }
+}
+
+/* Portrait refinement: 54dvh drawer leaves full top half open for character & stage! */
+@media (max-width: 760px) {
+  .side-drawer {
+    height: 54dvh !important;
+    padding: 7px 8px !important;
+  }
+  .side-drawer .card-title {
+    font-size: 13.5px !important;
+    padding-bottom: 4px !important;
+    margin-bottom: 4px !important;
+  }
+  .fac-card {
+    padding: 4px 6px !important;
+    gap: 2px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Landscape refinement: narrower 52vw (max 420px) drawer + clean 2-col cards = zero crowding! */
+@media (max-height: 540px) and (orientation: landscape) {
+  .side-drawer {
+    width: min(420px, 52vw) !important;
+    padding: 6px 8px !important;
+  }
+  .side-drawer .card-title {
+    font-size: 13px !important;
+    padding-bottom: 4px !important;
+    margin-bottom: 4px !important;
+  }
+  .fac-compact-grid, .fac-heavy-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 4px !important;
+  }
+  .fac-card {
+    padding: 4px 6px !important;
+    gap: 2px !important;
+    font-size: 11px !important;
+  }
+}
