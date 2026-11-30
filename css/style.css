@@ -502,63 +502,156 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   -webkit-touch-callout: none;
 }
 
-/* ===== v5.3 MOBILE PORTRAIT RWD (<= 640px) ===== */
-@media (max-width: 640px) {
-  body { font-size: 14px; }
+
+/* ===== v5.5 MOBILE HUD TOGGLE (Desktop Hidden, Mobile Shown) ===== */
+.mobile-hud-toggle {
+  display: none;
+  background: rgba(2, 132, 199, 0.92) !important;
+  border-color: #38bdf8 !important;
+  color: #fff !important;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Use dynamic viewport height everywhere to avoid mobile address-bar clipping */
+#appShell {
+  height: 100vh;
+  height: 100dvh;
+}
+.theater-stage {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+/* ===== v5.5 MOBILE PORTRAIT RWD (max-width: 760px) ===== */
+@media (max-width: 760px) {
+  body { font-size: 13.5px; }
+
+  /* Topbar: auto-height, zero clipping, single compact brand + scrollable/wrapped chips */
   .topbar {
-    padding: 6px 8px;
-    gap: 6px;
-    flex-wrap: wrap;
+    height: auto !important;
+    min-height: 40px;
+    padding: 5px 8px !important;
+    gap: 4px 6px !important;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
   }
-  .topbar .brand { font-size: 14.5px; }
+  .topbar .brand {
+    font-size: 13.5px !important;
+    white-space: nowrap;
+  }
   #topChips {
-    gap: 4px !important;
-    font-size: 11.5px;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    gap: 5px !important;
+    padding-bottom: 2px;
+    scrollbar-width: none;
   }
-  #topChips .chip {
-    padding: 2px 6px;
-    font-size: 11px;
-  }
-  #topChips button {
-    padding: 4px 8px !important;
+  #topChips::-webkit-scrollbar { display: none; }
+  #topChips .chip, #topChips button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 3px 7px !important;
     font-size: 11.5px !important;
   }
 
-  /* Prevent floating HUD collision on 360px-430px portrait phones */
-  .hud-float-left {
-    left: 8px !important;
-    top: 8px !important;
-    width: calc(100% - 16px) !important;
-    max-width: none !important;
-    padding: 8px 10px !important;
-    max-height: 30vh;
-    overflow-y: auto;
+  /* Show collapsible HUD toggle button; hide big stat panel by default so character shines! */
+  .mobile-hud-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px !important;
+    font-size: 12px !important;
   }
-  .hud-float-top {
+  .hud-float-left {
+    display: none !important;
     left: 8px !important;
     right: 8px !important;
-    top: auto !important;
-    bottom: 132px !important;
-    flex-wrap: wrap;
-    justify-content: center;
+    top: 46px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100% - 118px) !important;
+    z-index: 22 !important;
+    padding: 10px 12px !important;
+    background: rgba(11, 17, 32, 0.94) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
   }
+  .hud-float-left.mobile-open {
+    display: flex !important;
+  }
+
+  /* Top floating pills cleanly docked at very top of stage */
+  .hud-float-top {
+    top: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    scrollbar-width: none;
+    pointer-events: auto !important;
+  }
+  .hud-float-top::-webkit-scrollbar { display: none; }
+  .hud-float-top .stage-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 11.5px !important;
+    padding: 4px 8px !important;
+  }
+  .hud-float-tr {
+    top: 44px !important;
+    right: 8px !important;
+  }
+
+  /* Bottom command dock: sleek single-row swipeable bar (never 3 giant rows!) */
+  .command-dock {
+    left: 6px !important;
+    right: 6px !important;
+    bottom: 6px !important;
+    padding: 5px 6px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start !important;
+    scrollbar-width: none;
+  }
+  .command-dock::-webkit-scrollbar { display: none; }
+  .command-dock .dock-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 8px 11px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* VN dialogue box sits cleanly ABOVE the command dock, never overlapped! */
   .vn-float {
     left: 8px !important;
     right: 8px !important;
-    bottom: 8px !important;
-    padding: 8px 10px !important;
-    max-height: 118px;
+    bottom: 60px !important;
+    padding: 7px 10px !important;
+    max-height: 84px !important;
     overflow-y: auto;
+    font-size: 12.5px !important;
   }
-  .theater-stage {
-    min-height: calc(100dvh - 115px);
-  }
+  .vn-float .vn-name { font-size: 12.5px !important; margin-bottom: 2px !important; }
+  .vn-float .vn-text { font-size: 12.5px !important; line-height: 1.4 !important; }
 
-  /* Full-width touch-friendly drawer & modals on phones */
-  .drawer, .side-drawer {
+  /* Full-width touch-friendly drawer & modals */
+  .side-drawer {
     width: 100vw !important;
     max-width: 100vw !important;
     right: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    z-index: 26 !important;
   }
   .modal-card, .modal-box {
     width: 95vw !important;
@@ -567,10 +660,12 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
     padding: 12px !important;
   }
 
-  /* Battle view compact portrait layout */
+  /* Battle view portrait layout */
   .battle-wrap {
     padding: 6px !important;
     gap: 6px !important;
+    height: auto !important;
+    overflow-y: auto !important;
   }
   .battle-canvas-box {
     aspect-ratio: 16 / 9 !important;
@@ -588,5 +683,117 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   }
   .fac-compact-grid, .fac-heavy-grid {
     grid-template-columns: 1fr !important;
+  }
+}
+
+/* ===== v5.5 MOBILE LANDSCAPE RWD (short viewport height <= 540px) ===== */
+@media (max-height: 540px) and (orientation: landscape) {
+  .topbar {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 3px 8px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 6px !important;
+    scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar .brand {
+    font-size: 12.5px !important;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  #topChips {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    flex: 0 0 auto;
+  }
+  #topChips .chip, #topChips button {
+    white-space: nowrap;
+    padding: 2px 6px !important;
+    font-size: 11px !important;
+  }
+
+  /* Collapsible HUD on short landscape phones so stage is unobstructed */
+  .mobile-hud-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    padding: 3px 8px !important;
+    font-size: 11.5px !important;
+  }
+  .hud-float-left {
+    display: none !important;
+    left: 8px !important;
+    top: 38px !important;
+    width: 280px !important;
+    max-height: calc(100% - 90px) !important;
+    z-index: 22 !important;
+    padding: 8px 10px !important;
+    background: rgba(11, 17, 32, 0.94) !important;
+  }
+  .hud-float-left.mobile-open {
+    display: flex !important;
+  }
+
+  .hud-float-top {
+    top: 6px !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 5px !important;
+    scrollbar-width: none;
+    pointer-events: auto !important;
+  }
+  .hud-float-top::-webkit-scrollbar { display: none; }
+  .hud-float-top .stage-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 3px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Single-row horizontal swipeable dock so nothing clips off the right edge! */
+  .command-dock {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 5px !important;
+    padding: 4px 6px !important;
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start !important;
+    scrollbar-width: none;
+  }
+  .command-dock::-webkit-scrollbar { display: none; }
+  .command-dock .dock-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Compact 1-2 line VN dialogue cleanly above dock */
+  .vn-float {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 46px !important;
+    padding: 5px 10px !important;
+    max-height: 54px !important;
+    overflow-y: auto;
+  }
+  .vn-float .vn-name { font-size: 11.5px !important; margin-bottom: 1px !important; }
+  .vn-float .vn-text { font-size: 11.5px !important; line-height: 1.3 !important; }
+
+  /* Drawer fits cleanly without overflowing short height */
+  .side-drawer {
+    width: min(440px, 86vw) !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    z-index: 26 !important;
   }
 }
