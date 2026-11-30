@@ -1294,3 +1294,25 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 .drawer-tryon-bar.hidden {
   display: none !important;
 }
+
+
+/* ===== v6.3 DOCK ALWAYS ACCESSIBLE ABOVE DRAWER (1-TAP TAB SWITCHING!) ===== */
+@media (max-width: 760px) and (orientation: portrait) {
+  .command-dock {
+    z-index: 29 !important;
+  }
+  .side-drawer {
+    bottom: 50px !important;
+    height: 50dvh !important;
+    border-radius: 14px 14px 0 0 !important;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .command-dock {
+    z-index: 29 !important;
+  }
+  .side-drawer {
+    bottom: 42px !important;
+    top: 0 !important;
+  }
+}
