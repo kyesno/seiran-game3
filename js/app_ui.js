@@ -415,12 +415,12 @@ window.__startAcademyRaiserApp__ = function() {
           hair: previewHair || s.hair,
           hairColorIdx: previewHairColor !== null ? previewHairColor : s.hairColorIdx
         });
-        const isPortraitDrawer = (drawerOpen && w < h && w <= 760);
+        const isPortraitDrawer = !!(drawerOpen && window.innerWidth <= 760 && window.innerHeight > window.innerWidth);
         const targetXRatio = isPortraitDrawer ? 0.50 : (drawerOpen ? 0.36 : 0.54);
         stageCharXRatio += (targetXRatio - stageCharXRatio) * 0.14;
-        const charGroundY = isPortraitDrawer ? (h * 0.42) : (h * 0.84);
+        const charGroundY = isPortraitDrawer ? (h * 0.41) : (h * 0.84);
         const dollSc = isPortraitDrawer
-          ? Math.min((h * 0.36) / 370, (w / 420) * 0.80)
+          ? Math.min((h * 0.34) / 370, (w / 390) * 0.62)
           : Math.min((h / 520) * 0.78, (w / 700) * 0.82);
 
         const drawPose = isStudioActive ? (studioState.sleep ? 'ko' : studioState.pose) : (stageSleep ? 'ko' : stagePose);
