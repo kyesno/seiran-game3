@@ -398,7 +398,31 @@ window.__startAcademyRaiserApp__ = function() {
     meal: '🍽️ 月初例會・選擇本月伙食'
   };
 
+  function renderMobileQuickStats() {
+    const mq = document.getElementById('mobileQuickStats');
+    if (!mq) return;
+    const s = engine && engine.student;
+    if (!s || !drawerOpen) { mq.classList.add('hidden'); return; }
+    mq.classList.remove('hidden');
+    const blocked = isChoiceBlocked();
+    const fatCol = s.fatigue >= 70 ? '#f87171' : (s.fatigue >= 45 ? '#fbbf24' : '#34d399');
+    const statItems = Object.keys(STAT_SHORT).map(k =>
+      `<span class="mq-stat"><b style="color:${STAT_COLORS[k]};">${STAT_SHORT[k]}</b> ${s.stats[k]}</span>`
+    ).join('');
+    mq.innerHTML = `
+      <div class="mq-top">
+        <span><b style="color:${fatCol};">⚡疲勞 ${s.fatigue}%</b> · <b style="color:#f472b6;">💖親密 ${s.affinity}</b></span>
+        <span style="display:flex;gap:4px;">
+          <button class="btn-green" style="padding:2px 7px;font-size:11px;" ${blocked?'disabled':''} onclick="window.uiRest()">🛏️ 休息</button>
+          <button style="padding:2px 7px;font-size:11px;border-color:#c084fc;" ${blocked?'disabled':''} onclick="window.uiOpenQuickItems()">🧪 道具</button>
+        </span>
+      </div>
+      <div class="mq-stats">${statItems}</div>
+    `;
+  }
+
   function renderDrawerMiniHud() {
+    renderMobileQuickStats();
     const el = document.getElementById('drawerMiniHud');
     const btn = document.getElementById('btnToggleMiniHud');
     if (btn) btn.textContent = showDrawerMiniHud ? '📊 隱藏狀態' : '📊 顯示狀態';
