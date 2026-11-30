@@ -1112,3 +1112,36 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
     gap: 5px !important;
   }
 }
+
+
+/* ===== v5.9 MONTHLY REQUEST PROMINENT PILL & REMINDER ===== */
+.req-pill {
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.92), rgba(146, 64, 14, 0.92)) !important;
+  border: 1.5px solid #fbbf24 !important;
+  color: #fef08a !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+}
+.req-pill.done {
+  background: rgba(4, 120, 87, 0.92) !important;
+  border-color: #34d399 !important;
+  color: #d1fae5 !important;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.3);
+}
+.mq-req {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(180, 83, 9, 0.45);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 5px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq-req.done {
+  color: #a7f3d0;
+  background: rgba(4, 120, 87, 0.45);
+  border-color: rgba(52, 211, 153, 0.55);
+}
