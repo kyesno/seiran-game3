@@ -433,6 +433,16 @@ window.__startAcademyRaiserApp__ = function() {
       <button class="btn-green" style="padding:3px 6px;font-size:11.5px;margin-top:2px;" onclick="window.uiRest()" ${(s.lifespan<=0||blocked)?'disabled':''}>🛏️ 棉被休息</button>
     `;
   }
+  
+  let mobileHudOpen = false;
+  window.uiToggleMobileHud = (forceState) => {
+    mobileHudOpen = (typeof forceState === 'boolean') ? forceState : !mobileHudOpen;
+    const el = document.getElementById('studentCard');
+    const btn = document.getElementById('btnMobileHudToggle');
+    if (el) el.classList.toggle('mobile-open', mobileHudOpen);
+    if (btn) btn.textContent = mobileHudOpen ? '✕ 收合狀態' : '📊 學生狀態';
+  };
+
   window.uiToggleMiniHud = () => { showDrawerMiniHud = !showDrawerMiniHud; renderDrawerMiniHud(); };
 
   function syncDrawerDOM(titleOverride) {
@@ -454,7 +464,7 @@ window.__startAcademyRaiserApp__ = function() {
       return;
     }
     activeTab = tab;
-    drawerOpen = true;
+    drawerOpen = true; if (typeof window.uiToggleMobileHud === 'function') window.uiToggleMobileHud(false);
     previewOutfit = null; previewHair = null; previewHairColor = null;
     if (stageTimer <= 0) {
       stageBg = ({
