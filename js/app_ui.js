@@ -84,7 +84,7 @@ window.__startAcademyRaiserApp__ = function() {
 
   const SAVE_KEY = 'academy_raiser_save_v24';
   const SETTINGS_KEY = 'academy_raiser_settings_v24';
-  let settings = { battleSpeed: 1, showCutIn: true, screenShake: true, autoSave: true, sfxEnabled: true, bgmEnabled: true, bgmVolume: 0.45 };
+  let settings = { battleSpeed: 1, showCutIn: true, screenShake: true, autoSave: true, sfxEnabled: true, bgmEnabled: true, bgmVolume: 0.45, defaultAutoPilot: false };
   const BGM = new window.BGMManager(B.bgmManifest || {});
   function syncBgmSettings() {
     BGM.setVolume(typeof settings.bgmVolume === 'number' ? settings.bgmVolume : 0.45);
@@ -1266,7 +1266,11 @@ window.__startAcademyRaiserApp__ = function() {
         ${renderFighterScout(s, true)}
         ${renderFighterScout(opp, false)}
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(15,23,42,0.75);border:1px solid #334155;border-radius:10px;padding:8px 12px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:#e2e8f0;font-weight:700;">
+          <input type="checkbox" ${settings.defaultAutoPilot?'checked':''} onchange="window.uiSetDefaultAutoPilot(this.checked)" style="width:18px;height:18px;accent-color:#38bdf8;" />
+          🤖 開場啟用 AI 託管（自動走位與選招，戰中仍可隨時切換）
+        </label>
         <button class="btn-gold" style="font-size:15px;padding:10px 22px;" onclick="window.uiLaunchMatch()">⚔️ 進入競技場開打！</button>
       </div>
     `);
@@ -1436,6 +1440,7 @@ window.__startAcademyRaiserApp__ = function() {
     cutInState = null;
     shakeState = { power: 0, dur: 0 };
     battle = new BattleEngine(engine.student, opp, B.skills, Math.random);
+    battle.setAutoControl(!!settings.defaultAutoPilot);
     const t = engine.activeTournament;
     const rTag = t ? (t.format === 'round_robin_4' ? `循環賽 第 ${t.round+1}/3 輪` : `${t.roundNames[t.round]}`) : '';
     document.getElementById('battleRoundTag').textContent = `${t ? t.def.name : ''} ${rTag}`;
@@ -1912,9 +1917,15 @@ window.__startAcademyRaiserApp__ = function() {
           <div>🏆 <b>迎戰並獲勝</b>：本次修行 <b>100% 必學新招</b> ＋ <b>返還 50% 旅費</b> ＋ <b>能力額外 +22%</b> ＋ <b>名聲 +12</b>！</div>
           <div style="color:#fca5a5;margin-top:4px;">⚠️ <b>落敗風險</b>：若在踢館戰遭到 KO 會額外折損黃金期（戰中可棄權保命）。</div>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:10px;">
-          <button onclick="window.uiExpeditionSkipAmbush()">🏃 禮貌婉拒（照常完成修行）</button>
-          <button class="btn-gold" onclick="window.uiExpeditionFightAmbush()">⚔️ 接受踢館挑戰！</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:#e2e8f0;font-weight:700;">
+            <input type="checkbox" ${settings.defaultAutoPilot?'checked':''} onchange="window.uiSetDefaultAutoPilot(this.checked)" style="width:17px;height:17px;accent-color:#38bdf8;" />
+            🤖 開場 AI 託管
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="window.uiExpeditionSkipAmbush()">🏃 禮貌婉拒</button>
+            <button class="btn-gold" onclick="window.uiExpeditionFightAmbush()">⚔️ 接受踢館挑戰！</button>
+          </div>
         </div>
       `);
       return;
@@ -2551,6 +2562,10 @@ window.__startAcademyRaiserApp__ = function() {
           </div>
         </div>
         <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>戰鬥預設開啟 AI 託管（自動走位選招）</span>
+          <input type="checkbox" ${settings.defaultAutoPilot?'checked':''} onchange="window.uiSetSetting('defaultAutoPilot',this.checked)" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
           <span>大招／暴擊頭像特寫 Cut-in</span>
           <input type="checkbox" ${settings.showCutIn?'checked':''} onchange="window.uiSetSetting('showCutIn',this.checked)" />
         </label>
@@ -2586,6 +2601,10 @@ window.__startAcademyRaiserApp__ = function() {
     `);
   };
   window.uiToggleSfx = () => { settings.sfxEnabled = !settings.sfxEnabled; saveSettings(); renderTopBar(); };
+  window.uiSetDefaultAutoPilot = (flag) => {
+    settings.defaultAutoPilot = !!flag;
+    saveSettings();
+  };
   window.uiToggleBgm = () => { settings.bgmEnabled = !(settings.bgmEnabled !== false); saveSettings(); syncBgmSettings(); renderTopBar(); };
   window.uiSetBgmVolume = (v) => { settings.bgmVolume = clamp(Number(v), 0, 1); saveSettings(); BGM.setVolume(settings.bgmVolume); };
   window.uiSetSetting = (k, v) => {
