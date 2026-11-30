@@ -1757,7 +1757,6 @@
       const it = this.items.find(x => x.id === itemId);
       if (!it || it.type === 'recruit_boost' || it.type === 'voucher') return false;
       this.monthlyItemsLeft--;
-      this._progressMonthlyRequest('buy_item', itemId);
       this.inventory[itemId]--;
       const s = this.student;
       s.fatigue = clamp(s.fatigue + (it.fatigueDelta || 0), 0, 100);
@@ -1775,6 +1774,7 @@
       if (!it || it.notForSale || this.gold < it.cost) return false;
       this.gold -= it.cost;
       this.inventory[itemId] = (this.inventory[itemId] || 0) + 1;
+      this._progressMonthlyRequest('buy_item', itemId);
       this._log(`🛍️ 購買「${it.name}」(-${it.cost} G)`);
       return true;
     }

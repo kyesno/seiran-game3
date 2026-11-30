@@ -2005,7 +2005,8 @@ window.__startAcademyRaiserApp__ = function() {
   function renderTryOnBanner() {
     const el = document.getElementById('tryOnBanner');
     if (!el) return;
-    if (!previewOutfit && !previewHair && previewHairColor === null) { el.classList.add('hidden'); return; }
+    const dBar = document.getElementById('drawerTryOnBar');
+    if (!previewOutfit && !previewHair && previewHairColor === null) { el.classList.add('hidden'); if (dBar) dBar.classList.add('hidden'); return; }
     const hasTicket = (engine.inventory.style_ticket || 0) > 0;
     let label = '';
     let cost = 0;
@@ -2025,6 +2026,16 @@ window.__startAcademyRaiserApp__ = function() {
     const costTxt = hasTicket ? '🎟️ 禮券免費' : `${cost} G`;
     el.classList.remove('hidden');
     el.innerHTML = `👀 試穿預覽「${label}」 <button class="btn-gold" style="padding:2px 8px;font-size:12px;" onclick="event.stopPropagation();window.uiBuyPreviewStyle()">${actionWord} (${costTxt})</button> <button style="padding:2px 8px;font-size:12px;" onclick="event.stopPropagation();window.uiCancelTryOn()">取消</button>`;
+    if (dBar) {
+      dBar.classList.remove('hidden');
+      dBar.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;width:100%;">
+        <span style="font-weight:800;color:#fbcfe8;font-size:12.5px;">👀 試穿中：「${label}」</span>
+        <span style="display:flex;gap:5px;">
+          <button class="btn-gold" style="padding:4px 10px;font-size:12px;" onclick="window.uiBuyPreviewStyle()">🛒 ${actionWord} (${costTxt})</button>
+          <button style="padding:4px 8px;font-size:12px;" onclick="window.uiCancelTryOn()">✕ 取消</button>
+        </span>
+      </div>`;
+    }
   }
   window.uiTryOrEquipStyle = (kind, id) => {
     const s = engine.student;
