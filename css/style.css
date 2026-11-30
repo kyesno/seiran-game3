@@ -108,7 +108,7 @@
   .skill-card.locked { opacity: 0.55; border-style: dashed; }
 
   /* Modal Overlay */
-  .modal-backdrop {
+  .modal-backdrop:not(.hidden) {
     position: fixed; inset: 0; background: rgba(2,6,23,0.82); z-index: 60;
     display: flex; align-items: center; justify-content: center; padding: 16px;
   }
@@ -152,7 +152,7 @@
   .row-player { background: rgba(56,189,248,0.14); font-weight: 700; }
 
   /* Title Screen */
-  .title-screen {
+  .title-screen:not(.hidden) {
     min-height: 100vh; display: flex; align-items: center; justify-content: center;
     padding: 20px; position: relative; overflow: hidden;
     background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1120 75%);
@@ -209,7 +209,7 @@
     padding: 7px 12px;
   }
   .battle-hud { display: grid; grid-template-columns: 1fr 240px 1fr; gap: 10px; align-items: center; }
-  .battle-mid {
+  .battle-mid:not(.hidden) {
     display: grid; grid-template-columns: 1fr 340px; gap: 8px; min-height: 0; overflow: hidden;
   }
   .battle-canvas-box {
@@ -241,7 +241,7 @@
   .move-btn { font-size: 14px; padding: 6px 14px; }
   @media (max-width: 980px) {
     .battle-wrap { height: auto; overflow: visible; }
-    .battle-mid { grid-template-columns: 1fr; }
+    .battle-mid:not(.hidden) { grid-template-columns: 1fr; }
     .battle-canvas-box { aspect-ratio: 16/8; }
   }
 
@@ -525,7 +525,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 
 /* Fix Title Screen & Modals scroll lock on small/mobile viewports */
 @media (max-width: 900px), (max-height: 620px) {
-  .title-screen {
+  .title-screen:not(.hidden) {
     height: 100dvh !important;
     min-height: 100dvh !important;
     overflow-y: auto !important;
@@ -548,7 +548,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
     width: auto !important;
     margin: 0 auto;
   }
-  .modal-backdrop {
+  .modal-backdrop:not(.hidden) {
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
     align-items: flex-start !important;
@@ -610,7 +610,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 }
 
 /* ===== v5.6 MOBILE PORTRAIT RWD (max-width: 760px) ===== */
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait) {
   body { font-size: 13px; }
 
   .topbar {
@@ -905,7 +905,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   }
 
   /* Show compact live 8-stat + fatigue + quick Rest bar right inside the drawer */
-  .mobile-quick-stats {
+  .mobile-quick-stats:not(.hidden) {
     display: flex !important;
     flex-direction: column;
     gap: 3px;
@@ -948,7 +948,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 }
 
 /* Portrait refinement: 54dvh drawer leaves full top half open for character & stage! */
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait) {
   .side-drawer {
     height: 54dvh !important;
     padding: 7px 8px !important;
@@ -968,6 +968,11 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 /* Landscape refinement: narrower 52vw (max 420px) drawer + clean 2-col cards = zero crowding! */
 @media (max-height: 540px) and (orientation: landscape) {
   .side-drawer {
+    left: auto !important;
+    right: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: auto !important;
     width: min(420px, 52vw) !important;
     padding: 6px 8px !important;
   }
@@ -1034,7 +1039,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   #battleDist {
     font-size: 11px !important;
   }
-  .battle-mid {
+  .battle-mid:not(.hidden) {
     display: grid !important;
     grid-template-columns: 1.45fr 1fr !important;
     gap: 6px !important;
@@ -1081,7 +1086,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
 }
 
 /* Mobile Portrait Battle (<= 760px width) */
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait) {
   .battle-hud-card {
     padding: 5px 7px !important;
   }
@@ -1092,7 +1097,7 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   #battleTimer {
     font-size: 19px !important;
   }
-  .battle-mid {
+  .battle-mid:not(.hidden) {
     display: flex !important;
     flex-direction: column !important;
     gap: 6px !important;
@@ -1146,5 +1151,20 @@ button, .btn, .move-btn, .skill-btn, .tab-btn, .dock-btn {
   border-color: rgba(52, 211, 153, 0.55);
 }
 
-/* v5.9c Hotfix: .hidden must ALWAYS override responsive display rules */
-.hidden, .battle-wrap.hidden, #battleView.hidden, #raisingView.hidden { display: none !important; }
+/* v5.9d Safeguard: .hidden and .side-drawer.closed ALWAYS win over responsive rules */
+.hidden,
+#titleScreen.hidden,
+#appShell.hidden,
+#raisingView.hidden,
+#battleView.hidden,
+.battle-wrap.hidden,
+.modal-backdrop.hidden,
+.mobile-quick-stats.hidden,
+.req-pill.hidden {
+  display: none !important;
+}
+.side-drawer.closed {
+  transform: translateX(110%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
