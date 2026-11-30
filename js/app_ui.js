@@ -366,7 +366,9 @@ window.__startAcademyRaiserApp__ = function() {
         const { w, h } = resizeCanvasToDisplay(canvas);
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, w, h);
-        const bg = getImg(stageBg);
+        const isStudioActive = !!(drawerOpen && activeTab === 'codex' && codexSubTab === 'studio');
+        const activeBgPath = isStudioActive ? studioState.bg : stageBg;
+        const bg = getImg(activeBgPath);
         if (bg) {
           // Aspect-ratio preserving cover draw so 16:9 anime art NEVER stretches!
           const ir = bg.width / Math.max(1, bg.height);
@@ -413,10 +415,38 @@ window.__startAcademyRaiserApp__ = function() {
           hair: previewHair || s.hair,
           hairColorIdx: previewHairColor !== null ? previewHairColor : s.hairColorIdx
         });
-        const targetXRatio = drawerOpen ? 0.38 : 0.54;
+        const isPortraitDrawer = (drawerOpen && w < h && w <= 760);
+        const targetXRatio = isPortraitDrawer ? 0.50 : (drawerOpen ? 0.36 : 0.54);
         stageCharXRatio += (targetXRatio - stageCharXRatio) * 0.14;
-        const dollSc = Math.min((h / 520) * 0.78, (w / 700) * 0.82);
-        drawDollOnCtx(ctx, displayChar, stageSleep ? 'ko' : stagePose, expr, w * stageCharXRatio, h * 0.84, dollSc, 1, activeWep, stageSleep, ts / 1000);
+        const charGroundY = isPortraitDrawer ? (h * 0.42) : (h * 0.84);
+        const dollSc = isPortraitDrawer
+          ? Math.min((h * 0.36) / 370, (w / 420) * 0.80)
+          : Math.min((h / 520) * 0.78, (w / 700) * 0.82);
+
+        const drawPose = isStudioActive ? (studioState.sleep ? 'ko' : studioState.pose) : (stageSleep ? 'ko' : stagePose);
+        const drawExpr = isStudioActive ? (studioState.sleep ? 'sleep' : studioState.expr) : expr;
+        const drawSleep = isStudioActive ? !!studioState.sleep : stageSleep;
+        const drawWep = isStudioActive
+          ? ((drawPose === 'punch' || drawPose === 'kick' || drawPose === 'ko') ? null : studioState.weapon)
+          : activeWep;
+        const drawX = w * stageCharXRatio;
+        const drawY = charGroundY + (drawSleep ? 0 : bob);
+
+        drawDollOnCtx(ctx, displayChar, drawPose, drawExpr, drawX, drawY, dollSc, 1, drawWep, drawSleep, ts / 1000);
+
+        if (isStudioActive && studioState.vfx && studioState.vfxTimer > 0) {
+          studioState.vfxTimer = Math.max(0, studioState.vfxTimer - 0.016);
+          const vim = getImg('vfx/' + studioState.vfx + '.png');
+          if (vim && vim.complete && vim.naturalWidth > 0) {
+            const prog = 1 - (studioState.vfxTimer / 0.75);
+            const alpha = prog < 0.2 ? prog / 0.2 : Math.max(0, 1 - (prog - 0.35) / 0.65);
+            const sz = Math.min(w, h) * (isPortraitDrawer ? 0.48 : 0.54) * (0.85 + prog * 0.28);
+            ctx.save();
+            ctx.globalAlpha = clamp(alpha, 0, 1);
+            ctx.drawImage(vim, drawX + sz * 0.22 - sz / 2, drawY - dollSc * 175 - sz / 2, sz, sz);
+            ctx.restore();
+          }
+        }
 
         if (stageTimer > 0) {
           stageTimer -= 0.016;
@@ -501,7 +531,7 @@ window.__startAcademyRaiserApp__ = function() {
     const mq = document.getElementById('mobileQuickStats');
     if (!mq) return;
     const s = engine && engine.student;
-    if (!s || !drawerOpen) { mq.classList.add('hidden'); return; }
+    if (!s || !drawerOpen || activeTab === 'codex') { mq.classList.add('hidden'); return; }
     mq.classList.remove('hidden');
     const blocked = isChoiceBlocked();
     const fatCol = s.fatigue >= 70 ? '#f87171' : (s.fatigue >= 45 ? '#fbbf24' : '#34d399');
@@ -1267,10 +1297,7 @@ window.__startAcademyRaiserApp__ = function() {
 
         subHtml = `
           <div style="font-weight:700;color:var(--accent);">🎭 角色動作・表情・已解鎖武器與招式特效鑑賞室</div>
-          <div style="position:relative;width:100%;height:195px;border-radius:10px;overflow:hidden;border:1.5px solid #475569;background:#090e1a;">
-            <canvas id="studioCanvas" style="width:100%;height:100%;display:block;"></canvas>
-            ${studioState.vfxName ? `<div style="position:absolute;top:6px;right:8px;background:rgba(15,23,42,0.85);border:1px solid #fbbf24;color:#fef08a;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;">✨ ${studioState.vfxName}</div>` : ''}
-          </div>
+          <div style="font-size:12px;color:#93c5fd;">👆 直接於上方大舞台即時演出（不裁切頭頂）！${studioState.vfxName ? ` <span class="tag tag-gold">✨ ${studioState.vfxName}</span>` : ''}</div>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
             <div>
               <span style="color:var(--muted);font-weight:700;">動作：</span>
@@ -1309,7 +1336,7 @@ window.__startAcademyRaiserApp__ = function() {
             </div>
           </div>
         `;
-        setTimeout(startStudioLoop, 30);
+
       }
       box.innerHTML = `
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
