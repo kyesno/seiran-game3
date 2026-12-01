@@ -1977,7 +1977,6 @@
           ...opponents.map(o => ({ id: o.id, name: o.name, isPlayer: false, pts: 0, wins: 0, draws: 0, losses: 0, data: o }))
         ];
         // 3 rounds, player faces opp[0], opp[1], opp[2]; other 2 NPCs sim each round!
-        this._progressMonthlyRequest('enter_tourney', eventDef.id);
         this.activeTournament = {
           def: eventDef, isSpecialCup, format: fmt,
           round: 0, totalRounds: 3,
@@ -2088,6 +2087,10 @@
       const summary = [];
 
       s.fatigue = clamp(s.fatigue + def.fatigue, 0, 100);
+      const tourReqRes = this._progressMonthlyRequest('enter_tourney', def.id);
+      if (tourReqRes && tourReqRes.done) {
+        summary.push(`📌 本月心願達成：${(tourReqRes.notes || []).join(' ')}`);
+      }
       const isChamp = (place === 1);
 
       // Post-tournament modest stat growth & skill Lv up
