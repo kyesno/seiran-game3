@@ -840,6 +840,14 @@
             if (this.rng() < prob) {
               s.traitWeapon = mentor.traitWeapon;
               s.traitName = mentor.traitName + '（繼承）';
+              const wtDef = WEAPON_TRAITS.find(w => w.weapon === s.traitWeapon);
+              if (wtDef) {
+                [wtDef.physSkillId, wtDef.magSkillId].forEach(sid => {
+                  if (sid && this.skillMap[sid] && !s.skills.some(x => x.id === sid)) {
+                    s.skills.push({ id: sid, lv: 1, locked: false, equipped: true, focused: false });
+                  }
+                });
+              }
               inheritReport.push(`✨ 成功繼承掏武器特質「${mentor.traitName}」！`);
             } else {
               inheritReport.push(`掏武器特質繼承未觸發（機率 ${Math.round(prob*100)}%）。`);
@@ -1597,6 +1605,7 @@
         s.wishes.trainedPrefCount++;
         if (s.wishes.trainedPrefCount >= 2) s.wishes.revealed.facility = true;
       }
+      this._progressMonthlyRequest('train_fac', fac.id);
 
       if (fac.id === 'heavy_dual' && s.skills.length > 0 && this.rng() < 0.50) {
         const sk = this._pickSkillForLevelUp(s);
@@ -2007,7 +2016,17 @@
 
     // Record result of current match inside activeTournament, advance round or settle tournament!
     recordTournamentMatch(winner, wasKO) {
-      if (this.student) { this.student.totalMatches = (this.student.totalMatches || 0) + 1; if (winner === 'player') this.student.totalMatchWins = (this.student.totalMatchWins || 0) + 1; }
+      if (this.student) {
+        this._ensureStudentSkillsMeta(this.student);
+        this.student.totalMatches = (this.student.totalMatches || 0) + 1;
+        this.student.battleCount = (this.student.battleCount || 0) + 1;
+        if (winner === 'player') {
+          this.student.totalMatchWins = (this.student.totalMatchWins || 0) + 1;
+          this.student.battleWins = (this.student.battleWins || 0) + 1;
+        } else if (winner === 'enemy') {
+          this.student.battleLosses = (this.student.battleLosses || 0) + 1;
+        }
+      }
       const t = this.activeTournament;
       if (!t || t.finished) return null;
       const opp = t.opponents[t.round];
@@ -2016,12 +2035,6 @@
         if (!this.scoutedRivals[opp.id]) {
           this.scoutedRivals[opp.id] = { seen: true, wins: 0, losses: 0 };
           this._log(`📓 宿敵情報解鎖！已將「${opp.name}」的完整能力與底牌登錄進學園情報冊！`);
-        }
-        if (this.student) {
-        this._ensureStudentSkillsMeta(this.student);
-          this.student.battleCount = (this.student.battleCount || 0) + 1;
-          if (winner === 'player') this.student.battleWins = (this.student.battleWins || 0) + 1;
-          else if (winner !== 'draw') this.student.battleLosses = (this.student.battleLosses || 0) + 1;
         }
         if (winner === 'player') this.scoutedRivals[opp.id].wins++;
         else if (winner === 'enemy') this.scoutedRivals[opp.id].losses++;
