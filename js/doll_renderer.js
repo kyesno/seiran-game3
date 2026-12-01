@@ -17,6 +17,14 @@
     constructor(kitData) {
       this.kit = kitData;
       this.imgs = {};
+      this.weaponMap = {};
+      if (kitData && kitData.weapons) {
+        if (Array.isArray(kitData.weapons)) {
+          kitData.weapons.forEach(w => { if (w && w.id) this.weaponMap[w.id] = w; });
+        } else {
+          Object.assign(this.weaponMap, kitData.weapons);
+        }
+      }
       this.readyCount = 0;
       this.totalCount = 0;
       if (kitData && kitData.assets) {
@@ -125,8 +133,8 @@
       // 6. Signature Trait Weapon (auto-hidden during punch, kick, ko!)
       const wepId = opts.weaponTag;
       const canShowWep = wepId && bodyPose !== 'ko' && bodyPose !== 'punch' && bodyPose !== 'kick';
-      if (canShowWep && this.imgs[`weapon_${wepId}`] && this.imgs[`weapon_${wepId}`].complete && kit.weapons && kit.weapons[wepId]) {
-        const wm = kit.weapons[wepId];
+      const wm = wepId ? (this.weaponMap[wepId] || (kit.weapons && !Array.isArray(kit.weapons) ? kit.weapons[wepId] : null)) : null;
+      if (canShowWep && wm && this.imgs[`weapon_${wepId}`] && this.imgs[`weapon_${wepId}`].complete) {
         ctx.save();
         ctx.translate(anc.wepX, anc.wepY);
         ctx.rotate((anc.wepRot * Math.PI) / 180);
