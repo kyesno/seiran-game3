@@ -31,12 +31,25 @@
         const keys = Object.keys(kitData.assets);
         this.totalCount = keys.length;
         keys.forEach(k => {
+          const srcUrl = kitData.assets[k];
           const im = new Image();
+          let retries = 0;
           im.onload = () => { this.readyCount++; };
-          im.src = kitData.assets[k];
+          im.onerror = () => {
+            if (retries < 3 && srcUrl && !srcUrl.startsWith('data:')) {
+              retries++;
+              const sep = srcUrl.includes('?') ? '&' : '?';
+              setTimeout(() => { im.src = `${srcUrl}${sep}r=${retries}`; }, 350 * retries);
+            }
+          };
+          im.src = srcUrl;
           this.imgs[k] = im;
         });
       }
+    }
+
+    _ready(im) {
+      return !!(im && im.complete && im.naturalWidth > 0);
     }
 
     draw(ctx, opts) {
@@ -86,14 +99,14 @@
       };
 
       const showBed = (bodyPose === 'ko' && !!opts.showBed);
-      if (showBed && this.imgs.bed_futon_base && this.imgs.bed_futon_base.complete && kit.bedProps) {
+      if (showBed && this._ready(this.imgs.bed_futon_base) && kit.bedProps) {
         const fm = kit.bedProps.futon;
         ctx.drawImage(this.imgs.bed_futon_base, fm.x, fm.y, fm.w, fm.h);
       }
 
       // 1. Back Hair
       const hb = this.imgs[`hair_${opts.hair}_back`];
-      if (hb && hb.complete) {
+      if (this._ready(hb)) {
         ctx.save(); applyHead(); ctx.filter = hairFilter;
         ctx.drawImage(hb, 0, 0, dw, dh);
         ctx.restore();
@@ -102,13 +115,13 @@
       // 2. Dressed Outfit Body (or Base Body)
       const outImg = (opts.outfit && opts.outfit !== 'none') ? this.imgs[`outfit_${opts.outfit}_${bodyPose}`] : null;
       const bodyImg = this.imgs[`body_${bodyPose}`];
-      const activeBody = (outImg && outImg.complete) ? outImg : bodyImg;
-      if (activeBody && activeBody.complete) {
+      const activeBody = (this._ready(outImg)) ? outImg : bodyImg;
+      if (this._ready(activeBody)) {
         ctx.drawImage(activeBody, 0, 0, dw, dh);
       }
 
       // 3. Quilt Top (if sleep bed mode)
-      if (showBed && this.imgs.bed_quilt_top && this.imgs.bed_quilt_top.complete && kit.bedProps) {
+      if (showBed && this._ready(this.imgs.bed_quilt_top) && kit.bedProps) {
         const qm = kit.bedProps.quilt;
         ctx.drawImage(this.imgs.bed_quilt_top, qm.x, qm.y, qm.w, qm.h);
       }
@@ -116,7 +129,7 @@
       // 4. Master Head
       const _ek = (opts.expr === 'ko') ? 'stun' : (opts.expr || 'normal');
       const headImg = this.imgs[`head_${_ek}`] || this.imgs.head_stun || this.imgs.head_normal;
-      if (headImg && headImg.complete) {
+      if (this._ready(headImg)) {
         ctx.save(); applyHead();
         ctx.drawImage(headImg, 0, 0, dw, dh);
         ctx.restore();
@@ -124,7 +137,7 @@
 
       // 5. Front Hair
       const hf = this.imgs[`hair_${opts.hair}_front`];
-      if (hf && hf.complete) {
+      if (this._ready(hf)) {
         ctx.save(); applyHead(); ctx.filter = hairFilter;
         ctx.drawImage(hf, 0, 0, dw, dh);
         ctx.restore();
@@ -134,7 +147,7 @@
       const wepId = opts.weaponTag;
       const canShowWep = wepId && bodyPose !== 'ko' && bodyPose !== 'punch' && bodyPose !== 'kick';
       const wm = wepId ? (this.weaponMap[wepId] || (kit.weapons && !Array.isArray(kit.weapons) ? kit.weapons[wepId] : null)) : null;
-      if (canShowWep && wm && this.imgs[`weapon_${wepId}`] && this.imgs[`weapon_${wepId}`].complete) {
+      if (canShowWep && wm && this._ready(this.imgs[`weapon_${wepId}`])) {
         ctx.save();
         ctx.translate(anc.wepX, anc.wepY);
         ctx.rotate((anc.wepRot * Math.PI) / 180);

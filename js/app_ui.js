@@ -347,6 +347,7 @@ window.__startAcademyRaiserApp__ = function() {
   }
 
   function raisingLoop(ts) {
+    try {
     if (isTitleScreen) {
       const tc = document.getElementById('titleCanvas');
       if (tc) {
@@ -354,7 +355,7 @@ window.__startAcademyRaiserApp__ = function() {
         const ctx = tc.getContext('2d');
         ctx.clearRect(0, 0, w, h);
         const bg = getImg('backgrounds/bg_title_campus.jpg') || getImg('backgrounds/bg_dorm.jpg');
-        if (bg) ctx.drawImage(bg, 0, 0, w, h);
+        if (bg && bg.complete && bg.naturalWidth > 0) ctx.drawImage(bg, 0, 0, w, h);
         drawDollOnCtx(ctx, { outfit: 'mage', hair: 'twintail_lace', hairColorIdx: 0 }, 'idle', 'happy', w * 0.5, h * 0.92, (h / 520) * 0.86, 1, 'staff', false, ts / 1000);
       }
       requestAnimationFrame(raisingLoop);
@@ -369,7 +370,7 @@ window.__startAcademyRaiserApp__ = function() {
         const isStudioActive = !!(drawerOpen && activeTab === 'codex' && codexSubTab === 'studio');
         const activeBgPath = isStudioActive ? studioState.bg : stageBg;
         const bg = getImg(activeBgPath);
-        if (bg) {
+        if (bg && bg.complete && bg.naturalWidth > 0) {
           // Aspect-ratio preserving cover draw so 16:9 anime art NEVER stretches!
           const ir = bg.width / Math.max(1, bg.height);
           const cr = w / Math.max(1, h);
@@ -511,6 +512,9 @@ window.__startAcademyRaiserApp__ = function() {
           return true;
         });
       }
+    }
+    } catch (err) {
+      console.error('raisingLoop render error:', err);
     }
     requestAnimationFrame(raisingLoop);
   }
@@ -1811,7 +1815,7 @@ window.__startAcademyRaiserApp__ = function() {
       ctx.translate(sx, sy);
     }
     const bg = getImg(battleContext === 'expedition' ? 'backgrounds/bg_expedition.jpg' : 'backgrounds/bg_arena.jpg');
-    if (bg) ctx.drawImage(bg, 0, 0, w, h);
+    if (bg && bg.complete && bg.naturalWidth > 0) ctx.drawImage(bg, 0, 0, w, h);
 
     const xToPx = (x) => w * (0.07 + (x / 100) * 0.86);
     const scale = (h / 520) * 0.64;
