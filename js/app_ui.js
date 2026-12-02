@@ -9,6 +9,11 @@ window.__startAcademyRaiserApp__ = function() {
   const RANGE_SHORT = { close:'近', mid:'中', far:'遠' };
   const STAT_SHORT = { hp:'HP', patk:'攻', pdef:'防', matk:'魔', mdef:'抗', hit:'命', eva:'迴', int:'智' };
   const STATUS_DESC = { weaken:'破防(-28%防)', stun:'暈眩(迴避減半)', burn:'灼燒(扣血)' };
+  function formatSkillStatus(st) {
+    if (!st) return '';
+    const key = (typeof st === 'object') ? st.type : st;
+    return STATUS_DESC[key] || key || '';
+  }
   let showDrawerMiniHud = true;
   const HAIR_COLORS = ['#2b2630','#8b5a2b','#d4a84f','#b93b3b','#3b6cb7','#7c4dad','#3a8b6c','#e2e8f0'];
 
@@ -1030,7 +1035,7 @@ window.__startAcademyRaiserApp__ = function() {
               <span class="tag tag-gold">傷${d.dmgRank} 命${d.hitRank}</span>
               ${d.critRank ? `<span class="tag tag-orange">暴${d.critRank}</span>` : ''}
               ${d.gutsDmgRank ? `<span class="tag tag-purple">氣傷${d.gutsDmgRank}</span>` : ''}
-              ${d.status ? `<span class="tag tag-red">${STATUS_DESC[d.status]||d.status}</span>` : ''}
+              ${d.status ? `<span class="tag tag-red">${formatSkillStatus(d.status)}</span>` : ''}
               <span class="tag">耗氣 ${d.gutsCost}</span>
             </div>
             <div style="font-size:11.5px;color:var(--muted);">${d.desc}</div>
@@ -1565,7 +1570,7 @@ window.__startAcademyRaiserApp__ = function() {
               ${d.castTime > 0 ? `<span class="tag tag-purple">🔮詠唱 ${d.castTime}s</span>` : '<span class="tag tag-green">瞬發</span>'}
               ${d.critRank ? `<span class="tag tag-orange">暴${d.critRank}</span>` : ''}
               ${d.gutsDmgRank ? `<span class="tag tag-purple">氣傷${d.gutsDmgRank}</span>` : ''}
-              ${d.status ? `<span class="tag tag-red">${STATUS_DESC[d.status]||d.status}</span>` : ''}
+              ${d.status ? `<span class="tag tag-red">${formatSkillStatus(d.status)}</span>` : ''}
             </div>
             <div style="font-size:12.5px;color:var(--muted);flex:1;">${d.desc}</div>
             <button class="btn-gold" style="margin-top:6px;" onclick="window.uiPickExpSkill('${d.id}')">✨ 習得「${d.name}」</button>
@@ -1675,7 +1680,7 @@ window.__startAcademyRaiserApp__ = function() {
         <div style="display:flex;flex-wrap:wrap;gap:4px;font-size:11.5px;">
           ${f.skills.map(sk => {
             const d = sk.def;
-            const st = d.status ? ` [${STATUS_DESC[d.status]||d.status}]` : '';
+            const st = d.status ? ` [${formatSkillStatus(d.status)}]` : '';
             return `<span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}" style="${sk.locked?'opacity:0.4;':''}">${RANGE_SHORT[d.range]}(傷${d.dmgRank}/命${d.hitRank})${d.name}${st}</span>`;
           }).join('')}
         </div>
@@ -1723,7 +1728,7 @@ window.__startAcademyRaiserApp__ = function() {
                   <span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}">${d.dmgType==='mag'?'魔':'物'}</span>
                   <span>傷<b>${d.dmgRank}</b> Lv.${sk.lv}</span>
                   ${castSec > 0 ? `<span class="tag tag-purple">🔮${castSec.toFixed(1)}s</span>` : ''}
-                  ${d.status ? `<span class="tag tag-red">${STATUS_DESC[d.status]||d.status}</span>` : ''}
+                  ${d.status ? `<span class="tag tag-red">${formatSkillStatus(d.status)}</span>` : ''}
                 </div>
               </button>`;
           }).join('')}
