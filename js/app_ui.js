@@ -14,7 +14,16 @@ window.__startAcademyRaiserApp__ = function() {
     const t = (typeof status === 'object') ? status.type : status;
     return STATUS_DESC[t] || t || '';
   }
-  let showDrawerMiniHud = true;
+  let showDrawerMiniHud = false;
+  let showCardDetails = false;
+  function getFatigueCue(fat) {
+    const f = Math.max(0, Math.min(100, Number(fat) || 0));
+    if (f >= 78) return { color: '#fb7185', bar: 'linear-gradient(90deg,#e11d48,#fb7185)', label: '嚴重過勞！立即休息', short: '過勞!', cls: 'rest-crit', needRest: true };
+    if (f >= 60) return { color: '#fbbf24', bar: 'linear-gradient(90deg,#d97706,#fbbf24)', label: '易失敗・建議休息', short: '建議休', cls: 'rest-warn', needRest: true };
+    if (f >= 45) return { color: '#fde047', bar: 'linear-gradient(90deg,#ca8a04,#fde047)', label: '略感疲憊', short: '微累', cls: '', needRest: false };
+    return { color: '#4ade9a', bar: 'linear-gradient(90deg,#10b981,#4ade9a)', label: '精力充沛', short: '充沛', cls: '', needRest: false };
+  }
+  const dayCol = (c) => (String(c || '').toLowerCase() === '#64748b' ? '#94a3b8' : c);
   const HAIR_COLORS = ['#2b2630','#8b5a2b','#d4a84f','#b93b3b','#3b6cb7','#7c4dad','#3a8b6c','#e2e8f0'];
 
   // Preload all images + build flat key map for v25 DollRenderer!
@@ -527,14 +536,14 @@ window.__startAcademyRaiserApp__ = function() {
 
 
   const DRAWER_TITLES = {
-    train: '🏋️ 學園訓練場（14 項設施）',
-    expedition: '✈️ 海外交流修行（4 週）',
-    tourney: '🏟️ 全年賽程＆宿敵情報',
-    skills: '📘 招式表＆隱藏偏好',
-    shop: '🛍️ 商店街＆即時試穿',
-    mentors: '🎓 畢業導師＆榮譽殿堂',
-    codex: '📖 圖鑑・成就・獎盃',
-    meal: '🍽️ 月初例會・選擇本月伙食'
+    train: '學園訓練場（14 項設施）',
+    expedition: '海外交流修行（4 週）',
+    tourney: '全年賽程＆宿敵情報',
+    skills: '招式表＆隱藏偏好',
+    shop: '商店街＆即時試穿',
+    mentors: '畢業導師＆榮譽殿堂',
+    codex: '圖鑑・成就・獎盃',
+    meal: '月初例會・選擇本月伙食'
   };
 
   function renderMobileQuickStats() {
@@ -544,20 +553,20 @@ window.__startAcademyRaiserApp__ = function() {
     if (!s || !drawerOpen || activeTab === 'codex') { mq.classList.add('hidden'); return; }
     mq.classList.remove('hidden');
     const blocked = isChoiceBlocked();
-    const fatCol = s.fatigue >= 70 ? '#f87171' : (s.fatigue >= 45 ? '#fbbf24' : '#34d399');
+    const fatCol = s.fatigue >= 70 ? 'var(--red)' : (s.fatigue >= 45 ? 'var(--gold)' : 'var(--green)');
     const statItems = Object.keys(STAT_SHORT).map(k =>
-      `<span class="mq-stat"><b style="color:${STAT_COLORS[k]};">${STAT_SHORT[k]}</b> ${s.stats[k]}</span>`
+      `<span class="mq-stat"><b style="color:${dayCol(STAT_COLORS[k])};">${STAT_SHORT[k]}</b> ${s.stats[k]}</span>`
     ).join('');
     mq.innerHTML = `
       <div class="mq-top">
-        <span><b style="color:${fatCol};">⚡疲勞 ${s.fatigue}%</b> · <b style="color:#f472b6;">💖親密 ${s.affinity}</b></span>
+        <span><b style="color:${fatCol};">⚡疲勞 ${s.fatigue}%</b> · <b style="color:var(--pink);">親密 ${s.affinity}</b></span>
         <span style="display:flex;gap:4px;">
-          <button class="btn-green" style="padding:2px 7px;font-size:11px;" ${blocked?'disabled':''} onclick="window.uiRest()">🛏️ 休息</button>
-          <button style="padding:2px 7px;font-size:11px;border-color:#c084fc;" ${blocked?'disabled':''} onclick="window.uiOpenQuickItems()">🧪 道具</button>
+          <button class="btn-green" style="padding:2px 7px;font-size:11px;" ${blocked?'disabled':''} onclick="window.uiRest()">休息</button>
+          <button style="padding:2px 7px;font-size:11px;border-color:var(--purple);" ${blocked?'disabled':''} onclick="window.uiOpenQuickItems()">道具</button>
         </span>
       </div>
       <div class="mq-stats">${statItems}</div>
-      ${engine.monthlyRequest ? `<div class="mq-req ${engine.monthlyRequest.done?'done':''}">${engine.monthlyRequest.done ? '✅ 本月心願已達成！' : `📌 本月心願：${engine.monthlyRequest.title} (${engine.monthlyRequest.progress||0}/${engine.monthlyRequest.target})`}</div>` : ''}
+      ${engine.monthlyRequest ? `<div class="mq-req ${engine.monthlyRequest.done?'done':''}">${engine.monthlyRequest.done ? '✓ 本月心願已達成' : `▸ 本月心願：${engine.monthlyRequest.title} (${engine.monthlyRequest.progress||0}/${engine.monthlyRequest.target})`}</div>` : ''}
     `;
   }
 
@@ -565,7 +574,7 @@ window.__startAcademyRaiserApp__ = function() {
     renderMobileQuickStats();
     const el = document.getElementById('drawerMiniHud');
     const btn = document.getElementById('btnToggleMiniHud');
-    if (btn) btn.textContent = showDrawerMiniHud ? '📊 隱藏狀態' : '📊 顯示狀態';
+    if (btn) btn.textContent = showDrawerMiniHud ? '隱藏狀態' : '顯示狀態';
     if (!el) return;
     const s = engine && engine.student;
     if (!drawerOpen || !showDrawerMiniHud || !s) {
@@ -576,25 +585,29 @@ window.__startAcademyRaiserApp__ = function() {
     const mSt = engine.getMoodState(s.mood);
     const bLbl = engine.getBodyLabel(s.bodyType);
     const blocked = isChoiceBlocked();
+    const fcMini = getFatigueCue(s.fatigue);
     const bars = Object.keys(STAT_LABELS).map(k => {
       const val = s.stats[k];
       const pct = Math.min(100, Math.round((val / 999) * 100));
       const rk = s.growthRanks[k];
-      const rkCol = (rk==='S'||rk==='A') ? '#fbbf24' : (rk==='B' ? '#38bdf8' : '#94a3b8');
+      const rkCol = (rk==='S'||rk==='A') ? 'var(--gold)' : (rk==='B' ? 'var(--accent)' : 'var(--muted)');
       return `<div class="mini-bar-row"><span style="color:var(--muted);font-weight:700;">${STAT_LABELS[k]}</span><span style="color:${rkCol};font-weight:900;text-align:center;">${rk}</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${STAT_COLORS[k]};"></div></div><span style="text-align:right;font-weight:800;">${val}</span></div>`;
     }).join('');
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:900;">
-        <span>📊 ${s.name}</span>
-        <span style="color:${s.fatigue>=60?'#f87171':'#38bdf8'};">⚡疲勞 ${s.fatigue}%</span>
+        <span>${s.name}</span>
+        <span style="color:${fcMini.color};">⚡疲勞 ${s.fatigue}%</span>
       </div>
-      <div class="bar-bg" style="height:6px;"><div class="bar-fill" style="width:${s.fatigue}%;background:${s.fatigue>=60?'#f87171':'#38bdf8'};"></div></div>
-      <div style="font-size:11px;color:#cbd5e1;display:flex;justify-content:space-between;">
-        <span>${mSt.icon} <b style="color:${mSt.color};">${mSt.label}</b></span>
-        <span>體型:<b style="color:${bLbl.color};">${bLbl.short}</b></span>
+      <div class="bar-bg" style="height:6px;"><div class="bar-fill" style="width:${s.fatigue}%;background:${fcMini.bar};"></div></div>
+      <div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;">
+        <span><b style="color:${dayCol(mSt.color)};">${mSt.label}</b></span>
+        <span>體型:<b style="color:${dayCol(bLbl.color)};">${bLbl.short}</b></span>
       </div>
       <div style="display:flex;flex-direction:column;gap:3px;">${bars}</div>
-      <button class="btn-green" style="padding:3px 6px;font-size:11.5px;margin-top:2px;" onclick="window.uiRest()" ${(s.lifespan<=0||blocked)?'disabled':''}>🛏️ 棉被休息</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px;">
+        <button class="${fcMini.needRest ? 'btn-gold ' + fcMini.cls : 'btn-green'}" style="padding:4px 5px;font-size:11px;" onclick="window.uiRest()" ${(s.lifespan<=0||blocked)?'disabled':''}>休息</button>
+        <button class="btn-secondary" style="padding:4px 5px;font-size:11px;" onclick="window.uiOpenQuickItems()" ${(s.lifespan<=0||blocked)?'disabled':''}>道具(${engine.monthlyItemsLeft}/2)</button>
+      </div>
     `;
   }
   
@@ -604,10 +617,20 @@ window.__startAcademyRaiserApp__ = function() {
     const el = document.getElementById('studentCard');
     const btn = document.getElementById('btnMobileHudToggle');
     if (el) el.classList.toggle('mobile-open', mobileHudOpen);
-    if (btn) btn.textContent = mobileHudOpen ? '✕ 收合狀態' : '📊 學生狀態';
+    if (btn) btn.textContent = mobileHudOpen ? '✕ 收合狀態' : '學生狀態';
   };
 
   window.uiToggleMiniHud = () => { showDrawerMiniHud = !showDrawerMiniHud; renderDrawerMiniHud(); };
+  window.uiToggleCardDetails = () => { showCardDetails = !showCardDetails; renderStudentCard(); };
+  window.uiCloseDockMore = () => {
+    const m = document.getElementById('dockMoreMenu');
+    if (m) m.classList.add('hidden');
+  };
+  window.uiToggleDockMore = () => {
+    if (isChoiceBlocked()) return;
+    const m = document.getElementById('dockMoreMenu');
+    if (m) m.classList.toggle('hidden');
+  };
 
   function syncDrawerDOM(titleOverride) {
     const dr = document.getElementById('sideDrawer');
@@ -623,6 +646,7 @@ window.__startAcademyRaiserApp__ = function() {
   }
   window.uiOpenDrawer = (tab) => {
     if (isChoiceBlocked()) return;
+    window.uiCloseDockMore();
     if (drawerOpen && activeTab === tab && !engine.pendingMonthlyMeeting) {
       window.uiCloseDrawer();
       return;
@@ -717,22 +741,23 @@ window.__startAcademyRaiserApp__ = function() {
 
   function renderTopBar() {
     const s = engine.student;
-    const mealObj = engine.meals.find(m => m.id === engine.currentMealId);
+    const fc = s ? getFatigueCue(s.fatigue) : null;
     const chips = [
-      `<span class="chip">📅 第 ${engine.year} 年 ${engine.month} 月 第 ${engine.week} 週</span>`,
-      `<span class="chip" style="color:var(--gold);">💰 ${engine.gold.toLocaleString()} G</span>`,
-      `<span class="chip" style="color:var(--accent);">⭐ 名聲 ${engine.fame}</span>`,
-      `<span class="chip">🍽️ 本月：${mealObj ? mealObj.name : '-'}</span>`,
-      `<span class="chip" style="color:var(--green);">🏗️ 設施升級保底 ${Math.round(engine.facilityUpgradePity*100)}%</span>`
+      `<span class="chip">第 ${engine.year} 年 ${engine.month} 月 W${engine.week}</span>`,
+      `<span class="chip" style="color:var(--gold);">${engine.gold.toLocaleString()} G</span>`,
+      `<span class="chip" style="color:var(--accent);">名聲 ${engine.fame}</span>`
     ];
-    if (engine.inventory.expedition_pass > 0) chips.push(`<span class="chip" style="color:var(--purple);">🎫 修行半價券 ×${engine.inventory.expedition_pass}</span>`);
-    if (engine.inventory.style_ticket > 0) chips.push(`<span class="chip" style="color:var(--pink);">🎟️ 造型禮券 ×${engine.inventory.style_ticket}</span>`);
-    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiToggleSfx()">${settings.sfxEnabled?'🔊 音效:開':'🔇 音效:關'}</button>`);
-    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiToggleBgm()">${settings.bgmEnabled!==false?'🎵 音樂:開':'🔇 音樂:關'}</button>`);
-    chips.push(`<button style="padding:3px 9px;font-size:12px;border-color:var(--accent);" onclick="window.uiOpenSaveSlots(false)">💾 存／讀檔</button>`);
-    chips.push(`<button style="padding:3px 9px;font-size:12px;border-color:#fbbf24;" onclick="window.uiOpenGuide()">📘 規則手冊</button>`);
-    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiOpenSettings()">⚙️ 設定</button>`);
-    chips.push(`<button style="padding:3px 9px;font-size:12px;" onclick="window.uiBackToTitle()">🏠 主畫面</button>`);
+    if (s && fc) {
+      chips.push(`<span class="chip top-fatigue-chip ${fc.cls}" style="border-color:${fc.color};color:${fc.color};" title="疲勞 ${s.fatigue}%（${fc.label}）">⚡ 疲勞 ${s.fatigue}%${fc.needRest ? ` · ${fc.short}` : ''}</span>`);
+    }
+    if (engine.inventory.expedition_pass > 0) chips.push(`<span class="chip" style="color:var(--purple);">半價券 ×${engine.inventory.expedition_pass}</span>`);
+    if (engine.inventory.style_ticket > 0) chips.push(`<span class="chip" style="color:var(--pink);">造型券 ×${engine.inventory.style_ticket}</span>`);
+    chips.push(`<button class="top-icon-btn" onclick="window.uiToggleSfx()" title="音效開關">${settings.sfxEnabled?'🔊':'🔇'}</button>`);
+    chips.push(`<button class="top-icon-btn" onclick="window.uiToggleBgm()" title="音樂開關">${settings.bgmEnabled!==false?'🎵':'🔕'}</button>`);
+    chips.push(`<button style="padding:4px 9px;font-size:12px;border-color:var(--accent);" onclick="window.uiOpenSaveSlots(false)">存／讀檔</button>`);
+    chips.push(`<button style="padding:4px 9px;font-size:12px;border-color:var(--gold);" onclick="window.uiOpenGuide()">規則手冊</button>`);
+    chips.push(`<button style="padding:4px 9px;font-size:12px;" onclick="window.uiOpenSettings()">設定</button>`);
+    chips.push(`<button style="padding:4px 9px;font-size:12px;" onclick="window.uiBackToTitle()">主畫面</button>`);
     document.getElementById('topChips').innerHTML = chips.join('');
   }
 
@@ -741,36 +766,34 @@ window.__startAcademyRaiserApp__ = function() {
     if (!s) {
       document.getElementById('stageMoodBadge').textContent = '尚未招募學生';
       document.getElementById('stagePhaseBadge').textContent = '請前往招募';
-      const trEl = document.getElementById('topRightStageBtns'); if (trEl) trEl.innerHTML = `<button class="btn-primary" onclick="window.uiOpenDrawer('mentors')">🎓 前往招募新生</button>`;
+      const trEl = document.getElementById('topRightStageBtns'); if (trEl) trEl.innerHTML = `<button class="btn-primary" onclick="window.uiOpenDrawer('mentors')">前往招募新生</button>`;
       return;
     }
     const mSt = engine.getMoodState(s.mood);
     const bLbl = engine.getBodyLabel(s.bodyType);
     const phase = engine.getGrowthPhaseInfo(s);
     const bgTitleMap = {
-      'bg_dorm.jpg': '🏫 學園宿舍', 'bg_training.jpg': '🏋️ 學園訓練場', 'bg_expedition.jpg': '🏔️ 海外交流修行地',
-      'bg_shop_street.jpg': '🛍️ 學園前商店街', 'bg_ceremony.jpg': '🌸 櫻花榮譽殿堂', 'bg_arena.jpg': '🏟️ 魔導競技場'
+      'bg_dorm.jpg': '學園宿舍', 'bg_training.jpg': '學園訓練場', 'bg_expedition.jpg': '海外交流修行地',
+      'bg_shop_street.jpg': '學園前商店街', 'bg_ceremony.jpg': '櫻花榮譽殿堂', 'bg_arena.jpg': '魔導競技場'
     };
     const bgFile = stageBg.split('/').pop();
-    document.getElementById('stageTitle').textContent = stageSleep ? '🛏️ 宿舍雙層棉被休養中' : (bgTitleMap[bgFile] || '🏫 學園宿舍');
+    document.getElementById('stageTitle').textContent = stageSleep ? '宿舍棉被休養中' : (bgTitleMap[bgFile] || '學園宿舍');
     document.getElementById('vnSpeaker').textContent = vnSpeakerTxt;
     document.getElementById('vnText').textContent = vnBodyTxt;
     document.getElementById('stageSubtitle').textContent = `${s.name}（${s.personality}）`;
-    document.getElementById('stageMoodBadge').innerHTML = `${mSt.icon} 狀態：<span style="color:${mSt.color}">${mSt.label}</span>｜體型：<span style="color:${bLbl.color}">${bLbl.short}</span>`;
+    document.getElementById('stageMoodBadge').innerHTML = `狀態：<span style="color:${dayCol(mSt.color)};font-weight:900;">${mSt.label}</span>｜體型：<span style="color:${dayCol(bLbl.color)};font-weight:900;">${bLbl.short}</span>`;
     const pbEl = document.getElementById('stagePhaseBadge'); pbEl.textContent = phase.label; pbEl.classList.toggle('phase-burst-glow', !!phase.isBurst);
 
     const ev = engine.getAvailableEventsThisWeek();
-    const restBtn = document.getElementById('btnDockRest');
-    if (restBtn) restBtn.disabled = (s.lifespan <= 0 || !engine.monthlyMealChosen);
     const tBtn = document.getElementById('btnDockTourney');
     if (tBtn) tBtn.classList.toggle('pulse-gold', !!(ev.cup || ev.leagues.length > 0));
     let trHtml = '';
     if (ev.cup) {
       const cupWon = (engine.trophies && engine.trophies.cups && engine.trophies.cups[ev.cup.id]) || 0;
-      trHtml += `<button class="btn-purple" onclick="window.uiOpenDrawer('tourney')">${cupWon===0 ? '🆕 未制霸！' : '🏆 本週限定：'}${ev.cup.name}</button>`;
+      trHtml += `<button class="btn-purple" onclick="window.uiOpenDrawer('tourney')">${cupWon===0 ? '未制霸：' : '本週限定：'}${ev.cup.name}</button>`;
     }
-    else if (ev.leagues.length > 0) trHtml += `<button class="btn-gold" onclick="window.uiOpenDrawer('tourney')">🏟️ 第4週公式聯賽開打！</button>`;
-    if (s.lifespan <= 0) trHtml += `<button class="btn-danger" onclick="window.uiGraduate()">🎓 黃金期結束・辦理畢業</button>`;
+    else if (ev.leagues.length > 0) trHtml += `<button class="btn-gold" onclick="window.uiOpenDrawer('tourney')">第4週公式聯賽開打</button>`;
+    if (s.lifespan <= 0) trHtml += `<button class="btn-danger" onclick="window.uiGraduate()">黃金期結束・辦理畢業</button>`;
     const trEl = document.getElementById('topRightStageBtns');
     if (trEl) trEl.innerHTML = trHtml;
   }
@@ -783,7 +806,7 @@ window.__startAcademyRaiserApp__ = function() {
     const el = document.getElementById('studentCard');
     const s = engine.student;
     if (!s) {
-      el.innerHTML = `<div class="card-title" style="font-size:15px;">🧑‍🎓 尚無在校學生</div><button class="btn-primary" onclick="window.uiOpenDrawer('mentors')">🎓 前往招募新生</button>`;
+      el.innerHTML = `<div class="card-title" style="font-size:15px;">尚無在校學生</div><button class="btn-primary" onclick="window.uiOpenDrawer('mentors')">前往招募新生</button>`;
       return;
     }
     const mSt = engine.getMoodState(s.mood);
@@ -791,20 +814,20 @@ window.__startAcademyRaiserApp__ = function() {
     const pObj = PERSONALITIES.find(p => p.key === s.personalityKey);
     const rankStr = ['E','D','C','B','A','S'][Math.min(5, s.leagueRankIdx)];
     const avg7 = Math.round(['patk','pdef','matk','mdef','hit','eva','int'].reduce((a,k)=>a+s.stats[k],0)/7);
-    const moodBuffTxt = pObj && pObj.idealMoods.includes(mSt.id) ? '✨契合:訓+16%/戰UP' : (pObj && pObj.badMoods.includes(mSt.id) ? '⚠️不適:訓-14%' : '平穩');
+    const moodBuffTxt = pObj && pObj.idealMoods.includes(mSt.id) ? '契合:訓+16%/戰UP' : (pObj && pObj.badMoods.includes(mSt.id) ? '不適:訓-14%' : '平穩');
 
     // Classic Horizontal 8-Stat Progress Bars!
     const statBars = Object.keys(STAT_LABELS).map(k => {
       const val = s.stats[k];
       const pct = Math.min(100, Math.round((val / 999) * 100));
       const rk = s.growthRanks[k];
-      const rkCol = (rk==='S'||rk==='A') ? '#fbbf24' : (rk==='B' ? '#38bdf8' : '#94a3b8');
+      const rkCol = (rk==='S'||rk==='A') ? 'var(--gold)' : (rk==='B' ? 'var(--accent)' : 'var(--muted)');
       return `
         <div class="hud-bar-row">
           <span style="color:var(--muted);font-weight:700;">${STAT_LABELS[k]}</span>
           <span style="color:${rkCol};font-weight:900;text-align:center;">${rk}</span>
           <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${STAT_COLORS[k]};"></div></div>
-          <span style="text-align:right;font-weight:800;color:#f8fafc;">${val}</span>
+          <span style="text-align:right;font-weight:800;color:var(--text);">${val}</span>
         </div>`;
     }).join('');
 
@@ -818,60 +841,72 @@ window.__startAcademyRaiserApp__ = function() {
       return o ? `${o.icon}${o.label}` : id;
     });
 
-    const usableCount = engine.items.filter(it => !it.notForSale && it.type !== 'recruit_boost' && (engine.inventory[it.id] || 0) > 0).length;
     const blocked = isChoiceBlocked();
+    const fc = getFatigueCue(s.fatigue);
+    const pi = engine.getStudentPassiveInfo(s);
+    const mealObj = engine.meals.find(m => m.id === engine.currentMealId);
 
     el.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:15.5px;font-weight:900;">🧑‍🎓 ${s.name}</span>
-        <div style="display:flex;gap:4px;align-items:center;">
-          <span class="tag tag-blue">⏱️ 第${s.ageWeeks}週</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:baseline;gap:6px;min-width:0;">
+          <span style="font-size:16px;font-weight:900;color:var(--text);white-space:nowrap;">${s.name}</span>
+          <span style="font-size:11.5px;color:var(--muted);">${s.personality}</span>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+          <span class="tag tag-blue">第${s.ageWeeks}週</span>
           <span class="tag tag-gold">${rankStr}級</span>
+          ${(s.lineageGen||1)>1 ? `<span class="tag tag-gold">${s.lineageGen}代</span>` : ''}
         </div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:4px;">
-        <span class="tag tag-blue">${s.archetype}</span>
-        <span class="tag tag-green">${s.personality}</span>
-        ${(s.lineageGen||1)>1 ? `<span class="tag tag-gold">🔥第${s.lineageGen}代</span>` : ''}
-        ${s.traitWeapon ? `<span class="tag tag-purple">${s.traitName}</span>` : ''}
-        ${s.warned12Weeks && s.lifespan > 0 ? `<span class="tag tag-red">⏳ 黃金期尾聲</span>` : ''}
-        ${(() => { const pi = engine.getStudentPassiveInfo(s); return pi ? `<div style="width:100%;font-size:11px;color:#fde68a;background:rgba(180,83,9,0.22);border:1px solid rgba(251,191,36,0.35);border-radius:6px;padding:3px 6px;">✨ <b>${pi.name}</b>：${pi.desc}</div>` : ''; })()}
-        ${s.dressRequest ? `<div style="width:100%;font-size:11px;color:#f9a8d4;">🎟️ 換裝願望：想穿「<b>${s.dressRequest.name}</b>」</div>` : ''}
-      </div>
 
-      <!-- Fatigue & Affinity + Direct Rest & Quick Item Buttons right beside Fatigue! -->
-      <div style="background:rgba(15,23,42,0.75);border:1px solid #334155;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px;">
-          <div>
-            <div style="display:flex;justify-content:space-between;"><span>⚡疲勞</span><b style="color:${s.fatigue>=60?'#f87171':'#f8fafc'};">${s.fatigue}%</b></div>
-            <div class="bar-bg" style="height:6px;"><div class="bar-fill" style="width:${s.fatigue}%;background:${s.fatigue>=60?'#f87171':'#38bdf8'};"></div></div>
-          </div>
-          <div>
-            <div style="display:flex;justify-content:space-between;"><span>💞親密</span><b>${s.affinity}</b></div>
-            <div class="bar-bg" style="height:6px;"><div class="bar-fill" style="width:${s.affinity}%;background:#f472b6;"></div></div>
-          </div>
+      <!-- Prominent Fatigue Gauge + Direct Rest & Quick Items -->
+      <div class="fatigue-hero-box ${fc.cls}">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+          <span style="font-weight:800;color:${fc.color};">⚡ 疲勞 ${s.fatigue}% · ${fc.label}</span>
+          <span style="font-size:11.5px;color:var(--pink);font-weight:700;">親密 ${s.affinity}</span>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-          <button class="btn-green" style="padding:4px 6px;font-size:12px;" onclick="window.uiRest()" ${(s.lifespan<=0||blocked)?'disabled':''}>🛏️ 棉被休息</button>
-          <button style="padding:4px 6px;font-size:12px;border-color:#c084fc;" onclick="window.uiOpenQuickItems()" ${(s.lifespan<=0||blocked)?'disabled':''}>🧪 用道具 (${engine.monthlyItemsLeft}/2)</button>
+        <div class="bar-bg" style="height:9px;"><div class="bar-fill" style="width:${s.fatigue}%;background:${fc.bar};"></div></div>
+        <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:6px;margin-top:2px;">
+          <button class="${fc.needRest ? 'btn-gold ' + fc.cls : 'btn-green'}" style="padding:5px 8px;font-size:12.5px;" onclick="window.uiRest()" ${(s.lifespan<=0||blocked)?'disabled':''}>${fc.needRest ? '建議棉被休息' : '棉被休息'}</button>
+          <button style="padding:5px 8px;font-size:12px;border-color:var(--purple);" onclick="window.uiOpenQuickItems()" ${(s.lifespan<=0||blocked)?'disabled':''}>道具 (${engine.monthlyItemsLeft}/2)</button>
         </div>
-
       </div>
 
-      <div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">
-        <div>成長：<b>${s.growthA}</b>／隱藏B：${s.revealedGrowthB ? `<b style="color:#f472b6;">${s.growthB}</b>` : '<span style="color:#64748b;">???</span>'}｜非HP均 <b style="color:var(--accent);">${avg7}</b></div>
-        <div>狀態：<span style="color:${mSt.color};font-weight:700;">${mSt.label}</span> <span style="color:#fde047;">(${moodBuffTxt})</span></div>
-        <div>體型：<span style="color:${bLbl.color};font-weight:700;">${bLbl.label}</span></div>
-        ${idealLabels.length ? `<div style="color:#6ee7b7;">💡 已發現契合：<b>${idealLabels.join(' / ')}</b></div>` : ''}
-        ${badLabels.length ? `<div style="color:#fca5a5;">⚠️ 已發現不適：<b>${badLabels.join(' / ')}</b></div>` : ''}
+      <!-- Compact 1-Line Key Condition Strip -->
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);padding:0 2px;">
+        <span>狀態 <b style="color:${dayCol(mSt.color)};">${mSt.label}</b> · 體型 <b style="color:${dayCol(bLbl.color)};">${bLbl.short}</b></span>
+        <span>非HP均 <b style="color:var(--accent);">${avg7}</b></span>
       </div>
+      ${s.warned12Weeks && s.lifespan > 0 ? `<div class="tag tag-red" style="text-align:center;padding:3px;">黃金期尾聲（建議安排收官大賽）</div>` : ''}
+      ${s.dressRequest ? `<div style="font-size:11px;color:var(--pink);padding:0 2px;">換裝願望：想穿「<b>${s.dressRequest.name}</b>」</div>` : ''}
 
       <div style="display:flex;flex-direction:column;gap:3.5px;">${statBars}</div>
 
-      ${s.milestones ? `<div style="font-size:11px;border-top:1px solid #334155;padding-top:4px;line-height:1.35;">
-        <div style="font-weight:800;color:var(--gold);">🎯 畢業夢想目標</div>
-        ${s.milestones.map(m => `<div style="color:${m.done?'#6ee7b7':'#cbd5e1'};">${m.done?'✅':'⬜'} ${m.label}</div>`).join('')}
-      </div>` : ''}
+      <button class="card-detail-toggle" onclick="window.uiToggleCardDetails()">
+        <span>${showCardDetails ? '▾ 收合詳細情報' : '▸ 天賦・成長・目標（展開）'}</span>
+        ${pi ? `<span style="color:var(--gold);font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pi.name}</span>` : ''}
+      </button>
+
+      ${showCardDetails ? `
+        <div class="card-detail-body">
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            <span class="tag tag-blue">${s.archetype}</span>
+            ${s.traitWeapon ? `<span class="tag tag-purple">${s.traitName}</span>` : ''}
+            <span class="tag">伙食:${mealObj ? mealObj.name : '-'}</span>
+          </div>
+          ${pi ? `<div style="font-size:11px;color:#f5d08a;background:rgba(180,105,14,0.22);border:1px solid rgba(244,197,83,0.35);border-radius:6px;padding:4px 6px;"><b>${pi.name}</b>：${pi.desc}</div>` : ''}
+          <div style="font-size:11.5px;color:var(--text);line-height:1.45;">
+            <div>成長：<b>${s.growthA}</b>／隱藏B：${s.revealedGrowthB ? `<b style="color:var(--pink);">${s.growthB}</b>` : '<span style="color:var(--muted);">???</span>'}</div>
+            <div>情緒加成：<span style="color:var(--gold);font-weight:700;">${moodBuffTxt}</span>｜體型：${bLbl.label}</div>
+            ${idealLabels.length ? `<div style="color:var(--green);">已發現契合：<b>${idealLabels.join(' / ')}</b></div>` : ''}
+            ${badLabels.length ? `<div style="color:var(--red);">已發現不適：<b>${badLabels.join(' / ')}</b></div>` : ''}
+          </div>
+          ${s.milestones ? `<div style="font-size:11px;border-top:1px solid var(--border);padding-top:4px;line-height:1.4;">
+            <div style="font-weight:800;color:var(--gold);">畢業夢想目標</div>
+            ${s.milestones.map(m => `<div style="color:${m.done?'var(--green)':'var(--text)'};">${m.done?'✅':'⬜'} ${m.label}</div>`).join('')}
+          </div>` : ''}
+        </div>
+      ` : ''}
     `;
   }
 
@@ -892,38 +927,39 @@ window.__startAcademyRaiserApp__ = function() {
         const isPromised = (s.promisedGreatFacId === f.id);
         const aptStr = Object.keys(f.gains).map(k => {
           const rk = s.growthRanks[k] || 'C';
-          const col = (rk==='S'||rk==='A') ? '#fde047' : (rk==='B' ? '#7dd3fc' : '#cbd5e1');
+          const col = (rk==='S'||rk==='A') ? 'var(--gold)' : (rk==='B' ? 'var(--accent)' : 'var(--muted)');
           return `<span style="color:${col};">${STAT_SHORT[k]}:${rk}</span>`;
         }).join(' ');
         const pills = Object.entries(f.gains).map(([k,v]) => `<span class="tag tag-green">${STAT_LABELS[k]}+${v}</span>`).join(' ')
           + Object.entries(f.penalties || {}).map(([k,v])=>` <span class="tag tag-red">${STAT_LABELS[k]}${v}</span>`).join('');
         return `
-          <button class="fac-pill-card ${f.tier==='heavy'?'heavy':''}" style="${isLast?'border-color:var(--gold);box-shadow:0 0 10px rgba(251,191,36,0.28);':''}" onclick="window.uiTrain('${f.id}')" ${dis?'disabled':''} title="${f.desc}">
+          <button class="fac-pill-card ${f.tier==='heavy'?'heavy':''}" style="${isLast?'border-color:var(--gold);box-shadow:0 0 10px rgba(180,105,14,0.22);':''}" onclick="window.uiTrain('${f.id}')" ${dis?'disabled':''} title="${f.desc}">
             <div style="display:flex;justify-content:space-between;align-items:center;width:100%;font-weight:800;font-size:13px;gap:4px;">
-              <span>${isPromised?'🔥必大成功 ': (isLast?'⭐ ':'')}${f.name} <span class="tag tag-gold">Lv.${lv}</span></span>
+              <span>${isPromised?'<span class="tag tag-gold">必大成功</span> ': (isLast?'<span style="color:var(--gold);">✦</span> ':'')}${f.name} <span class="tag tag-gold">Lv.${lv}</span></span>
               <span style="font-size:11px;font-weight:800;">${aptStr}</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:3px;">${pills}</div>
-            <div style="font-size:11px;color:${tb.failPenalty>0?'#fca5a5':'var(--muted)'};">疲+${f.fatigue}${tb.note ? '｜' + tb.note.slice(0,14) : ''}</div>
+            <div style="font-size:11px;color:${tb.failPenalty>0?'var(--red)':'var(--muted)'};">疲+${f.fatigue}${tb.note ? '｜' + tb.note.slice(0,14) : ''}</div>
           </button>`;
       };
 
+      const mealObjT = engine.meals.find(m => m.id === engine.currentMealId);
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <span style="font-weight:800;color:#7dd3fc;font-size:12.5px;">🔹 基礎輕訓（右上為該設施適性 Rank）</span>
-          <label style="font-size:12px;color:#fde68a;display:flex;align-items:center;gap:4px;cursor:pointer;">
-            <input type="checkbox" ${keepTrainDrawerOpen?'checked':''} onchange="window.uiToggleKeepTrain(this.checked)" /> 📌 連續訓練（不自動收合）
+          <span style="font-weight:800;color:var(--accent);font-size:12.5px;">基礎輕訓（右上為適性 Rank） <span style="color:var(--muted);font-weight:600;font-size:11.5px;">· 保底 ${Math.round(engine.facilityUpgradePity*100)}%｜${mealObjT ? mealObjT.name : '-'}</span></span>
+          <label style="font-size:12px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" ${keepTrainDrawerOpen?'checked':''} onchange="window.uiToggleKeepTrain(this.checked)" /> 連續訓練（不自動收合）
           </label>
         </div>
         <div class="fac-compact-grid">${light.map(renderCompactFac).join('')}</div>
-        <div style="font-weight:800;color:#fdba74;font-size:12.5px;margin-top:2px;">🔸 強化重訓（6 項・3 升 1 降）</div>
+        <div style="font-weight:800;color:var(--gold);font-size:12.5px;margin-top:2px;">強化重訓（高收益・高疲勞）</div>
         <div class="fac-heavy-grid">${heavy.map(renderCompactFac).join('')}</div>
       `;
     } else if (activeTab === 'expedition') {
       if (!s) { box.innerHTML = '<p style="color:var(--muted);">請先招募學生。</p>'; return; }
       const hasPass = (engine.inventory.expedition_pass || 0) > 0;
       box.innerHTML = `
-        <div style="font-size:13px;color:#cbd5e1;">✈️ <b>海外交流修行（固定消耗 4 週／1 個月）</b>：大漲雙圍並有 <b>78% 高機率領悟該地專屬強招</b>（含剋制迴避的高命中技與魔導技）！${hasPass ? '<span class="tag tag-purple">已持有半價券，本次費用自動 5 折！</span>' : ''}</div>
+        <div style="font-size:13px;color:var(--text);"><b>海外交流修行（固定消耗 4 週／1 個月）</b>：大漲雙圍並有 <b>78% 高機率領悟該地專屬強招</b>（含剋制迴避的高命中技與魔導技）！${hasPass ? '<span class="tag tag-purple">已持有半價券，本次費用自動 5 折</span>' : ''}</div>
         <div class="fac-grid">
           ${engine.expeditions.map(ex => {
             const cost = engine.getExpeditionCost(ex);
@@ -934,12 +970,12 @@ window.__startAcademyRaiserApp__ = function() {
               return `<span class="tag ${owned?'tag-green':'tag-purple'}">${sk.name}${owned?'(已會)':''}</span>`;
             }).join(' ');
             return `
-              <div class="fac-card" style="border-color:rgba(192,132,252,0.45);">
+              <div class="fac-card" style="border-color:rgba(110,60,184,0.38);">
                 <div class="fac-head">
-                  <span>🌍 ${ex.name}</span>
+                  <span>${ex.name}</span>
                   <span class="tag tag-gold">${cost} G / 4週</span>
                 </div>
-                <div style="font-size:12px;color:#6ee7b7;font-weight:700;">基礎增幅：${gStr}｜疲勞 +${ex.fatigue}</div>
+                <div style="font-size:12px;color:var(--green);font-weight:700;">基礎增幅：${gStr}｜疲勞 +${ex.fatigue}</div>
                 <div style="font-size:12px;">可領悟招式：${skNames}</div>
                 <div style="font-size:11.5px;color:var(--muted);">${ex.desc}</div>
                 <button class="btn-purple" style="margin-top:4px;" onclick="window.uiExpedition('${ex.id}')" ${(s.lifespan<=0||engine.gold<cost)?'disabled':''}>出發海外修行 (-${cost} G)</button>
@@ -951,42 +987,42 @@ window.__startAcademyRaiserApp__ = function() {
       const ev = engine.getAvailableEventsThisWeek();
       const fmtName = { round_robin_4: '4人循環賽 (3場)', elim_4: '4強淘汰賽 (2場)', elim_8: '8強盛大賽 (3場)' };
 
-      let html = `<div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:9px 11px;font-size:13px;">
-        📅 <b>學園全年賽程（第 ${engine.month} 月 第 ${engine.week} 週）</b>：每月第 4 週開打公式聯賽，全年共有 <b>9 大主題特殊盃賽</b>（各於指定月份第 2 週開打）：
+      let html = `<div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;">
+        <b>學園全年賽程（第 ${engine.month} 月 第 ${engine.week} 週）</b>：每月第 4 週開打公式聯賽，全年共有 <b>9 大主題特殊盃賽</b>（各於指定月份第 2 週開打）：
         <div class="cal-strip" style="margin-top:6px;">
           ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
             const c = engine.specialCups.find(x => x.month === m);
             const cWon = c ? ((engine.trophies && engine.trophies.cups && engine.trophies.cups[c.id]) || 0) : 0;
-            return `<div class="cal-cell ${m===engine.month?'now':''}"><b>${m}月</b>${c ? (cWon > 0 ? ' <span style="color:#4ade80;font-size:10px;">✅</span>' : ' <span style="color:#facc15;font-size:10px;">🆕</span>') : ''}<br>${c ? `<span style="color:#f5d0fe;">${c.name.slice(0,7)}</span><br><span style="color:#fde047;font-size:10px;">${c.recRank||''}</span>` : '<span style="color:#64748b;">公式聯賽</span>'}</div>`;
+            return `<div class="cal-cell ${m===engine.month?'now':''}"><b>${m}月</b>${c ? (cWon > 0 ? ' <span style="color:var(--green);font-size:10px;">✓</span>' : ' <span style="color:var(--gold);font-size:10px;">NEW</span>') : ''}<br>${c ? `<span style="color:var(--purple);font-weight:700;">${c.name.slice(0,7)}</span><br><span style="color:var(--gold);font-size:10px;">${c.recRank||''}</span>` : '<span style="color:var(--muted);">公式聯賽</span>'}</div>`;
           }).join('')}
         </div>
       </div>`;
 
       if (ev.cup) {
         html += `
-          <div class="fac-card" style="border-color:var(--purple);background:rgba(107,33,168,0.16);">
+          <div class="fac-card" style="border-color:var(--purple);background:rgba(110,60,184,0.08);">
             <div class="fac-head">
-              <span style="font-size:15px;color:#f5d0fe;">${ev.cup.name} ${((engine.trophies&&engine.trophies.cups&&engine.trophies.cups[ev.cup.id])||0)>0 ? `<span class="tag tag-green">🏆 已奪冠 ×${engine.trophies.cups[ev.cup.id]}</span>` : '<span class="tag tag-gold">🆕 未奪冠</span>'}</span>
+              <span style="font-size:15px;color:var(--purple);font-weight:800;">${ev.cup.name} ${((engine.trophies&&engine.trophies.cups&&engine.trophies.cups[ev.cup.id])||0)>0 ? `<span class="tag tag-green">已奪冠 ×${engine.trophies.cups[ev.cup.id]}</span>` : '<span class="tag tag-gold">未奪冠</span>'}</span>
               <span><span class="tag tag-gold">${ev.cup.recRank || '建議C級'}</span> <span class="tag tag-purple">${fmtName[ev.cup.format]}</span></span>
             </div>
-            <div style="font-size:13px;color:var(--gold);font-weight:700;">🏆 冠軍獎金 ${ev.cup.prize.toLocaleString()} G＋特獎：${ev.cup.rewardName}</div>
-            <div style="font-size:12px;color:#cbd5e1;">${ev.cup.desc}</div>
-            <button class="btn-purple" onclick="window.uiStartCup('${ev.cup.id}')">⚔️ 立即報名本週特殊盃賽</button>
+            <div style="font-size:13px;color:var(--gold);font-weight:700;">冠軍獎金 ${ev.cup.prize.toLocaleString()} G＋特獎：${ev.cup.rewardName}</div>
+            <div style="font-size:12px;color:var(--muted);">${ev.cup.desc}</div>
+            <button class="btn-purple" onclick="window.uiStartCup('${ev.cup.id}')">立即報名本週特殊盃賽</button>
           </div>`;
       }
 
       if (ev.leagues.length > 0) {
-        html += `<div style="font-weight:700;color:var(--gold);">🏟️ 本週（第 4 週）可報名公式聯賽（支援格上挑戰 1 級）：</div><div class="fac-grid">`;
+        html += `<div style="font-weight:700;color:var(--gold);">本週（第 4 週）可報名公式聯賽（支援格上挑戰 1 級）：</div><div class="fac-grid">`;
         ev.leagues.forEach(lg => {
           html += `
-            <div class="fac-card" style="border-color:rgba(251,191,36,0.45);">
+            <div class="fac-card" style="border-color:rgba(180,105,14,0.45);">
               <div class="fac-head">
-                <span>${lg.name} ${((engine.trophies&&engine.trophies.leagues&&engine.trophies.leagues[lg.rank])||0)>0 ? `<span class="tag tag-green">🏆 已奪冠 ×${engine.trophies.leagues[lg.rank]}</span>` : '<span class="tag tag-gold">🆕 未奪冠</span>'}</span>
+                <span>${lg.name} ${((engine.trophies&&engine.trophies.leagues&&engine.trophies.leagues[lg.rank])||0)>0 ? `<span class="tag tag-green">已奪冠 ×${engine.trophies.leagues[lg.rank]}</span>` : '<span class="tag tag-gold">未奪冠</span>'}</span>
                 <span class="tag tag-gold">${fmtName[lg.format]}</span>
               </div>
-              <div style="font-size:12.5px;color:#fde68a;font-weight:700;">冠軍 ${lg.prize.toLocaleString()} G｜亞軍 ${lg.runnerUpPrize.toLocaleString()} G｜名聲 +${lg.fame}</div>
+              <div style="font-size:12.5px;color:var(--gold);font-weight:700;">冠軍 ${lg.prize.toLocaleString()} G｜亞軍 ${lg.runnerUpPrize.toLocaleString()} G｜名聲 +${lg.fame}</div>
               <div style="font-size:12px;color:var(--muted);">${lg.desc}</div>
-              <button class="btn-gold" onclick="window.uiStartLeague('${lg.id}')">⚔️ 報名參加</button>
+              <button class="btn-gold" onclick="window.uiStartLeague('${lg.id}')">報名參加</button>
             </div>`;
         });
         html += `</div>`;
@@ -995,14 +1031,14 @@ window.__startAcademyRaiserApp__ = function() {
         html += `<div class="fac-card"><div style="color:var(--muted);">本週沒有賽事（公式聯賽於每月第 4 週開放）。<br>下場特殊盃賽：<b>${nextCup.month} 月 第 ${nextCup.week} 週【${nextCup.name}】</b>（獎金 ${nextCup.prize.toLocaleString()} G＋${nextCup.rewardName}）。</div></div>`;
       }
       // Fixed Academy Rivals Intel Dossier!
-      html += `<div style="font-weight:700;color:var(--pink);margin-top:8px;">📓 學園王牌宿敵情報冊（初次交手隱藏半數能力與底牌・戰後永久解鎖！）</div><div class="fac-grid">`;
+      html += `<div style="font-weight:700;color:var(--pink);margin-top:8px;">學園王牌宿敵情報冊（初次交手隱藏半數能力與底牌・戰後永久解鎖）</div><div class="fac-grid">`;
       engine.rivals.forEach(rv => {
         const rec = engine.scoutedRivals && engine.scoutedRivals[rv.id];
         if (!rec) {
-          html += `<div class="fac-card" style="opacity:0.7;"><div class="fac-head"><span>🔒 ${rv.rank}級宿敵・???</span><span class="tag tag-red">未交手</span></div><div style="font-size:12px;color:var(--muted);">在 ${rv.rank} 級聯賽或盃賽交手一次後解鎖完整情報與招式。</div></div>`;
+          html += `<div class="fac-card" style="opacity:0.7;"><div class="fac-head"><span>${rv.rank}級宿敵・???</span><span class="tag tag-red">未交手</span></div><div style="font-size:12px;color:var(--muted);">在 ${rv.rank} 級聯賽或盃賽交手一次後解鎖完整情報與招式。</div></div>`;
         } else {
           html += `<div class="fac-card" style="border-color:rgba(244,114,182,0.5);">
-            <div class="fac-head"><span>⭐ ${rv.name} <span class="tag tag-gold">${rv.rank}級</span></span><span class="tag tag-green">${rec.wins}勝 ${rec.losses}敗</span></div>
+            <div class="fac-head"><span><span style="color:var(--gold);">✦</span> ${rv.name} <span class="tag tag-gold">${rv.rank}級</span></span><span class="tag tag-green">${rec.wins}勝 ${rec.losses}敗</span></div>
             <div style="font-size:11.5px;color:var(--muted);">${rv.title}｜性格:${rv.personality}｜${rv.quote}</div>
             <div class="mini-stat-grid">${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:10px;color:var(--muted);">${STAT_LABELS[k]}</div><b>${rv.stats[k]}</b></div>`).join('')}</div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">${rv.skills.map(sk=>`<span class="tag tag-purple">${engine.skillMap[sk.id]?engine.skillMap[sk.id].name:sk.id}</span>`).join('')}</div>
@@ -1024,14 +1060,14 @@ window.__startAcademyRaiserApp__ = function() {
         const coachCost = engine.getSkillCoachCost(sk);
         const canCoach = isEq && (sk.lv || 1) < 10 && coachLeft > 0 && engine.gold >= coachCost;
         return `
-          <div class="skill-card ${sk.locked?'locked':''}" style="${sk.focused?'border-color:#facc15;background:rgba(250,204,21,0.08);':''}">
+          <div class="skill-card ${sk.locked?'locked':''}" style="${sk.focused?'border-color:var(--gold);background:rgba(244,197,83,0.12);':''}">
             <div class="fac-head">
-              <span>${sk.focused?'⭐ ':''}${d.name} <span class="tag tag-blue">Lv.${sk.lv}</span></span>
+              <span>${sk.focused?'<span style="color:var(--gold);">★</span> ':''}${d.name} <span class="tag tag-blue">Lv.${sk.lv}</span></span>
               <span style="display:flex;gap:4px;flex-wrap:wrap;">
-                ${(isEq && (sk.lv || 1) < 10) ? `<button class="btn-gold" style="padding:2px 7px;font-size:11px;" onclick="window.uiCoachSkill(${idx})" ${canCoach?'':'disabled'} title="聘請私教直接讓此招熟練度 +1 Lv（每月限 1 次）">🎯 私教 (${coachCost.toLocaleString()}G)</button>` : ''}
-                ${isEq ? `<button style="padding:2px 7px;font-size:11px;${sk.focused?'border-color:#facc15;background:#713f12;color:#fef08a;':''}" onclick="window.uiToggleSkillFocus(${idx})" title="演武場與賽後升級 75% 優先提升星標招式">${sk.focused?'★ 重點中':'☆ 重點'}</button>` : ''}
-                ${isEq ? `<button style="padding:2px 7px;font-size:11px;" onclick="window.uiTogglePreLock(${idx})">${sk.locked?'🔒停用':'✅自動'}</button>` : ''}
-                <button style="padding:2px 7px;font-size:11px;" onclick="window.uiToggleSkillEquip(${idx})">${isEq?'⬇️ 書庫':'⬆️ 出戰'}</button>
+                ${(isEq && (sk.lv || 1) < 10) ? `<button class="btn-gold" style="padding:2px 7px;font-size:11px;" onclick="window.uiCoachSkill(${idx})" ${canCoach?'':'disabled'} title="聘請私教直接讓此招熟練度 +1 Lv（每月限 1 次）">私教 (${coachCost.toLocaleString()}G)</button>` : ''}
+                ${isEq ? `<button style="padding:2px 7px;font-size:11px;${sk.focused?'border-color:#b4690e;background:#d4891c;color:#fffdf5;':''}" onclick="window.uiToggleSkillFocus(${idx})" title="演武場與賽後升級 75% 優先提升星標招式">${sk.focused?'★ 重點中':'☆ 重點'}</button>` : ''}
+                ${isEq ? `<button style="padding:2px 7px;font-size:11px;" onclick="window.uiTogglePreLock(${idx})">${sk.locked?'停用':'自動'}</button>` : ''}
+                <button style="padding:2px 7px;font-size:11px;" onclick="window.uiToggleSkillEquip(${idx})">${isEq?'收進書庫':'編入出戰'}</button>
               </span>
             </div>
             <div style="font-size:12px;display:flex;flex-wrap:wrap;gap:5px;">
@@ -1047,27 +1083,27 @@ window.__startAcademyRaiserApp__ = function() {
           </div>`;
       };
       box.innerHTML = `
-        <div style="font-weight:700;color:var(--accent);">⚔️ 出戰招式槽（${eqSkills.length}/9 招｜★重點修練 ${focCount}/2 招｜🎯 本月私教剩餘 <span style="color:var(--gold);">${coachLeft}/1</span> 次）</div>
-        <div style="font-size:12px;color:#fde68a;">演武場與賽後升級<b>只會升出戰槽</b>的招式，點亮 <b>★ 重點修練</b>（最多 2 招）可集中升級；亦可每月聘請 <b>🎯 招式特訓私教</b>直接指定 +1 Lv！</div>
+        <div style="font-weight:700;color:var(--accent);">出戰招式槽（${eqSkills.length}/9 招｜★重點修練 ${focCount}/2 招｜本月私教剩餘 <span style="color:var(--gold);">${coachLeft}/1</span> 次）</div>
+        <div style="font-size:12px;color:var(--gold);">演武場與賽後升級<b>只會升出戰槽</b>的招式，點亮 <b>★ 重點修練</b>（最多 2 招）可集中升級；亦可每月聘請<b>招式特訓私教</b>直接指定 +1 Lv。</div>
         <div class="fac-grid">
           ${eqSkills.map(x => renderSkillCard(x, true)).join('')}
         </div>
-        <div style="font-weight:700;color:#94a3b8;margin-top:6px;">📚 招式書庫（${libSkills.length} 招・未出戰且不搶升級）</div>
-        ${libSkills.length === 0 ? '<div style="font-size:12px;color:var(--muted);">目前沒有收進書庫的過渡招。學到上位招後可隨時按「⬇️ 書庫」收納。</div>' : `<div class="fac-grid">${libSkills.map(x => renderSkillCard(x, false)).join('')}</div>`}
+        <div style="font-weight:700;color:var(--muted);margin-top:6px;">招式書庫（${libSkills.length} 招・未出戰且不搶升級）</div>
+        ${libSkills.length === 0 ? '<div style="font-size:12px;color:var(--muted);">目前沒有收進書庫的過渡招。學到上位招後可隨時按「收進書庫」收納。</div>' : `<div class="fac-grid">${libSkills.map(x => renderSkillCard(x, false)).join('')}</div>`}
 
-        <div style="font-weight:700;color:var(--pink);margin-top:6px;">💖 隱藏偏好與【心境共鳴覺醒】（目前滿足 ${wishes.metCount}/5｜已觸發共鳴 Lv.${s.wishes.resonanceTier}）</div>
+        <div style="font-weight:700;color:var(--pink);margin-top:6px;">隱藏偏好與【心境共鳴覺醒】（目前滿足 ${wishes.metCount}/5｜已觸發共鳴 Lv.${s.wishes.resonanceTier}）</div>
         <div style="font-size:12px;color:var(--muted);">透過月初談話與日常互動逐步揭露角色真正喜歡的狀態；同時滿足 <b>3 項</b>觸發共鳴 Lv.1（雙圍突破＋減壓），滿足 <b>4 項</b>觸發完全體共鳴 Lv.2（領悟強招＋750G＋導師繼承率+20%）！</div>
         <div class="fac-grid">
           ${wishes.items.map(it => `
-            <div class="fac-card" style="border-color:${it.met?'var(--green)':'#334155'};">
-              <div style="font-weight:700;font-size:13px;">${it.met ? '✅ 已滿足' : '⬜ 未滿足'}｜${it.revealed ? it.text : '<span style="color:#64748b;">???（透過談話或日常探索揭露）</span>'}</div>
+            <div class="fac-card" style="border-color:${it.met?'var(--green)':'var(--border)'};">
+              <div style="font-weight:700;font-size:13px;">${it.met ? '✅ 已滿足' : '⬜ 未滿足'}｜${it.revealed ? it.text : '<span style="color:var(--muted);">???（透過談話或日常探索揭露）</span>'}</div>
             </div>`).join('')}
         </div>
       `;
     } else if (activeTab === 'shop') {
       const hasTicket = (engine.inventory.style_ticket || 0) > 0;
       box.innerHTML = `
-        <div style="font-weight:700;color:var(--green);">🧪 道具商店（不販售延長壽命道具｜本月剩餘使用次數：<b style="color:var(--gold);">${engine.monthlyItemsLeft}/2</b>）</div>
+        <div style="font-weight:700;color:var(--green);">道具商店（不販售延長壽命道具｜本月剩餘使用次數：<b style="color:var(--gold);">${engine.monthlyItemsLeft}/2</b>）</div>
         <div class="fac-grid">
           ${engine.items.filter(it => !it.notForSale).map(it => {
             const cnt = engine.inventory[it.id] || 0;
@@ -1083,8 +1119,8 @@ window.__startAcademyRaiserApp__ = function() {
               </div>`;
           }).join('')}
         </div>
-        <div style="font-weight:700;color:var(--pink);margin-top:4px;">👗 造型商店（僅供當前學生單獨解鎖）${hasTicket ? '<span class="tag tag-pink">持有造型禮券，可免費解鎖1件！</span>' : ''}</div>
-        <div style="font-size:12px;color:#f9a8d4;">👀 點擊未購買的服裝／髮型會<b>先在主舞台免費試穿預覽</b>，滿意再按確認購買！</div>
+        <div style="font-weight:700;color:var(--pink);margin-top:4px;">造型商店（僅供當前學生單獨解鎖）${hasTicket ? '<span class="tag tag-pink">持有造型禮券，可免費解鎖1件</span>' : ''}</div>
+        <div style="font-size:12px;color:var(--pink);">點擊未購買的服裝／髮型會<b>先在主舞台免費試穿預覽</b>，滿意再按確認購買。</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           ${engine.styleOutfits.map(o => {
             const owned = s && s.ownedOutfits.includes(o.id);
@@ -1092,7 +1128,7 @@ window.__startAcademyRaiserApp__ = function() {
             const trying = previewOutfit === o.id;
             const isWish = s && s.wishes && s.wishes.revealed.style && s.wishes.prefStyle.kind==='outfit' && s.wishes.prefStyle.id===o.id;
             const uncollected = !(engine.codex && engine.codex.outfits && engine.codex.outfits[o.id]);
-            return `<button onclick="window.uiTryOrEquipStyle('outfit','${o.id}')" ${!s?'disabled':''} style="${trying?'border-color:#f472b6;background:#831843;':(eq?'border-color:var(--gold);background:#334155;':'')}">${uncollected?'🆕':''}${isWish?'💖':''}${o.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'👀試穿中':(hasTicket?'🎟️免費':o.cost+'G')))}</button>`;
+            return `<button onclick="window.uiTryOrEquipStyle('outfit','${o.id}')" ${!s?'disabled':''} style="${trying?'border-color:#b8326a;background:#b8326a;color:#fff;':(eq?'border-color:var(--gold);background:rgba(180,105,14,0.18);font-weight:800;':'')}">${uncollected?'[NEW] ':''}${isWish?'♥ ':''}${o.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'試穿中':(hasTicket?'禮券免費':o.cost+'G')))}</button>`;
           }).join('')}
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -1102,10 +1138,10 @@ window.__startAcademyRaiserApp__ = function() {
             const trying = previewHair === h.id;
             const isWish = s && s.wishes && s.wishes.revealed.style && s.wishes.prefStyle.kind==='hair' && s.wishes.prefStyle.id===h.id;
             const uncollected = !(engine.codex && engine.codex.hairs && engine.codex.hairs[h.id]);
-            return `<button onclick="window.uiTryOrEquipStyle('hair','${h.id}')" ${!s?'disabled':''} style="${trying?'border-color:#f472b6;background:#831843;':(eq?'border-color:var(--gold);background:#334155;':'')}">${uncollected?'🆕':''}${isWish?'💖':''}${h.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'👀試穿中':(hasTicket?'🎟️免費':h.cost+'G')))}</button>`;
+            return `<button onclick="window.uiTryOrEquipStyle('hair','${h.id}')" ${!s?'disabled':''} style="${trying?'border-color:#b8326a;background:#b8326a;color:#fff;':(eq?'border-color:var(--gold);background:rgba(180,105,14,0.18);font-weight:800;':'')}">${uncollected?'[NEW] ':''}${isWish?'♥ ':''}${h.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'試穿中':(hasTicket?'禮券免費':h.cost+'G')))}</button>`;
           }).join('')}
         </div>
-        <div style="font-weight:700;color:#c084fc;margin-top:6px;">🎨 染髮沙龍（8 色自由染髮・免費試色預覽・已解鎖可隨時切換）</div>
+        <div style="font-weight:700;color:var(--purple);margin-top:6px;">染髮沙龍（8 色自由染髮・免費試色預覽・已解鎖可隨時切換）</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           ${(window.HAIR_COLOR_CATALOG || []).map(hc => {
             const ownedCols = (s && Array.isArray(s.ownedHairColors)) ? s.ownedHairColors : (s ? [s.hairColorIdx || 0] : []);
@@ -1113,7 +1149,7 @@ window.__startAcademyRaiserApp__ = function() {
             const eq = s && (s.hairColorIdx || 0) === hc.idx;
             const trying = previewHairColor === hc.idx;
             const uncollected = !(engine.codex && engine.codex.hairColors && engine.codex.hairColors[String(hc.idx)]);
-            return `<button onclick="window.uiTryOrEquipHairColor(${hc.idx})" ${!s?'disabled':''} style="display:inline-flex;align-items:center;gap:5px;${trying?'border-color:#f472b6;background:#831843;':(eq?'border-color:var(--gold);background:#334155;':'')}"><span style="width:11px;height:11px;border-radius:50%;background:${hc.hex};border:1px solid rgba(255,255,255,0.65);display:inline-block;"></span>${uncollected?'🆕':''}${hc.name} ${eq?'(目前)':(owned?'(已購)':(trying?'👀試色中':(hasTicket?'🎟️免費':hc.cost+'G')))}</button>`;
+            return `<button onclick="window.uiTryOrEquipHairColor(${hc.idx})" ${!s?'disabled':''} style="display:inline-flex;align-items:center;gap:5px;${trying?'border-color:#b8326a;background:#b8326a;color:#fff;':(eq?'border-color:var(--gold);background:rgba(180,105,14,0.18);font-weight:800;':'')}"><span style="width:11px;height:11px;border-radius:50%;background:${hc.hex};border:1px solid rgba(255,255,255,0.45);display:inline-block;"></span>${uncollected?'[NEW] ':''}${hc.name} ${eq?'(目前)':(owned?'(已購)':(trying?'試色中':(hasTicket?'禮券免費':hc.cost+'G')))}</button>`;
           }).join('')}
         </div>
       `;
@@ -1122,27 +1158,27 @@ window.__startAcademyRaiserApp__ = function() {
       const canGrad = s ? engine.canGraduateAsMentor(s) : false;
       box.innerHTML = `
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
-          <div style="font-weight:700;color:var(--gold);">🎓 招生招募＆導師畢業繼承</div>
+          <div style="font-weight:700;color:var(--gold);">招生招募＆導師畢業繼承</div>
           ${s ? (canGrad
-            ? `<button class="btn-danger" onclick="window.uiGraduate()">🎓 讓「${s.name}」正式畢業登錄導師</button>`
-            : `<button style="border-color:#94a3b8;color:#cbd5e1;" onclick="window.uiWithdrawStudent()" title="須在校滿 48 週（1 年）、黃金期結束，或通關 D 級聯賽才可登錄導師">🚪 提前退學重招（在校 ${s.ageWeeks||0}/48 週・未登錄導師）</button>`
+            ? `<button class="btn-danger" onclick="window.uiGraduate()">讓「${s.name}」正式畢業登錄導師</button>`
+            : `<button style="border-color:var(--border);color:var(--muted);" onclick="window.uiWithdrawStudent()" title="須在校滿 48 週（1 年）、黃金期結束，或通關 D 級聯賽才可登錄導師">提前退學重招（在校 ${s.ageWeeks||0}/48 週・未登錄導師）</button>`
           ) : ''}
         </div>
-        ${(s && !canGrad) ? `<div style="font-size:11.5px;color:#94a3b8;background:rgba(15,23,42,0.75);border:1px solid #334155;border-radius:8px;padding:6px 9px;">ℹ️ 須<b>在校滿 48 週（1 年）</b>、<b>黃金期結束</b>，或<b>通關 D 級以上聯賽</b>才可正式畢業並登錄為導師（防止 0 週刷血脈）。提前退學則可直接重招，但不登錄導師。</div>` : ''}
+        ${(s && !canGrad) ? `<div style="font-size:11.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 9px;">須<b>在校滿 48 週（1 年）</b>、<b>黃金期結束</b>，或<b>通關 D 級以上聯賽</b>才可正式畢業並登錄為導師（防止 0 週刷血脈）。提前退學則可直接重招，但不登錄導師。</div>` : ''}
         <div class="fac-grid">
           ${['free','silver','gold'].map(tier => {
             const p = pricing[tier];
             const ok = !s && engine.gold >= p.cost && engine.fame >= p.minFame;
             return `
               <div class="fac-card">
-                <div class="fac-head"><span>${tier==='free'?'🌱 免費入學':(tier==='silver'?'🥈 白銀招募':'👑 黃金名門')}</span><span class="tag tag-gold">${p.cost.toLocaleString()} G</span></div>
+                <div class="fac-head"><span>${tier==='free'?'免費入學':(tier==='silver'?'白銀招募':'黃金名門')}</span><span class="tag tag-gold">${p.cost.toLocaleString()} G</span></div>
                 <div style="font-size:12px;color:var(--muted);">${p.label}</div>
                 <button class="btn-primary" onclick="window.uiOpenRecruit('${tier}')" ${ok?'':'disabled'}>${s ? '須先讓現任學生畢業/退學' : (engine.fame < p.minFame ? `需名聲 ${p.minFame}` : '開始三選一招募')}</button>
               </div>`;
           }).join('')}
         </div>
 
-        <div style="font-weight:700;color:var(--accent);margin-top:4px;">🏅 畢業生導師名冊＆榮譽進修（每位預設免費指導 3 屆・可進修續約與擴充傳承格）</div>
+        <div style="font-weight:700;color:var(--accent);margin-top:4px;">畢業生導師名冊＆榮譽進修（每位預設免費指導 3 屆・可進修續約與擴充傳承格）</div>
         ${engine.mentors.length === 0 ? '<div style="color:var(--muted);font-size:13px;">尚無畢業導師。培養學生達畢業門檻後即可在此檢視完整 8 圍能力與招式，並於招募新生時免費繼承！</div>' : ''}
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${engine.mentors.map((m, mi) => {
@@ -1154,10 +1190,10 @@ window.__startAcademyRaiserApp__ = function() {
               <div class="mentor-thumb"><canvas id="mentorThumb_${mi}" width="84" height="104"></canvas></div>
               <div style="display:flex;flex-direction:column;gap:4px;">
               <div class="fac-head">
-                <span>🎓 ${m.name} <span class="tag tag-gold">${m.leagueRank}級畢業</span> <span class="tag tag-purple">${m.traitName}</span></span>
-                <span><span class="tag tag-green">剩餘 ${m.usesLeft} 次</span> <span class="tag tag-blue">傳承 ${skillLimit} 招</span> ${s ? `<button style="padding:2px 8px;font-size:11.5px;margin-left:4px;border-color:#fbbf24;" onclick="window.uiSparMentor('${m.id}')">⚔️ 友誼切磋</button>` : ''}</span>
+                <span>${m.name} <span class="tag tag-gold">${m.leagueRank}級畢業</span> <span class="tag tag-purple">${m.traitName}</span></span>
+                <span><span class="tag tag-green">剩餘 ${m.usesLeft} 次</span> <span class="tag tag-blue">傳承 ${skillLimit} 招</span> ${s ? `<button style="padding:2px 8px;font-size:11.5px;margin-left:4px;border-color:#fbbf24;" onclick="window.uiSparMentor('${m.id}')">友誼切磋</button>` : ''}</span>
               </div>
-              <div style="font-size:12px;color:var(--muted);">第 ${m.lineageGen||1} 代｜性格：${m.personality}｜成長：${m.growthA}${m.resonanceTier>=2?'｜👑 完全體共鳴 (+20%繼承率)':''}</div>
+              <div style="font-size:12px;color:var(--muted);">第 ${m.lineageGen||1} 代｜性格：${m.personality}｜成長：${m.growthA}${m.resonanceTier>=2?'｜✦ 完全體共鳴 (+20%繼承率)':''}</div>
               <div class="mini-stat-grid">
                 ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="color:var(--muted);font-size:11px;">${STAT_LABELS[k]}</div><b>${m.stats[k]}</b></div>`).join('')}
               </div>
@@ -1169,17 +1205,17 @@ window.__startAcademyRaiserApp__ = function() {
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;padding-top:4px;border-top:1px dashed rgba(148,163,184,0.22);align-items:center;">
                 ${renewCost !== null
-                  ? `<button class="btn-gold" style="padding:3px 9px;font-size:11.5px;" onclick="window.uiRenewMentor('${m.id}')" ${engine.gold < renewCost ? 'disabled' : ''}>🔄 續約指導 +1次 (${renewCost.toLocaleString()} G｜${m.renewCount||0}/2)</button>`
+                  ? `<button class="btn-gold" style="padding:3px 9px;font-size:11.5px;" onclick="window.uiRenewMentor('${m.id}')" ${engine.gold < renewCost ? 'disabled' : ''}>續約指導 +1次 (${renewCost.toLocaleString()} G｜${m.renewCount||0}/2)</button>`
                   : `<span class="tag tag-green">✅ 續約已滿 (2/2)</span>`}
                 ${slotCost !== null
-                  ? `<button class="btn-purple" style="padding:3px 9px;font-size:11.5px;" onclick="window.uiExpandMentorSlot('${m.id}')" ${engine.gold < slotCost ? 'disabled' : ''}>📘 擴充傳承格 +1招 (${slotCost.toLocaleString()} G)</button>`
+                  ? `<button class="btn-purple" style="padding:3px 9px;font-size:11.5px;" onclick="window.uiExpandMentorSlot('${m.id}')" ${engine.gold < slotCost ? 'disabled' : ''}>擴充傳承格 +1招 (${slotCost.toLocaleString()} G)</button>`
                   : `<span class="tag tag-purple">✅ 傳承格已擴容 (+1)</span>`}
               </div>
               </div>
             </div>`;
           }).join('')}
         </div>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px;">🏆 聯賽獎盃櫃、傳說殿堂、學園成就與圖鑑已整合至底部 <b>「📖 圖鑑＆成就」</b> 頁面！</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">聯賽獎盃櫃、傳說殿堂、學園成就與圖鑑已整合至底部 <b>「圖鑑」</b> 頁面。</div>
       `;
       requestAnimationFrame(() => {
         engine.mentors.forEach((m, mi) => {
@@ -1204,26 +1240,26 @@ window.__startAcademyRaiserApp__ = function() {
       let subHtml = '';
       if (codexSubTab === 'trophies') {
         subHtml = `
-          <div style="font-weight:700;color:var(--gold);">🏆 聯賽獎盃櫃（S 級稱霸：${tr.sClears || 0} 次）</div>
+          <div style="font-weight:700;color:var(--gold);">聯賽獎盃櫃（S 級稱霸：${tr.sClears || 0} 次）</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             ${['E','D','C','B','A','S'].map(rk => {
               const cnt = (tr.leagues && tr.leagues[rk]) || 0;
-              return `<span class="tag ${cnt>0?'tag-gold':'tag-blue'}" style="${cnt===0?'opacity:0.42;':''}padding:4px 8px;font-size:12px;">🏆 ${rk}級聯賽 ×${cnt}</span>`;
+              return `<span class="tag ${cnt>0?'tag-gold':'tag-blue'}" style="${cnt===0?'opacity:0.42;':''}padding:4px 8px;font-size:12px;">${rk}級聯賽 ×${cnt}</span>`;
             }).join('')}
           </div>
-          <div style="font-weight:700;color:#c084fc;margin-top:6px;">👑 季節特別盃獎盃（已奪冠 ${Object.values(tr.cups||{}).filter(v=>v>0).length}/${engine.specialCups.length} 種）</div>
+          <div style="font-weight:700;color:var(--purple);margin-top:6px;">季節特別盃獎盃（已奪冠 ${Object.values(tr.cups||{}).filter(v=>v>0).length}/${engine.specialCups.length} 種）</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             ${engine.specialCups.map(cp => {
               const cnt = (tr.cups && tr.cups[cp.id]) || 0;
-              return `<span class="tag ${cnt>0?'tag-purple':'tag-blue'}" style="${cnt===0?'opacity:0.42;':''}padding:4px 8px;font-size:12px;">👑 ${cp.name} ×${cnt}</span>`;
+              return `<span class="tag ${cnt>0?'tag-purple':'tag-blue'}" style="${cnt===0?'opacity:0.42;':''}padding:4px 8px;font-size:12px;">${cp.name} ×${cnt}</span>`;
             }).join('')}
           </div>
-          <div style="font-weight:700;color:var(--accent);margin-top:8px;">✨ S 級傳說霸主殿堂</div>
+          <div style="font-weight:700;color:var(--accent);margin-top:8px;">✦ S 級傳說霸主殿堂</div>
           ${(tr.legends && tr.legends.length) ? `
             <div class="fac-grid">
-              ${tr.legends.map(lg => `<div class="fac-card" style="border-color:var(--gold);"><div class="fac-head"><span>👑 ${lg.name}</span><span class="tag tag-gold">Y${lg.year} M${lg.month}</span></div><div style="font-size:11.5px;color:var(--muted);">${lg.traitName}<br>HP ${lg.stats.hp}｜物攻 ${lg.stats.patk}｜魔攻 ${lg.stats.matk}｜命中 ${lg.stats.hit}</div></div>`).join('')}
+              ${tr.legends.map(lg => `<div class="fac-card" style="border-color:var(--gold);"><div class="fac-head"><span>✦ ${lg.name}</span><span class="tag tag-gold">Y${lg.year} M${lg.month}</span></div><div style="font-size:11.5px;color:var(--muted);">${lg.traitName}<br>HP ${lg.stats.hp}｜物攻 ${lg.stats.patk}｜魔攻 ${lg.stats.matk}｜命中 ${lg.stats.hit}</div></div>`).join('')}
             </div>` : '<div style="font-size:12.5px;color:var(--muted);">尚未誕生 S 級聯賽霸主。稱霸 S 級聯賽後將永久銘刻於此！</div>'}
-          ${s ? `<div class="fac-card" style="margin-top:6px;border-color:#334155;"><div style="font-weight:700;font-size:12.5px;color:#93c5fd;">📊 本屆「${s.name}」累計紀錄</div><div style="font-size:12px;color:var(--muted);">訓練 <b>${s.trainCount||0}</b> 次｜棉被休養 <b>${s.restCount||0}</b> 次｜海外修行 <b>${s.expeditionCount||0}</b> 次｜正式出賽 <b>${s.battleCount||0}</b> 場（${s.battleWins||0}勝 ${s.battleLosses||0}敗）</div></div>` : ''}
+          ${s ? `<div class="fac-card" style="margin-top:6px;border-color:var(--border);"><div style="font-weight:700;font-size:12.5px;color:var(--accent);">本屆「${s.name}」累計紀錄</div><div style="font-size:12px;color:var(--muted);">訓練 <b>${s.trainCount||0}</b> 次｜棉被休養 <b>${s.restCount||0}</b> 次｜海外修行 <b>${s.expeditionCount||0}</b> 次｜正式出賽 <b>${s.battleCount||0}</b> 場（${s.battleWins||0}勝 ${s.battleLosses||0}敗）</div></div>` : ''}
         `;
       } else if (codexSubTab === 'achievements') {
         subHtml = `
@@ -1233,13 +1269,13 @@ window.__startAcademyRaiserApp__ = function() {
               const rec = engine.achievements && engine.achievements[a.id];
               const rw = [a.rewardGold ? `+${a.rewardGold}G` : '', a.rewardFame ? `名聲+${a.rewardFame}` : ''].filter(Boolean).join(' ');
               return `
-                <div class="fac-card" style="border-color:${rec ? 'var(--gold)' : '#334155'};opacity:${rec ? '1' : '0.72'};">
+                <div class="fac-card" style="border-color:${rec ? 'var(--gold)' : 'var(--border)'};opacity:${rec ? '1' : '0.72'};">
                   <div class="fac-head">
-                    <span>${a.icon} ${a.name}</span>
+                    <span>${a.name}</span>
                     <span class="tag ${rec ? 'tag-gold' : 'tag-blue'}">${rec ? `✅ Y${rec.year}M${rec.month}` : '未達成'}</span>
                   </div>
                   <div style="font-size:11.5px;color:var(--muted);">${a.desc}</div>
-                  <div style="font-size:11px;color:${rec ? '#4ade80' : '#fbbf24'};">獎勵：${rw}</div>
+                  <div style="font-size:11px;color:${rec ? 'var(--green)' : 'var(--gold)'};font-weight:700;">獎勵：${rw}</div>
                 </div>`;
             }).join('')}
           </div>
@@ -1247,28 +1283,28 @@ window.__startAcademyRaiserApp__ = function() {
       } else {
         const rangeLabels = { close: '近距招式', mid: '中距招式', far: '遠距招式' };
         subHtml = `
-          <div style="font-weight:700;color:#fbbf24;">🗡️ 武器特質圖鑑（${seenWeps} / ${wepDefs.length}）</div>
+          <div style="font-weight:700;color:var(--gold);">武器特質圖鑑（${seenWeps} / ${wepDefs.length}）</div>
           <div class="fac-grid">
             ${wepDefs.map(wt => {
               const seen = !!(cx.weapons && cx.weapons[wt.weapon]);
               return `
-                <div class="fac-card" style="border-color:${seen ? '#fbbf24' : '#334155'};opacity:${seen ? '1' : '0.55'};">
+                <div class="fac-card" style="border-color:${seen ? 'var(--gold)' : 'var(--border)'};opacity:${seen ? '1' : '0.55'};">
                   <div class="fac-head"><span>${seen ? wt.trait : '？？？'}</span><span class="tag ${seen ? 'tag-purple' : 'tag-blue'}">${seen ? wt.rarity : '未發現'}</span></div>
                   <div style="font-size:11.5px;color:var(--muted);">${seen ? `${wt.passiveDesc || ''}` : '培育擁有此武器特質的學生即可收錄'}</div>
                 </div>`;
             }).join('')}
           </div>
-          <div style="font-weight:700;color:#f472b6;margin-top:6px;">🎨 造型＆染髮收集度</div>
+          <div style="font-weight:700;color:var(--pink);margin-top:6px;">造型＆染髮收集度</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">
-            <span class="tag tag-pink">👗 服裝 ${Object.keys(cx.outfits||{}).length}/${engine.styleOutfits.length}</span>
-            <span class="tag tag-purple">💇 髮型 ${Object.keys(cx.hairs||{}).length}/${engine.styleHairs.length}</span>
-            <span class="tag tag-blue">🎨 髮色 ${Object.keys(cx.hairColors||{}).length}/${(window.HAIR_COLOR_CATALOG||[]).length}</span>
+            <span class="tag tag-pink">服裝 ${Object.keys(cx.outfits||{}).length}/${engine.styleOutfits.length}</span>
+            <span class="tag tag-purple">髮型 ${Object.keys(cx.hairs||{}).length}/${engine.styleHairs.length}</span>
+            <span class="tag tag-blue">髮色 ${Object.keys(cx.hairColors||{}).length}/${(window.HAIR_COLOR_CATALOG||[]).length}</span>
           </div>
-          <div style="font-weight:700;color:#38bdf8;margin-top:6px;">📘 招式圖鑑（${seenSkills} / ${totalSkills}）</div>
+          <div style="font-weight:700;color:var(--accent);margin-top:6px;">招式圖鑑（${seenSkills} / ${totalSkills}）</div>
           ${['close','mid','far'].map(rg => {
             const list = engine.skills.filter(sk => sk.range === rg);
             return `
-              <div style="font-size:12px;font-weight:700;color:#93c5fd;margin-top:4px;">▸ ${rangeLabels[rg]}</div>
+              <div style="font-size:12px;font-weight:700;color:var(--accent);margin-top:4px;">▸ ${rangeLabels[rg]}</div>
               <div style="display:flex;flex-wrap:wrap;gap:5px;">
                 ${list.map(sk => {
                   const maxLv = cx.skills && cx.skills[sk.id];
@@ -1284,18 +1320,18 @@ window.__startAcademyRaiserApp__ = function() {
         const unlockedMap = (cx && cx.endings) || {};
         const unlockedCount = endDefs.filter(e => unlockedMap[e.id]).length;
         subHtml = `
-          <div style="font-weight:700;color:var(--gold);">🎬 多結局收集圖鑑（${unlockedCount} / ${endDefs.length}）</div>
+          <div style="font-weight:700;color:var(--gold);">多結局收集圖鑑（${unlockedCount} / ${endDefs.length}）</div>
           <div style="font-size:12.5px;color:var(--muted);">隨著每屆學生的培養路線、戰績與畢業成就，解鎖不同結局並永久記錄於殿堂。</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:6px;">
             ${endDefs.map(ed => {
               const rec = unlockedMap[ed.id];
               const tierTag = ed.tier === 'TRUE' ? 'tag-gold' : (ed.tier === 'RARE' ? 'tag-purple' : (ed.tier === 'BAD' ? 'tag-red' : 'tag-blue'));
-              return `<div class="fac-card" style="${rec ? 'border-color:rgba(251,191,36,0.55);' : 'opacity:0.65;'}">
+              return `<div class="fac-card" style="${rec ? 'border-color:var(--gold);' : 'opacity:0.65;'}">
                 <div class="fac-head">
-                  <span style="font-weight:800;">${rec ? `${ed.icon} ${ed.title}` : `🔒 ？？？`}</span>
+                  <span style="font-weight:800;">${rec ? ed.title : '？？？'}</span>
                   <span class="tag ${tierTag}">${ed.tier}</span>
                 </div>
-                <div style="font-size:12.5px;color:${rec ? '#e2e8f0' : '#94a3b8'};">${rec ? ed.desc : `解鎖線索：${ed.hint}`}</div>
+                <div style="font-size:12.5px;color:${rec ? 'var(--text)' : 'var(--muted)'};">${rec ? ed.desc : `解鎖線索：${ed.hint}`}</div>
                 ${rec ? `<div style="font-size:11.5px;color:var(--accent);margin-top:4px;">達成紀錄：${rec.lastStudent}（首達 Y${rec.firstYear}M${rec.firstMonth}・共 ${rec.count} 次）</div>` : ''}
               </div>`;
             }).join('')}
@@ -1326,17 +1362,17 @@ window.__startAcademyRaiserApp__ = function() {
           ['backgrounds/bg_training.jpg','訓練場'], ['backgrounds/bg_shop_street.jpg','商店街'],
           ['backgrounds/bg_expedition.jpg','海外'], ['backgrounds/bg_ceremony.jpg','殿堂']
         ];
-        const wepLabels = { sword:'⚔️劍', staff:'🪄杖', bat:'⚾球棒', baguette:'🥖法包', pipe:'🔧水管', axe:'🪓戰斧', guandao:'🐉關刀', scythe:'💀鐮刀' };
+        const wepLabels = { sword:'劍', staff:'法杖', bat:'球棒', baguette:'法棍', pipe:'水管', axe:'戰斧', guandao:'關刀', scythe:'鐮刀' };
 
         subHtml = `
-          <div style="font-weight:700;color:var(--accent);">🎭 角色動作・表情・已解鎖武器與招式特效鑑賞室</div>
-          <div style="font-size:12px;color:#93c5fd;">👆 直接於上方大舞台即時演出（不裁切頭頂）！${studioState.vfxName ? ` <span class="tag tag-gold">✨ ${studioState.vfxName}</span>` : ''}</div>
+          <div style="font-weight:700;color:var(--accent);">角色動作・表情・已解鎖武器與招式特效鑑賞室</div>
+          <div style="font-size:12px;color:var(--accent);">直接於上方大舞台即時演出（不裁切頭頂）${studioState.vfxName ? ` <span class="tag tag-gold">${studioState.vfxName}</span>` : ''}</div>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
             <div>
               <span style="color:var(--muted);font-weight:700;">動作：</span>
               <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;">
                 ${poses.map(([k,lbl]) => `<button class="${(!studioState.sleep && studioState.pose===k)?'btn-primary':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('pose','${k}')">${lbl}</button>`).join('')}
-                <button class="${studioState.sleep?'btn-purple':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('sleep',true)">🛏️ 蓋棉被</button>
+                <button class="${studioState.sleep?'btn-purple':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('sleep',true)">蓋棉被</button>
               </div>
             </div>
             <div>
@@ -1357,14 +1393,14 @@ window.__startAcademyRaiserApp__ = function() {
                 <button class="${studioState.weapon===null?'btn-gold':''}" style="padding:3px 7px;font-size:11.5px;" onclick="window.uiStudioSet('weapon',null)">空手</button>
                 ${Object.entries(wepLabels).map(([wk, lbl]) => {
                   const ok = unlockedWeps.has(wk);
-                  return `<button class="${studioState.weapon===wk?'btn-gold':''}" style="padding:3px 7px;font-size:11.5px;${ok?'':'opacity:0.4;'}" ${ok?'':'disabled'} onclick="window.uiStudioSet('weapon','${wk}')">${ok ? lbl : '🔒 未解鎖'}</button>`;
+                  return `<button class="${studioState.weapon===wk?'btn-gold':''}" style="padding:3px 7px;font-size:11.5px;${ok?'':'opacity:0.4;'}" ${ok?'':'disabled'} onclick="window.uiStudioSet('weapon','${wk}')">${ok ? lbl : '未解鎖'}</button>`;
                 }).join('')}
               </div>
             </div>
             <div>
               <span style="color:var(--muted);font-weight:700;">已收錄招式特效試演（${unlockedSkills.length}/${engine.skills.length}，點擊即播動作＋VFX）：</span>
               <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;max-height:130px;overflow-y:auto;">
-                ${unlockedSkills.map(sk => `<button class="${sk.weaponTier==='ultimate'?'btn-gold':(sk.dmgType==='mag'?'btn-purple':'')}" style="padding:3px 7px;font-size:11px;" onclick="window.uiStudioCastSkill('${sk.id}')">${sk.weaponTier==='ultimate'?'⚡':''}${sk.name}</button>`).join('')}
+                ${unlockedSkills.map(sk => `<button class="${sk.weaponTier==='ultimate'?'btn-gold':(sk.dmgType==='mag'?'btn-purple':'')}" style="padding:3px 7px;font-size:11px;" onclick="window.uiStudioCastSkill('${sk.id}')">${sk.weaponTier==='ultimate'?'[奧義] ':''}${sk.name}</button>`).join('')}
               </div>
             </div>
           </div>
@@ -1373,11 +1409,11 @@ window.__startAcademyRaiserApp__ = function() {
       }
       box.innerHTML = `
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="${codexSubTab==='trophies'?'btn-gold':''}" onclick="window.uiSetCodexTab('trophies')">🏆 獎盃殿堂</button>
-          <button class="${codexSubTab==='achievements'?'btn-gold':''}" onclick="window.uiSetCodexTab('achievements')">🏅 學園成就 (${unlockedAch}/${achDefs.length})</button>
-          <button class="${codexSubTab==='encyclopedia'?'btn-gold':''}" onclick="window.uiSetCodexTab('encyclopedia')">📖 學園圖鑑 (${seenSkills}/${totalSkills})</button>
-          <button class="${codexSubTab==='endings'?'btn-gold':''}" onclick="window.uiSetCodexTab('endings')">🎬 多結局圖鑑 (${Object.keys((cx && cx.endings) || {}).length}/${(window.ENDING_DEFS || []).length})</button>
-          <button class="${codexSubTab==='studio'?'btn-gold':''}" onclick="window.uiSetCodexTab('studio')">🎭 鑑賞室</button>
+          <button class="${codexSubTab==='trophies'?'btn-gold':''}" onclick="window.uiSetCodexTab('trophies')">獎盃殿堂</button>
+          <button class="${codexSubTab==='achievements'?'btn-gold':''}" onclick="window.uiSetCodexTab('achievements')">學園成就 (${unlockedAch}/${achDefs.length})</button>
+          <button class="${codexSubTab==='encyclopedia'?'btn-gold':''}" onclick="window.uiSetCodexTab('encyclopedia')">學園圖鑑 (${seenSkills}/${totalSkills})</button>
+          <button class="${codexSubTab==='endings'?'btn-gold':''}" onclick="window.uiSetCodexTab('endings')">多結局圖鑑 (${Object.keys((cx && cx.endings) || {}).length}/${(window.ENDING_DEFS || []).length})</button>
+          <button class="${codexSubTab==='studio'?'btn-gold':''}" onclick="window.uiSetCodexTab('studio')">鑑賞室</button>
         </div>
         ${subHtml}
       `;
@@ -1416,8 +1452,8 @@ window.__startAcademyRaiserApp__ = function() {
     syncDrawerDOM(DRAWER_TITLES.meal);
     bar.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-        <span style="font-weight:900;color:var(--gold);font-size:14px;">🍽️ 請選擇第 ${engine.month} 月伙食（一次扣整月餐費｜目前資金 ${engine.gold.toLocaleString()} G）</span>
-        <span style="font-size:12px;color:#6ee7b7;">${s && (s.discoveredIdealMoods||[]).length ? '💡 已知契合：' + s.discoveredIdealMoods.map(id => (MOOD_STATES.find(x=>x.id===id)||{}).label).join('/') : '⚠️ 餘額歸負即破產'}</span>
+        <span style="font-weight:900;color:var(--gold);font-size:14px;">請選擇第 ${engine.month} 月伙食（一次扣整月餐費｜目前資金 ${engine.gold.toLocaleString()} G）</span>
+        <span style="font-size:12px;color:var(--green);font-weight:700;">${s && (s.discoveredIdealMoods||[]).length ? '已知契合：' + s.discoveredIdealMoods.map(id => (MOOD_STATES.find(x=>x.id===id)||{}).label).join('/') : '餘額歸負即破產'}</span>
       </div>
       <div class="meal-grid-compact">
         ${engine.meals.map(meal => {
@@ -1425,13 +1461,13 @@ window.__startAcademyRaiserApp__ = function() {
           const rem = engine.gold - mealCost;
           const isKnownFav = s && s.wishes.revealed.meal && s.wishes.prefMeal === meal.id;
           return `
-            <button class="fac-pill-card" style="border-color:${isKnownFav?'var(--pink)':(rem<0?'var(--red)':'#475569')};" onclick="window.uiChooseMeal('${meal.id}')">
+            <button class="fac-pill-card" style="border-color:${isKnownFav?'var(--pink)':(rem<0?'var(--red)':'var(--border)')};" onclick="window.uiChooseMeal('${meal.id}')">
               <div style="display:flex;justify-content:space-between;width:100%;font-weight:800;font-size:13px;">
-                <span>${meal.name} ${isKnownFav?'💖':''}</span>
+                <span>${meal.name} ${isKnownFav?'♥':''}</span>
                 <span style="color:var(--gold);">${mealCost} G${mealCost < meal.cost ? ' (8折)' : ''}</span>
               </div>
-              <div style="font-size:11.5px;color:#cbd5e1;">疲${meal.fatigueDelta} 情${meal.moodDelta>=0?'+':''}${meal.moodDelta} 體${meal.bodyDelta>=0?'+':''}${meal.bodyDelta} 親${meal.affinityDelta>=0?'+':''}${meal.affinityDelta}</div>
-              <div style="font-size:11px;color:${rem<0?'#f87171':'#6ee7b7'};">選後餘額：${rem.toLocaleString()} G</div>
+              <div style="font-size:11.5px;color:var(--muted);">疲${meal.fatigueDelta} 情${meal.moodDelta>=0?'+':''}${meal.moodDelta} 體${meal.bodyDelta>=0?'+':''}${meal.bodyDelta} 親${meal.affinityDelta>=0?'+':''}${meal.affinityDelta}</div>
+              <div style="font-size:11px;color:${rem<0?'var(--red)':'var(--green)'};font-weight:700;">選後餘額：${rem.toLocaleString()} G</div>
             </button>`;
         }).join('')}
       </div>`;
@@ -1447,7 +1483,7 @@ window.__startAcademyRaiserApp__ = function() {
     if (t.format === 'round_robin_4') {
       const sorted = [...t.participants].sort((a,b) => (b.pts - a.pts) || (b.wins - a.wins));
       bracketHtml = `
-        <div style="font-weight:700;color:var(--gold);">📊 4 人循環賽積分榜（第 ${t.round + 1} / ${t.totalRounds} 輪）</div>
+        <div style="font-weight:700;color:var(--gold);">4 人循環賽積分榜（第 ${t.round + 1} / ${t.totalRounds} 輪）</div>
         <table class="standings">
           <tr><th>名次</th><th>選手</th><th>勝</th><th>平</th><th>敗</th><th>積分</th></tr>
           ${sorted.map((p,i)=>`<tr class="${p.isPlayer?'row-player':''}"><td>${i+1}</td><td>${p.name}</td><td>${p.wins}</td><td>${p.draws}</td><td>${p.losses}</td><td><b>${p.pts}</b></td></tr>`).join('')}
@@ -1455,21 +1491,21 @@ window.__startAcademyRaiserApp__ = function() {
     } else {
       const rName = t.roundNames[t.round] || `第 ${t.round+1} 輪`;
       bracketHtml = `
-        <div style="font-weight:700;color:var(--gold);">🏆 ${t.format==='elim_8'?'8 強盛大淘汰賽':'4 強淘汰賽'} — 當前階段：<span style="color:var(--accent);">${rName}</span>（第 ${t.round+1} / ${t.totalRounds} 戰）</div>
+        <div style="font-weight:700;color:var(--gold);">${t.format==='elim_8'?'8 強盛大淘汰賽':'4 強淘汰賽'} — 當前階段：<span style="color:var(--accent);">${rName}</span>（第 ${t.round+1} / ${t.totalRounds} 戰）</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;">
-          ${t.roundNames.map((rn, idx) => `<span class="tag ${idx < t.round ? 'tag-green' : (idx === t.round ? 'tag-gold' : 'tag-blue')}">${idx < t.round ? '✅ ' : (idx === t.round ? '⚔️ ' : '')}${rn}</span>`).join(' ➡️ ')}
+          ${t.roundNames.map((rn, idx) => `<span class="tag ${idx < t.round ? 'tag-green' : (idx === t.round ? 'tag-gold' : 'tag-blue')}">${idx < t.round ? '✓ ' : (idx === t.round ? '▸ ' : '')}${rn}</span>`).join(' → ')}
         </div>`;
     }
 
     const renderFighterScout = (f, isPlayer) => `
       <div class="fac-card" style="border-color:${isPlayer?'var(--accent)':'var(--red)'};">
         <div class="fac-head">
-          <span>${isPlayer?'🔵 我方：':'🔴 對手：'}${f.name}</span>
+          <span>${isPlayer?'我方：':'對手：'}${f.name}</span>
           <span class="tag tag-purple">${f.personality}</span>
         </div>
         <div style="font-size:12px;color:var(--muted);">${f.title || f.traitName || ''}｜體型：${engine.getBodyLabel(f.bodyType).short}</div>
-        ${!isPlayer && isRivalMasked(f) ? '<div class="tag tag-red">🔒 初遇王牌宿敵：半數能力與底牌未知（交手後永久登錄情報冊！）</div>' : ''}
-        ${!isPlayer && f.quote ? `<div style="font-size:12px;color:#fde68a;font-style:italic;">${f.quote}</div>` : ''}
+        ${!isPlayer && isRivalMasked(f) ? '<div class="tag tag-red">初遇王牌宿敵：半數能力與底牌未知（交手後永久登錄情報冊）</div>' : ''}
+        ${!isPlayer && f.quote ? `<div style="font-size:12px;color:var(--gold);font-style:italic;font-weight:700;">${f.quote}</div>` : ''}
         <div class="mini-stat-grid">
           ${Object.keys(STAT_LABELS).map((k, ki) => {
             const hide = !isPlayer && isRivalMasked(f) && (ki % 2 === 1);
@@ -1481,10 +1517,10 @@ window.__startAcademyRaiserApp__ = function() {
           ${f.skills.map((sk, idx) => {
             const d = engine.skillMap[sk.id];
             if (isPlayer) {
-              return `<button style="padding:3px 7px;font-size:11.5px;${sk.locked?'opacity:0.45;text-decoration:line-through;':''}" onclick="window.uiTogglePreLock(${idx}, true)">${sk.locked?'🔒':'✅'} ${d.name}(${d.dmgType==='mag'?'魔':'物'}・${RANGE_LABEL[d.range]}・傷${d.dmgRank}/命${d.hitRank})</button>`;
+              return `<button style="padding:3px 7px;font-size:11.5px;${sk.locked?'opacity:0.45;text-decoration:line-through;':''}" onclick="window.uiTogglePreLock(${idx}, true)">${sk.locked?'[停] ':'[啟] '}${d.name}(${d.dmgType==='mag'?'魔':'物'}・${RANGE_LABEL[d.range]}・傷${d.dmgRank}/命${d.hitRank})</button>`;
             }
             if (isRivalMasked(f) && idx >= 2) {
-              return `<span class="tag" style="background:#334155;color:#94a3b8;">🔒 未知底牌招式</span>`;
+              return `<span class="tag">未知底牌招式</span>`;
             }
             return `<span class="tag ${d.dmgType==='mag'?'tag-purple':'tag-red'}">${d.name} (${d.dmgType==='mag'?'魔':'物'}・${RANGE_LABEL[d.range]}・傷${d.dmgRank}/命${d.hitRank})</span>`;
           }).join('')}
@@ -1492,18 +1528,18 @@ window.__startAcademyRaiserApp__ = function() {
       </div>`;
 
     openModal(`
-      <div class="card-title" style="font-size:17px;color:var(--gold);">🏟️ ${t.def.name} — 賽前情報與對戰整備</div>
+      <div class="card-title" style="font-size:17px;color:var(--gold);">${t.def.name} — 賽前情報與對戰整備</div>
       ${bracketHtml}
       <div class="scout-grid">
         ${renderFighterScout(s, true)}
         ${renderFighterScout(opp, false)}
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(15,23,42,0.75);border:1px solid #334155;border-radius:10px;padding:8px 12px;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:#e2e8f0;font-weight:700;">
-          <input type="checkbox" ${settings.defaultAutoPilot?'checked':''} onchange="window.uiSetDefaultAutoPilot(this.checked)" style="width:18px;height:18px;accent-color:#38bdf8;" />
-          🤖 開場啟用 AI 託管（自動走位與選招，戰中仍可隨時切換）
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--text);font-weight:700;">
+          <input type="checkbox" ${settings.defaultAutoPilot?'checked':''} onchange="window.uiSetDefaultAutoPilot(this.checked)" style="width:18px;height:18px;accent-color:var(--accent);" />
+          開場啟用 AI 託管（自動走位與選招，戰中仍可隨時切換）
         </label>
-        <button class="btn-gold" style="font-size:15px;padding:10px 22px;" onclick="window.uiLaunchMatch()">⚔️ 進入競技場開打！</button>
+        <button class="btn-gold" style="font-size:15px;padding:10px 22px;" onclick="window.uiLaunchMatch()">進入競技場開打</button>
       </div>
     `);
   }
@@ -1515,48 +1551,48 @@ window.__startAcademyRaiserApp__ = function() {
     const pricing = engine.getRecruitPricing()[tier];
 
     const renderCand = (c, idx) => `
-      <div class="fac-card" style="border-color:rgba(56,189,248,0.45);">
+      <div class="fac-card" style="border-color:rgba(29,111,165,0.42);">
         <div class="cand-portrait"><canvas id="candCanvas_${idx}"></canvas></div>
         <div class="fac-head">
           <span style="font-size:18px;font-weight:900;">${c.name}</span>
-          <span>${(c.traitWeapon && !(engine.codex && engine.codex.weapons && engine.codex.weapons[c.traitWeapon])) ? '<span class="tag tag-gold">🆕 新武器特質</span> ' : ''}<span class="tag tag-purple">${c.traitName}</span></span>
+          <span>${(c.traitWeapon && !(engine.codex && engine.codex.weapons && engine.codex.weapons[c.traitWeapon])) ? '<span class="tag tag-gold">新武器特質</span> ' : ''}<span class="tag tag-purple">${c.traitName}</span></span>
         </div>
         <div style="font-size:12px;color:var(--muted);">${c.archetype}｜性格：${c.personality}｜成長：${c.growthA}</div>
-        <div style="font-size:11.5px;color:#fde68a;">${(() => { const pi = engine.getStudentPassiveInfo(c); return pi ? `✨ ${pi.name}：${pi.desc}` : ''; })()}</div>
+        <div style="font-size:11.5px;color:var(--gold);font-weight:700;">${(() => { const pi = engine.getStudentPassiveInfo(c); return pi ? `✦ ${pi.name}：${pi.desc}` : ''; })()}</div>
         <div class="mini-stat-grid">
-          ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:12px;color:var(--muted);">${STAT_LABELS[k]} <b style="color:${(c.growthRanks[k]==='S'||c.growthRanks[k]==='A')?'#fbbf24':(c.growthRanks[k]==='B'?'#38bdf8':'#cbd5e1')};">${c.growthRanks[k]}</b></div><b>${c.stats[k]}</b></div>`).join('')}
+          ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:12px;color:var(--muted);">${STAT_LABELS[k]} <b style="color:${(c.growthRanks[k]==='S'||c.growthRanks[k]==='A')?'var(--gold)':(c.growthRanks[k]==='B'?'var(--accent)':'var(--muted)')};">${c.growthRanks[k]}</b></div><b>${c.stats[k]}</b></div>`).join('')}
         </div>
         <div style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px;">
           ${c.skills.map(sk => `<span class="tag tag-blue">${engine.skillMap[sk.id].name}</span>`).join('')}
         </div>
-        <div style="display:flex;gap:5px;margin-top:6px;"><input id="candName_${idx}" value="${c.name}" maxlength="12" style="width:96px;background:#0b1120;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 7px;font-size:13px;" title="可自訂學生姓名" /><button class="btn-primary" style="flex:1;" onclick="window.uiConfirmRecruit(${idx})">錄取入學</button></div>
+        <div style="display:flex;gap:5px;margin-top:6px;"><input id="candName_${idx}" value="${c.name}" maxlength="12" style="width:96px;background:#161329;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-size:13px;" title="可自訂學生姓名" /><button class="btn-primary" style="flex:1;" onclick="window.uiConfirmRecruit(${idx})">錄取入學</button></div>
       </div>`;
 
     const mentorOptions = engine.mentors.length > 0 ? `
-      <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:13px;">
-        <div style="font-weight:700;color:var(--green);margin-bottom:6px;">🎓 免費選擇 1 位畢業導師進行開局繼承（完全免費・每位限 3 次）：</div>
-        <div style="font-size:12px;color:#fde047;margin-bottom:4px;">✨ 已自動為你預選最強免費導師（完全免費！如不想繼承可手動改選「不使用導師」）：</div>
-        <select id="selMentor" onchange="window.uiRenderMentorSkillPicker()" style="background:#1e293b;color:#f8fafc;border:2px solid var(--green);border-radius:6px;padding:6px 8px;width:100%;font-weight:700;">
-          ${[...engine.mentors].sort((a,b) => Object.values(b.stats).reduce((x,y)=>x+y,0) - Object.values(a.stats).reduce((x,y)=>x+y,0)).map((m, i) => `<option value="${m.id}" ${i===0?'selected':''}>⭐ ${m.name}（第${m.lineageGen||1}代・${m.leagueRank}級・${m.traitName}・剩${m.usesLeft}次${m.resonanceTier>=2?'・共鳴+20%':''}）</option>`).join('')}
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;">
+        <div style="font-weight:700;color:var(--green);margin-bottom:6px;">免費選擇 1 位畢業導師進行開局繼承（完全免費・每位限 3 次）：</div>
+        <div style="font-size:12px;color:var(--gold);margin-bottom:4px;">已自動為你預選最強免費導師（如不想繼承可手動改選「不使用導師」）：</div>
+        <select id="selMentor" onchange="window.uiRenderMentorSkillPicker()" style="background:#161329;color:var(--text);border:2px solid var(--green);border-radius:6px;padding:6px 8px;width:100%;font-weight:700;">
+          ${[...engine.mentors].sort((a,b) => Object.values(b.stats).reduce((x,y)=>x+y,0) - Object.values(a.stats).reduce((x,y)=>x+y,0)).map((m, i) => `<option value="${m.id}" ${i===0?'selected':''}>★ ${m.name}（第${m.lineageGen||1}代・${m.leagueRank}級・${m.traitName}・剩${m.usesLeft}次${m.resonanceTier>=2?'・共鳴+20%':''}）</option>`).join('')}
           <option value="">不使用導師</option>
         </select>
         <div id="mentorSkillPickerBox" style="margin-top:7px;"></div>
         <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;">
-          <input type="checkbox" id="chkInheritWep" checked /> 若導師有掏武器特質，嘗試高機率繼承其武器特質
+          <input type="checkbox" id="chkInheritWep" checked /> 若導師有武器特質，嘗試高機率繼承其武器特質
         </label>
       </div>` : '';
 
     const nextRerollCost = engine.getRecruitRerollCost(tier, recruitRerollCount);
     openModal(`
-      <div class="card-title">🌸 三選一入學招募（${pricing.label}・費用 ${pricing.cost.toLocaleString()} G）</div>
-      ${useCharm ? '<div class="tag tag-gold">✨ 已自動感應「武器特質護符」，本次招募大幅提高特質武器出現率！</div>' : ''}
+      <div class="card-title">三選一入學招募（${pricing.label}・費用 ${pricing.cost.toLocaleString()} G）</div>
+      ${useCharm ? '<div class="tag tag-gold">✦ 已自動感應「武器特質護符」，本次招募大幅提高特質武器出現率</div>' : ''}
       ${mentorOptions}
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
         ${recruitCandidates.map(renderCand).join('')}
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button class="btn-gold" onclick="window.uiRerollRecruit()" ${(engine.gold < nextRerollCost) ? 'disabled' : ''}>🎲 重刷 3 位候選（${tier === 'free' ? '免費無限次' : `-${nextRerollCost.toLocaleString()} G・第 ${recruitRerollCount + 1} 次`}）</button>
-        ${(isOpeningStarterPick || pendingRecruitTier !== 'free') ? '<span style="font-size:12.5px;color:#fde68a;">請從以上 3 位候選中擇一錄取！</span>' : '<button onclick="window.uiCloseModal()">取消返回</button>'}
+        <button class="btn-gold" onclick="window.uiRerollRecruit()" ${(engine.gold < nextRerollCost) ? 'disabled' : ''}>重刷 3 位候選（${tier === 'free' ? '免費無限次' : `-${nextRerollCost.toLocaleString()} G・第 ${recruitRerollCount + 1} 次`}）</button>
+        ${(isOpeningStarterPick || pendingRecruitTier !== 'free') ? '<span style="font-size:12.5px;color:var(--gold);font-weight:700;">請從以上 3 位候選中擇一錄取！</span>' : '<button onclick="window.uiCloseModal()">取消返回</button>'}
       </div>
     `);
     if (window.uiRenderMentorSkillPicker) window.uiRenderMentorSkillPicker();
@@ -1581,10 +1617,10 @@ window.__startAcademyRaiserApp__ = function() {
     SFX.victory();
     openModal(`
       <div class="card-title" style="font-size:18px;color:var(--gold);">🌟 海外修行頓悟！「${p.expName}」領悟新招三選一</div>
-      <div style="font-size:13.5px;color:#cbd5e1;">請根據宿敵情報與你的流派，親自挑選 <b>1 招</b>納入招式表（已移除招式上限！）：</div>
+      <div style="font-size:13.5px;color:var(--muted);">請根據宿敵情報與你的流派，親自挑選 <b>1 招</b>納入招式表（已移除招式上限！）：</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
         ${p.choices.map(d => `
-          <div class="fac-card" style="border-color:rgba(251,191,36,0.6);">
+          <div class="fac-card" style="border-color:var(--gold);">
             <div class="fac-head">
               <span style="font-size:16px;">${d.name} ${(engine.codex && engine.codex.skills && engine.codex.skills[d.id]) ? `<span class="tag tag-blue">📖 已收錄 MaxLv.${engine.codex.skills[d.id]}</span>` : '<span class="tag tag-gold">🆕 圖鑑未收錄</span>'}</span>
               <span class="tag tag-gold">耗氣 ${d.gutsCost}</span>
@@ -1616,7 +1652,7 @@ window.__startAcademyRaiserApp__ = function() {
     if (!ev) return;
     openModal(`
       <div class="card-title" style="font-size:18px;color:var(--accent);">🎲 學園突發事件：${ev.title}</div>
-      <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;font-size:14.5px;color:#f1f5f9;">${ev.text}</div>
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14.5px;color:var(--text);">${ev.text}</div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${ev.choices.map((c, idx) => `<button style="text-align:left;padding:10px 14px;font-size:14px;" onclick="window.uiResolveEvent(${idx})">👉 ${c.label}</button>`).join('')}
       </div>
@@ -1639,10 +1675,10 @@ window.__startAcademyRaiserApp__ = function() {
     openModal(`
       <div style="text-align:center;padding:12px 6px;">
         <div style="font-size:30px;font-weight:900;color:var(--gold);">👑 恭喜制霸 S 級學園霸主盃！</div>
-        <div style="font-size:15px;color:#cbd5e1;margin:8px 0;">歷經第 <b>${engine.year}</b> 年的世代傳承，「<b style="color:var(--accent);">${s ? s.name : ''}</b>」正式登頂魔導學園傳說殿堂！</div>
-        <div style="background:#0f172a;border:1px solid var(--gold);border-radius:12px;padding:12px;margin:12px auto;max-width:560px;font-size:13.5px;">
+        <div style="font-size:15px;color:var(--text);margin:8px 0;">歷經第 <b>${engine.year}</b> 年的世代傳承，「<b style="color:var(--accent);">${s ? s.name : ''}</b>」正式登頂魔導學園傳說殿堂！</div>
+        <div style="background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:12px;margin:12px auto;max-width:560px;font-size:13.5px;">
           <div>🏆 累計名聲：<b>${engine.fame}</b>｜殿堂導師數：<b>${engine.mentors.length + engine.hallOfFame.length}</b>｜本屆血脈：<b>第 ${(s && s.lineageGen) || 1} 代</b></div>
-          <div style="margin-top:6px;color:#fde68a;">「你的名字已被刻入學園榮譽殿堂！現在可以繼續無盡遊玩，挑戰全宿敵情報與全季節盃賽！」</div>
+          <div style="margin-top:6px;color:var(--gold);font-weight:700;">「你的名字已被刻入學園榮譽殿堂！現在可以繼續無盡遊玩，挑戰全宿敵情報與全季節盃賽！」</div>
         </div>
         <button class="btn-gold" style="font-size:15px;padding:10px 26px;" onclick="window.uiCloseAndRefresh()">✨ 繼續無盡育成之旅</button>
       </div>
@@ -1766,7 +1802,7 @@ window.__startAcademyRaiserApp__ = function() {
     if (!battle) return;
     const ab = document.getElementById('btnAutoPilot');
     if (ab) {
-      ab.textContent = battle.autoControl ? '🤖 自動託管：開' : '🤖 自動託管：關';
+      ab.textContent = battle.autoControl ? '自動託管：開' : '自動託管：關';
       ab.classList.toggle('btn-primary', battle.autoControl);
     }
     const sw = document.getElementById('autoStanceWrap');
@@ -2149,13 +2185,13 @@ window.__startAcademyRaiserApp__ = function() {
       openModal(`
         <div class="card-title" style="font-size:17px;color:var(--gold);">⚔️ 海外修行突發事件：當地師範亂入踢館！</div>
         <p style="font-size:14px;">在前往「<b>${res.pending.exp.name}</b>」交流途中，當地強敵 <b>${opp.name}</b> 主動提出實戰切磋！</p>
-        <div style="background:#0f172a;border:1px solid #475569;border-radius:9px;padding:10px;font-size:13px;">
+        <div style="background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:10px;font-size:13px;">
           <div>🏆 <b>迎戰並獲勝</b>：本次修行 <b>100% 必學新招</b> ＋ <b>返還 50% 旅費</b> ＋ <b>能力額外 +22%</b> ＋ <b>名聲 +12</b>！</div>
-          <div style="color:#fca5a5;margin-top:4px;">⚠️ <b>落敗風險</b>：若在踢館戰遭到 KO 會額外折損黃金期（戰中可棄權保命）。</div>
+          <div style="color:var(--red);margin-top:4px;">⚠️ <b>落敗風險</b>：若在踢館戰遭到 KO 會額外折損黃金期（戰中可棄權保命）。</div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:#e2e8f0;font-weight:700;">
-            <input type="checkbox" ${settings.defaultAutoPilot?'checked':''} onchange="window.uiSetDefaultAutoPilot(this.checked)" style="width:17px;height:17px;accent-color:#38bdf8;" />
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--text);font-weight:700;">
+            <input type="checkbox" ${settings.defaultAutoPilot?'checked':''} onchange="window.uiSetDefaultAutoPilot(this.checked)" style="width:17px;height:17px;accent-color:var(--accent);" />
             🤖 開場 AI 託管
           </label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2378,13 +2414,13 @@ window.__startAcademyRaiserApp__ = function() {
       selectedMentorSkillIds = [...mentor.skills].sort((a,b) => b.lv - a.lv).slice(0, limit).map(ms => ms.id);
     }
     box.innerHTML = `
-      <div style="font-size:12px;color:#93c5fd;margin-bottom:4px;">📘 <b>第 ${nextGen} 代自選繼承招式（最多選 ${limit} 招・已選 ${selectedMentorSkillIds.length}/${limit}）</b>：新招以「導師 Lv−2」繼承，撞招直接完整繼承原等級！</div>
+      <div style="font-size:12px;color:var(--accent);margin-bottom:4px;">📘 <b>第 ${nextGen} 代自選繼承招式（最多選 ${limit} 招・已選 ${selectedMentorSkillIds.length}/${limit}）</b>：新招以「導師 Lv−2」繼承，撞招直接完整繼承原等級！</div>
       <div style="display:flex;flex-wrap:wrap;gap:5px;">
         ${mentor.skills.map(ms => {
           const d = engine.skillMap[ms.id];
           const picked = selectedMentorSkillIds.includes(ms.id);
           const inhLv = Math.max(1, (ms.lv || 1) - 2);
-          return `<button type="button" onclick="window.uiToggleMentorSkill('${ms.id}')" style="padding:3px 8px;font-size:11.5px;${picked?'border-color:#facc15;background:#713f12;color:#fef08a;':'opacity:0.75;'}">${picked?'✅ ':''}${d?d.name:ms.id} (師Lv.${ms.lv}→Lv.${inhLv})</button>`;
+          return `<button type="button" onclick="window.uiToggleMentorSkill('${ms.id}')" style="padding:3px 8px;font-size:11.5px;${picked?'border-color:#b4690e;background:#d4891c;color:#fffdf5;font-weight:700;':'opacity:0.78;'}">${picked?'✅ ':''}${d?d.name:ms.id} (師Lv.${ms.lv}→Lv.${inhLv})</button>`;
         }).join('')}
       </div>
     `;
@@ -2600,7 +2636,7 @@ window.__startAcademyRaiserApp__ = function() {
       else { stageBg = 'backgrounds/bg_dorm.jpg'; stagePose = 'idle'; stageSleep = false; }
       openModal(`
         <div class="card-title" style="font-size:18px;color:var(--gold);">🏆 賽事最終結算（第 ${rec.place} 名）</div>
-        <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;font-size:14px;line-height:1.7;">
+        <div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14px;line-height:1.7;">
           ${rec.summary.map(x => `<div>• ${x}</div>`).join('')}
         </div>
         <div style="text-align:right;"><button class="btn-primary" onclick="window.uiCloseAndRefresh()">返回學園</button></div>
@@ -2640,21 +2676,21 @@ window.__startAcademyRaiserApp__ = function() {
     drawerOpen = false; syncDrawerDOM();
     openModal(`
       <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px;">
-        <div style="font-size:12px;color:#f9a8d4;letter-spacing:2px;font-weight:800;">MAGIC ACADEMY GRADUATION CERTIFICATE</div>
-        <div style="font-size:26px;font-weight:900;color:var(--gold);">🌸 魔導學園・畢業生涯紀念證書</div>
-        <div style="display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center;width:100%;max-width:680px;background:#0f172a;border:2px solid var(--gold);border-radius:14px;padding:14px;text-align:left;">
-          <div style="width:150px;height:186px;border-radius:10px;overflow:hidden;border:1px solid #475569;background:#0b1120;"><canvas id="gradCertCanvas" width="150" height="186"></canvas></div>
+        <div style="font-size:12px;color:var(--pink);letter-spacing:2px;font-weight:800;">MAGIC ACADEMY GRADUATION CERTIFICATE</div>
+        <div style="font-size:26px;font-weight:900;color:var(--gold);">✦ 魔導學園・畢業生涯紀念證書</div>
+        <div style="display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center;width:100%;max-width:680px;background:var(--panel2);border:2px solid var(--gold);border-radius:14px;padding:14px;text-align:left;">
+          <div style="width:150px;height:186px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#1b1730;"><canvas id="gradCertCanvas" width="150" height="186"></canvas></div>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
-            <div style="font-size:20px;font-weight:900;color:#fff;">🎓 ${sSnap.name} <span class="tag tag-gold">${mentor.leagueRank} 級畢業生</span></div>
-            <div style="color:#cbd5e1;">性格：${sSnap.personality}｜特質：${sSnap.traitName}｜在校 <b>${sSnap.ageWeeks} 週</b></div>
-            <div style="color:#6ee7b7;">生涯通過階級：<b>${sSnap.clearedRanks.length ? sSnap.clearedRanks.join(' → ') : '初級實習'}</b>｜第 <b>${sSnap.lineageGen || 1}</b> 代血脈</div>
+            <div style="font-size:20px;font-weight:900;color:var(--text);">${sSnap.name} <span class="tag tag-gold">${mentor.leagueRank} 級畢業生</span></div>
+            <div style="color:var(--muted);">性格：${sSnap.personality}｜特質：${sSnap.traitName}｜在校 <b>${sSnap.ageWeeks} 週</b></div>
+            <div style="color:var(--green);font-weight:700;">生涯通過階級：<b>${sSnap.clearedRanks.length ? sSnap.clearedRanks.join(' → ') : '初級實習'}</b>｜第 <b>${sSnap.lineageGen || 1}</b> 代血脈</div>
             <div class="mini-stat-grid" style="margin-top:4px;">
               ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:10.5px;color:var(--muted);">${STAT_LABELS[k]}</div><b>${sSnap.stats[k]}</b></div>`).join('')}
             </div>
-            <div style="font-size:12px;color:#fde68a;margin-top:2px;">✨ 已登錄為免費導師（可免費指導 <b>3 屆</b>新生，並傳承血脈與招式！）</div>
+            <div style="font-size:12px;color:var(--gold);font-weight:700;margin-top:2px;">已登錄為免費導師（可免費指導 <b>3 屆</b>新生，並傳承血脈與招式）</div>
           </div>
         </div>
-        <button class="btn-gold" style="font-size:15px;padding:10px 24px;" onclick="window.uiCloseModal();window.uiOpenDrawer('mentors');renderAll();">🌸 收下證書・前往招募下一屆新生</button>
+        <button class="btn-gold" style="font-size:15px;padding:10px 24px;" onclick="window.uiCloseModal();window.uiOpenDrawer('mentors');renderAll();">收下證書・前往招募下一屆新生</button>
       </div>
     `);
     requestAnimationFrame(() => {
@@ -2741,31 +2777,31 @@ window.__startAcademyRaiserApp__ = function() {
       const d = readSlotSummary(key);
       const timeStr = (d && d._savedAt) ? d._savedAt : '';
       const info = d
-        ? `第 ${d.year} 年 ${d.month} 月 第 ${d.week} 週｜學生「<b style="color:var(--gold);">${d.student ? d.student.name : '待招募'}</b>」｜資金 ${Number(d.gold).toLocaleString()} G｜導師 ${(d.mentors||[]).length} 位${timeStr ? `｜<span style="color:#94a3b8;">${timeStr}</span>` : ''}`
-        : '<span style="color:#64748b;">— 空存檔槽 —</span>';
+        ? `第 ${d.year} 年 ${d.month} 月 第 ${d.week} 週｜學生「<b style="color:var(--gold);">${d.student ? d.student.name : '待招募'}</b>」｜資金 ${Number(d.gold).toLocaleString()} G｜導師 ${(d.mentors||[]).length} 位${timeStr ? `｜<span style="color:var(--muted);">${timeStr}</span>` : ''}`
+        : '<span style="color:var(--muted);">— 空存檔槽 —</span>';
       return `
-        <div class="fac-card" style="border-color:${d?'rgba(56,189,248,0.45)':'#334155'};">
+        <div class="fac-card" style="border-color:${d?'var(--accent)':'var(--border)'};">
           <div class="fac-head">
             <span>${label}</span>
             <div style="display:flex;gap:6px;">
-              ${allowSave && !fromTitle ? `<button class="btn-green" style="padding:3px 10px;font-size:12.5px;" onclick="window.uiSaveToSlot('${key}')">💾 覆寫儲存</button>` : ''}
-              <button class="btn-primary" style="padding:3px 10px;font-size:12.5px;" onclick="window.uiLoadFromSlot('${key}')" ${d?'':'disabled'}>📂 讀取</button>
-              ${d && allowSave ? `<button class="btn-danger" style="padding:3px 8px;font-size:12px;" onclick="window.uiDeleteSlot('${key}', ${!!fromTitle})">🗑️</button>` : ''}
+              ${allowSave && !fromTitle ? `<button class="btn-green" style="padding:3px 10px;font-size:12.5px;" onclick="window.uiSaveToSlot('${key}')">覆寫儲存</button>` : ''}
+              <button class="btn-primary" style="padding:3px 10px;font-size:12.5px;" onclick="window.uiLoadFromSlot('${key}')" ${d?'':'disabled'}>讀取</button>
+              ${d && allowSave ? `<button class="btn-danger" style="padding:3px 8px;font-size:12px;" onclick="window.uiDeleteSlot('${key}', ${!!fromTitle})">刪除</button>` : ''}
             </div>
           </div>
-          <div style="font-size:12.5px;color:#cbd5e1;">${info}</div>
+          <div style="font-size:12.5px;color:var(--text);">${info}</div>
         </div>`;
     };
     openModal(`
-      <div class="card-title" style="font-size:18px;color:var(--accent);">💾 存檔與讀檔管理（自動存檔 ＋ 3 個手動存檔槽）</div>
-      ${renderSlotRow('⚡ 自動存檔（AUTO）', SAVE_KEY, false)}
-      ${renderSlotRow('📁 手動存檔槽 1', MANUAL_SLOT_KEYS[0], true)}
-      ${renderSlotRow('📁 手動存檔槽 2', MANUAL_SLOT_KEYS[1], true)}
-      ${renderSlotRow('📁 手動存檔槽 3', MANUAL_SLOT_KEYS[2], true)}
+      <div class="card-title" style="font-size:18px;color:var(--accent);">存檔與讀檔管理（自動存檔 ＋ 3 個手動存檔槽）</div>
+      ${renderSlotRow('自動存檔（AUTO）', SAVE_KEY, false)}
+      ${renderSlotRow('手動存檔槽 1', MANUAL_SLOT_KEYS[0], true)}
+      ${renderSlotRow('手動存檔槽 2', MANUAL_SLOT_KEYS[1], true)}
+      ${renderSlotRow('手動存檔槽 3', MANUAL_SLOT_KEYS[2], true)}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
         <div style="display:flex;gap:6px;">
-          ${!fromTitle ? '<button onclick="window.uiExportSaveCode()">📋 匯出存檔碼</button>' : ''}
-          <button onclick="window.uiImportSaveCode()">📥 匯入存檔碼</button>
+          ${!fromTitle ? '<button onclick="window.uiExportSaveCode()">匯出存檔碼</button>' : ''}
+          <button onclick="window.uiImportSaveCode()">匯入存檔碼</button>
         </div>
         <button onclick="window.uiCloseModal()">關閉</button>
       </div>
@@ -2817,27 +2853,27 @@ window.__startAcademyRaiserApp__ = function() {
   
   window.uiOpenGuide = () => {
     openModal(`
-      <div class="card-title" style="font-size:18px;color:var(--gold);">📘 魔導學園入學手冊（規則指南）</div>
+      <div class="card-title" style="font-size:18px;color:var(--gold);">魔導學園入學手冊（規則指南）</div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.65;max-height:66vh;overflow-y:auto;padding-right:4px;">
         <div class="fac-card">
-          <div style="font-weight:800;color:var(--accent);margin-bottom:4px;">📅 1. 賽程、黃金期與經營底線</div>
-          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+          <div style="font-weight:800;color:var(--accent);margin-bottom:4px;">1. 賽程、黃金期與經營底線</div>
+          <ul style="margin:0;padding-left:18px;color:var(--text);">
             <li>每個月固定 <b>4 週</b>：月初選擇本月伙食並進行談話，每月第 4 週開放<b>公式聯賽</b>，其餘週次可安排訓練、休息、海外修行或特殊盃賽。</li>
             <li>每位學生都有有限的<b>競技黃金期</b>；長期高疲勞過勞或在比賽中遭到 KO 都會造成額外消耗，適時休息與善用恢復道具能讓巔峰維持更久。</li>
             <li><b>破產即 GAME OVER</b>：務必控管伙食、招募與海外修行的開支，保持學園營運資金為正數。</li>
           </ul>
         </div>
         <div class="fac-card">
-          <div style="font-weight:800;color:var(--green);margin-bottom:4px;">🏋️ 2. 八圍能力、設施升級與日常互動</div>
-          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+          <div style="font-weight:800;color:var(--green);margin-bottom:4px;">2. 八圍能力、設施升級與日常互動</div>
+          <ul style="margin:0;padding-left:18px;color:var(--text);">
             <li>八圍包含 <b>HP、物攻、物防、魔攻、魔防、命中、迴避、智力</b>；訓練分為 8 項基礎輕訓與 6 項高回報重訓，會影響疲勞、情緒與體型。</li>
             <li><b>設施升級不可花錢購買</b>：唯有在聯賽奪冠時會觸發機率升級（未升級會持續累積保底機率），升級後的設施等級<b>永久保留給後續世代</b>！</li>
             <li>點擊主舞台角色閒聊、調整伙食與傾聽每月談話，能增進親密度並逐步摸清每位學生的個性與成長節奏。</li>
           </ul>
         </div>
         <div class="fac-card">
-          <div style="font-weight:800;color:var(--pink);margin-bottom:4px;">⚔️ 3. 橫向 2D 距離制戰鬥與招式熟練</div>
-          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+          <div style="font-weight:800;color:var(--pink);margin-bottom:4px;">3. 橫向 2D 距離制戰鬥與招式熟練</div>
+          <ul style="margin:0;padding-left:18px;color:var(--text);">
             <li>採 <b>60 秒限時制</b>，KO 對手即勝，時間到則依雙方剩餘 HP 比例判定勝負。</li>
             <li>戰場分為<b>近／中／遠</b>三種距離；預設自動選招，戰鬥中可<b>單擊招式按鈕即時封鎖／解鎖</b>，並下達拉近／拉遠的距離指揮（服從度受性格與親密度影響），也可隨時切換手動操控。</li>
             <li><b>智力</b>會影響體力（Guts）回復、異常狀態抗性、走神機率與主動搶佔有利距離的意識。</li>
@@ -2845,8 +2881,8 @@ window.__startAcademyRaiserApp__ = function() {
           </ul>
         </div>
         <div class="fac-card">
-          <div style="font-weight:800;color:var(--purple);margin-bottom:4px;">✨ 4. 招募、武器特質與免費 3 次導師繼承</div>
-          <ul style="margin:0;padding-left:18px;color:#cbd5e1;">
+          <div style="font-weight:800;color:var(--purple);margin-bottom:4px;">4. 招募、武器特質與免費 3 次導師繼承</div>
+          <ul style="margin:0;padding-left:18px;color:var(--text);">
             <li><b>免費招募</b>主打無武器常態角（可免費無限重刷）；<b>白銀／黃金招募</b>有機會出現自帶<b>武器特質</b>的稀有人才（附小額費用可無限重刷），且武器外觀與物魔屬性完全脫鉤！</li>
             <li>武器特質角入學即自帶「初階物理＋初階魔法」雙武器技；將兩招初階技皆磨練至 <b>Lv.5</b> 以上時，將觸發專屬事件領悟<b>進階武器奧義</b>！</li>
             <li>畢業的學生會成為<b>免費導師（每位限指導 3 屆新生）</b>，於新生入學時一次完成底蘊、指定招式（若新生已有同招則直接繼承熟練度）與武器特質繼承。</li>
@@ -2854,14 +2890,14 @@ window.__startAcademyRaiserApp__ = function() {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-        <button class="btn-primary" onclick="window.uiCloseModal()">✅ 我明白了</button>
+        <button class="btn-primary" onclick="window.uiCloseModal()">我明白了</button>
       </div>
     `);
   };
 
   window.uiOpenSettings = () => {
     openModal(`
-      <div class="card-title" style="font-size:17px;color:var(--accent);">⚙️ 遊戲設定（SETTINGS）</div>
+      <div class="card-title" style="font-size:17px;color:var(--accent);">遊戲設定（SETTINGS）</div>
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span>預設戰鬥倍速</span>
@@ -2901,11 +2937,11 @@ window.__startAcademyRaiserApp__ = function() {
         </label>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-        <button onclick="window.uiExportSaveCode()">📋 匯出存檔碼</button>
-        <button onclick="window.uiImportSaveCode()">📥 匯入存檔碼</button>
+        <button onclick="window.uiExportSaveCode()">匯出存檔碼</button>
+        <button onclick="window.uiImportSaveCode()">匯入存檔碼</button>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:8px;">
-        <button class="btn-danger" onclick="window.uiHardReset()">🗑️ 清除存檔並重開</button>
+        <button class="btn-danger" onclick="window.uiHardReset()">清除存檔並重開</button>
         <button class="btn-primary" onclick="window.uiCloseModal()">完成關閉</button>
       </div>
     `);
