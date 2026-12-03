@@ -1,13 +1,13 @@
 {
-  "version": "v5.3",
-  "note": "將對應的 .mp3 或 .ogg 音檔放入 assets/bgm/ 即可自動播放；未放入的曲目會自動回落至 fallback 或保持靜音，不會報錯。",
+  "version": "v6.4",
+  "note": "雙曲目精簡配置：日常／標題／訓練／商店／修行／典禮共用 bgm_dorm.mp3，一般對戰與王牌宿敵共用 bgm_battle.mp3（預設靜音，可於頂欄或設定開啟）。若日後想為特定場景加上獨立曲目，直接修改該場景的 file 路徑即可。",
   "defaultVolume": 0.45,
   "fadeMs": 420,
   "tracks": {
     "title": {
-      "file": "assets/bgm/bgm_title.mp3",
+      "file": "assets/bgm/bgm_dorm.mp3",
       "label": "標題與開學",
-      "fallback": "dorm"
+      "fallback": null
     },
     "dorm": {
       "file": "assets/bgm/bgm_dorm.mp3",
@@ -15,19 +15,19 @@
       "fallback": null
     },
     "training": {
-      "file": "assets/bgm/bgm_training.mp3",
+      "file": "assets/bgm/bgm_dorm.mp3",
       "label": "訓練與設施",
-      "fallback": "dorm"
+      "fallback": null
     },
     "shop": {
-      "file": "assets/bgm/bgm_shop.mp3",
+      "file": "assets/bgm/bgm_dorm.mp3",
       "label": "商店街與造型店",
-      "fallback": "dorm"
+      "fallback": null
     },
     "expedition": {
-      "file": "assets/bgm/bgm_expedition.mp3",
+      "file": "assets/bgm/bgm_dorm.mp3",
       "label": "海外交流修行",
-      "fallback": "training"
+      "fallback": null
     },
     "battle": {
       "file": "assets/bgm/bgm_battle.mp3",
@@ -35,14 +35,14 @@
       "fallback": null
     },
     "boss": {
-      "file": "assets/bgm/bgm_boss.mp3",
+      "file": "assets/bgm/bgm_battle.mp3",
       "label": "王牌宿敵／高階決戰",
-      "fallback": "battle"
+      "fallback": null
     },
     "ceremony": {
-      "file": "assets/bgm/bgm_ceremony.mp3",
+      "file": "assets/bgm/bgm_dorm.mp3",
       "label": "畢業典禮與殿堂結局",
-      "fallback": "title"
+      "fallback": null
     }
   }
 }

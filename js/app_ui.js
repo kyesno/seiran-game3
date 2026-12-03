@@ -185,11 +185,11 @@ window.__startAcademyRaiserApp__ = function() {
 
   const SAVE_KEY = 'academy_raiser_save_v24';
   const SETTINGS_KEY = 'academy_raiser_settings_v24';
-  let settings = { battleSpeed: 1, showCutIn: true, screenShake: true, autoSave: true, sfxEnabled: true, bgmEnabled: true, bgmVolume: 0.45, defaultAutoPilot: false };
+  let settings = { battleSpeed: 1, showCutIn: true, screenShake: true, autoSave: true, sfxEnabled: true, bgmEnabled: false, bgmVolume: 0.45, defaultAutoPilot: false };
   const BGM = new window.BGMManager(B.bgmManifest || {});
   function syncBgmSettings() {
     BGM.setVolume(typeof settings.bgmVolume === 'number' ? settings.bgmVolume : 0.45);
-    BGM.setEnabled(settings.bgmEnabled !== false);
+    BGM.setEnabled(!!settings.bgmEnabled);
   }
   function updateSceneBgm(explicitKey) {
     if (explicitKey) { BGM.play(explicitKey); return; }
@@ -292,7 +292,6 @@ window.__startAcademyRaiserApp__ = function() {
     syncBgmSettings();
     initTabHandlers();
     refreshTitleScreenInfo();
-    updateSceneBgm('title');
     updateSceneBgm('title');
     const loader = document.getElementById('bootLoader');
     if (loader) {
@@ -753,7 +752,7 @@ window.__startAcademyRaiserApp__ = function() {
     if (engine.inventory.expedition_pass > 0) chips.push(`<span class="chip" style="color:var(--purple);">半價券 ×${engine.inventory.expedition_pass}</span>`);
     if (engine.inventory.style_ticket > 0) chips.push(`<span class="chip" style="color:var(--pink);">造型券 ×${engine.inventory.style_ticket}</span>`);
     chips.push(`<button class="top-icon-btn" onclick="window.uiToggleSfx()" title="音效開關">${settings.sfxEnabled?'🔊':'🔇'}</button>`);
-    chips.push(`<button class="top-icon-btn" onclick="window.uiToggleBgm()" title="音樂開關">${settings.bgmEnabled!==false?'🎵':'🔕'}</button>`);
+    chips.push(`<button class="top-icon-btn" onclick="window.uiToggleBgm()" title="音樂開關">${settings.bgmEnabled?'🎵':'🔕'}</button>`);
     chips.push(`<button style="padding:4px 9px;font-size:12px;border-color:var(--accent);" onclick="window.uiOpenSaveSlots(false)">存／讀檔</button>`);
     chips.push(`<button style="padding:4px 9px;font-size:12px;border-color:var(--gold);" onclick="window.uiOpenGuide()">規則手冊</button>`);
     chips.push(`<button style="padding:4px 9px;font-size:12px;" onclick="window.uiOpenSettings()">設定</button>`);
@@ -2921,7 +2920,7 @@ window.__startAcademyRaiserApp__ = function() {
         </label>
         <label style="display:flex;justify-content:space-between;align-items:center;">
           <span>場景背景音樂（BGM）</span>
-          <input type="checkbox" ${settings.bgmEnabled!==false?'checked':''} onchange="window.uiSetSetting('bgmEnabled',this.checked)" />
+          <input type="checkbox" ${settings.bgmEnabled?'checked':''} onchange="window.uiSetSetting('bgmEnabled',this.checked)" />
         </label>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
           <span>音樂音量（${Math.round((settings.bgmVolume ?? 0.45) * 100)}%）</span>
@@ -2951,12 +2950,13 @@ window.__startAcademyRaiserApp__ = function() {
     settings.defaultAutoPilot = !!flag;
     saveSettings();
   };
-  window.uiToggleBgm = () => { settings.bgmEnabled = !(settings.bgmEnabled !== false); saveSettings(); syncBgmSettings(); renderTopBar(); };
+  window.uiToggleBgm = () => { settings.bgmEnabled = !settings.bgmEnabled; saveSettings(); syncBgmSettings(); renderTopBar(); };
   window.uiSetBgmVolume = (v) => { settings.bgmVolume = clamp(Number(v), 0, 1); saveSettings(); BGM.setVolume(settings.bgmVolume); };
   window.uiSetSetting = (k, v) => {
     settings[k] = v;
     if (k === 'battleSpeed') battleSpeed = v;
     if (k === 'bgmEnabled' || k === 'bgmVolume') syncBgmSettings();
+    if (k === 'bgmEnabled' || k === 'sfxEnabled') renderTopBar();
     saveSettings();
     window.uiOpenSettings();
   };

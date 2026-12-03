@@ -5,11 +5,12 @@
   class BGMManager {
     constructor(manifest) {
       this.manifest = manifest || { defaultVolume: 0.45, fadeMs: 400, tracks: {} };
-      this.enabled = true;
+      this.enabled = false;
       this.volume = typeof this.manifest.defaultVolume === 'number' ? this.manifest.defaultVolume : 0.45;
       this.fadeMs = typeof this.manifest.fadeMs === 'number' ? this.manifest.fadeMs : 400;
       this.unlocked = false;
       this.currentKey = null;
+      this.currentFile = null;
       this.desiredKey = null;
       this.currentAudio = null;
       this.missingFiles = new Set();
@@ -82,7 +83,8 @@
         this.stop();
         return;
       }
-      if (!forceRestart && this.currentKey === resolved.key && this.currentAudio && !this.currentAudio.paused) {
+      if (!forceRestart && this.currentFile === resolved.file && this.currentAudio && !this.currentAudio.paused) {
+        this.currentKey = resolved.key;
         return;
       }
       if (!this.unlocked) {
@@ -99,6 +101,7 @@
       }
       const prevAudio = this.currentAudio;
       this.currentKey = resolved.key;
+      this.currentFile = resolved.file;
 
       const nextAudio = new Audio();
       nextAudio.loop = true;
@@ -111,6 +114,7 @@
         if (this.currentAudio === nextAudio) {
           this.currentAudio = null;
           this.currentKey = null;
+          this.currentFile = null;
         }
         if (resolved.fallback) {
           const fb = this._resolveTrack(resolved.fallback);
@@ -160,6 +164,7 @@
         this.currentAudio = null;
       }
       this.currentKey = null;
+      this.currentFile = null;
     }
   }
 
