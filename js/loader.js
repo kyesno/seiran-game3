@@ -40,7 +40,8 @@
         skills,
         assetsManifest,
         bgmManifest,
-        dialogues
+        dialogues,
+        shopkeeper
       ] = await Promise.all([
         fetchJson('data/anchors.json'),
         fetchJson('data/facilities.json'),
@@ -51,7 +52,8 @@
         fetchJson('data/skills.json'),
         fetchJson('data/assets_manifest.json'),
         fetchJson('data/bgm_manifest.json').catch(() => ({ defaultVolume: 0.45, fadeMs: 400, tracks: {} })),
-        fetchJson('data/dialogues.json').catch(() => ({}))
+        fetchJson('data/dialogues.json').catch(() => ({})),
+        fetchJson('data/shopkeeper.json').catch(() => null)
       ]);
 
       const assets = {};
@@ -73,7 +75,8 @@
         skills,
         assets,
         bgmManifest,
-        dialogues
+        dialogues,
+        shopkeeper
       };
 
       updateBootProgress(25, '初始化紙娃娃與戰場引擎...');

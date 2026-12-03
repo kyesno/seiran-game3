@@ -495,6 +495,26 @@
       return text;
     }
 
+    getTryOnDialogue(kind, id, student, vars) {
+      const s = student || this.student;
+      if (!s || !this.dialogues) return null;
+      const specials = this.dialogues.tryOnSpecials;
+      const spKey = `${s.personalityKey}:${id}`;
+      if (specials && specials[spKey]) {
+        const sp = specials[spKey];
+        return Array.isArray(sp) ? pick(sp, this.rng) : sp;
+      }
+      if (kind === 'hairColor') {
+        return this.getDialogueLine('tryOn.hairColor', s, vars);
+      }
+      const grp = this.dialogues.styleGroups && this.dialogues.styleGroups[id];
+      if (grp) {
+        const grpLine = this.getDialogueLine(`tryOn.${grp}`, s, vars);
+        if (grpLine) return grpLine;
+      }
+      return this.getDialogueLine('tryOn.outfit', s, vars);
+    }
+
     getGrowthPhaseInfo(student) {
       const s = student || this.student;
       if (!s) return { label: '-', multA: 1, multB: 1, isGolden: false, isBurst: false };

@@ -29,6 +29,7 @@ $bgmManifest = $parsedData['bgm_manifest.json']
 $anchors = $parsedData['anchors.json']
 $mealsShop = $parsedData['meals_shop.json']
 $dialogues = $parsedData['dialogues.json']
+$shopkeeper = $parsedData['shopkeeper.json']
 
 # 2. Check assets_manifest.json vs disk
 $manifestSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -161,6 +162,14 @@ if ($dialogues -and $dialogues.voices) {
         $errors.Add("dialogues.json 性格 '$pk' 缺少欄位: $slot")
       }
     }
+    foreach ($sg in @('sporty','formal','fantasy','stealth')) {
+      if (-not ($v.tryOn -and $v.tryOn.$sg)) {
+        $errors.Add("dialogues.json 性格 '$pk' 的 tryOn 缺少風格分組: $sg")
+      }
+    }
+  }
+  if (-not $dialogues.styleGroups) {
+    $errors.Add("dialogues.json 缺少 styleGroups 對照表")
   }
   if ($anchors -and $anchors.weapons) {
     foreach ($w in $anchors.weapons) {
@@ -172,6 +181,42 @@ if ($dialogues -and $dialogues.voices) {
   Write-Host "[OK] 角色語氣與武器對話檢查完成 ($($reqPersonas.Count) 種性格)" -ForegroundColor Green
 } else {
   $errors.Add("data/dialogues.json 缺少 voices 設定")
+}
+
+# 4c. Check shopkeeper.json
+if ($shopkeeper -and $shopkeeper.appearance -and $shopkeeper.dialogues) {
+  $ap = $shopkeeper.appearance
+  if (-not $manifestSet.Contains("outfits/$($ap.outfit)/outfit_$($ap.outfit)_idle.png")) {
+    $errors.Add("shopkeeper.json appearance.outfit '$($ap.outfit)' 未登錄於 assets_manifest.json")
+  }
+  foreach ($part in @('back','front')) {
+    if (-not $manifestSet.Contains("hairs/hair_$($ap.hair)_$part.png")) {
+      $errors.Add("shopkeeper.json appearance.hair '$($ap.hair)' 缺少 $part 素材")
+    }
+  }
+  $reqSkBuckets = @('firstMeet','enterShop','enterMeal','sleep','poke','meals','items','tryOn','buyStyle')
+  foreach ($bk in $reqSkBuckets) {
+    if (-not $shopkeeper.dialogues.$bk) {
+      $errors.Add("shopkeeper.json dialogues 缺少欄位: $bk")
+    }
+  }
+  $skTry = $shopkeeper.dialogues.tryOn
+  if ($mealsShop) {
+    foreach ($so in $mealsShop.styleOutfits) {
+      if (-not ($skTry.byOutfit -and $skTry.byOutfit.($so.id))) { $errors.Add("shopkeeper.json tryOn.byOutfit 缺少服裝: $($so.id)") }
+      if ($dialogues -and $dialogues.styleGroups -and -not $dialogues.styleGroups.($so.id)) { $errors.Add("dialogues.json styleGroups 缺少服裝: $($so.id)") }
+    }
+    foreach ($sh in $mealsShop.styleHairs) {
+      if (-not ($skTry.byHair -and $skTry.byHair.($sh.id))) { $errors.Add("shopkeeper.json tryOn.byHair 缺少髮型: $($sh.id)") }
+      if ($dialogues -and $dialogues.styleGroups -and -not $dialogues.styleGroups.($sh.id)) { $errors.Add("dialogues.json styleGroups 缺少髮型: $($sh.id)") }
+    }
+  }
+  for ($ci = 0; $ci -lt 8; $ci++) {
+    if (-not ($skTry.byColor -and $skTry.byColor."$ci")) { $errors.Add("shopkeeper.json tryOn.byColor 缺少髮色: $ci") }
+  }
+  Write-Host "[OK] 看板店員資料檢查完成 ($($shopkeeper.name))" -ForegroundColor Green
+} else {
+  $errors.Add("data/shopkeeper.json 缺少 appearance 或 dialogues 設定")
 }
 
 # 5. Version consistency check between index.html and README.md

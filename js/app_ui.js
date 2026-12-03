@@ -158,6 +158,105 @@ window.__startAcademyRaiserApp__ = function() {
   let vnExprOverride = null;
   let stageBubbleText = '';
   let stageBubbleTimer = 0;
+  const SHIROSAKI_DATA = B.shopkeeper || {};
+  const SHIROSAKI_APPEAR = Object.assign({ outfit: 'sailor', hair: 'long_straight', hairColorIdx: 6, defaultExpr: 'stun' }, SHIROSAKI_DATA.appearance || {});
+  const shirosaki = {
+    wasVisible: false,
+    expr: SHIROSAKI_APPEAR.defaultExpr || 'stun',
+    pose: 'idle',
+    reactTimer: 0,
+    idleTimer: 0,
+    asleep: false,
+    hopTimer: 0,
+    rapidClicks: 0,
+    lastClickTs: 0,
+    bubbleText: '',
+    bubbleTimer: 0,
+    farewellTimer: 0,
+    lastLine: '',
+    lastBox: null,
+    lastFrameTs: 0
+  };
+  function isShirosakiSceneActive() {
+    return !!(!battle && !isTitleScreen && engine && engine.student && drawerOpen && (activeTab === 'shop' || !!engine.pendingMonthlyMeeting));
+  }
+  function pickShirosakiLine(arr) {
+    if (!Array.isArray(arr) || arr.length === 0) return '';
+    const pool = (arr.length > 1 && shirosaki.lastLine) ? arr.filter(x => x !== shirosaki.lastLine) : arr;
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || arr[0];
+    shirosaki.lastLine = chosen;
+    return chosen;
+  }
+  function shirosakiReact(line, expr, pose, reactDur, bubbleDur) {
+    if (!line) return;
+    shirosaki.expr = expr || SHIROSAKI_APPEAR.defaultExpr || 'stun';
+    shirosaki.pose = pose || 'idle';
+    shirosaki.reactTimer = reactDur || 2.8;
+    shirosaki.idleTimer = 0;
+    shirosaki.asleep = false;
+    shirosaki.bubbleText = line;
+    shirosaki.bubbleTimer = bubbleDur || 4.4;
+  }
+  function onShirosakiEnter(mode) {
+    const d = SHIROSAKI_DATA.dialogues || {};
+    const s = engine && engine.student;
+    shirosaki.idleTimer = 0;
+    shirosaki.asleep = false;
+    shirosaki.farewellTimer = 0;
+    shirosaki.rapidClicks = 0;
+    if (markTipSeen('metShirosaki')) {
+      shirosakiReact(pickShirosakiLine(d.firstMeet), 'stun', 'idle', 3.2, 5.8);
+      return;
+    }
+    const twinO = !!(s && s.outfit === SHIROSAKI_APPEAR.outfit);
+    const twinH = !!(s && s.hair === SHIROSAKI_APPEAR.hair);
+    if (mode === 'meal') {
+      const em = d.enterMeal || {};
+      if ((twinO || twinH) && em.twinning) { shirosakiReact(pickShirosakiLine(em.twinning), 'normal', 'idle', 2.8, 4.6); return; }
+      if (s && s.fatigue >= 55 && em.highFatigue) { shirosakiReact(pickShirosakiLine(em.highFatigue), 'stun', 'idle', 2.6, 4.5); return; }
+      if (s && s.bodyType >= 66 && em.bodyHeavy) { shirosakiReact(pickShirosakiLine(em.bodyHeavy), 'stun', 'idle', 2.6, 4.5); return; }
+      if (s && s.bodyType <= 34 && em.bodySlim) { shirosakiReact(pickShirosakiLine(em.bodySlim), 'stun', 'idle', 2.6, 4.5); return; }
+      shirosakiReact(pickShirosakiLine(em.default), 'stun', 'idle', 2.4, 4.2);
+      return;
+    }
+    const es = d.enterShop || {};
+    if (twinO && twinH && es.twinningBoth) { shirosakiReact(pickShirosakiLine(es.twinningBoth), 'hurt', 'raise', 3.0, 4.8); return; }
+    if (twinO && es.twinningOutfit) { shirosakiReact(pickShirosakiLine(es.twinningOutfit), 'normal', 'idle', 2.8, 4.5); return; }
+    if (twinH && es.twinningHair) { shirosakiReact(pickShirosakiLine(es.twinningHair), 'normal', 'idle', 2.8, 4.5); return; }
+    if (s && s.fatigue >= 55 && es.highFatigue) { shirosakiReact(pickShirosakiLine(es.highFatigue), 'stun', 'idle', 2.6, 4.6); return; }
+    if (s && s.bodyType >= 66 && es.bodyHeavy) { shirosakiReact(pickShirosakiLine(es.bodyHeavy), 'stun', 'idle', 2.6, 4.5); return; }
+    if (s && s.bodyType <= 34 && es.bodySlim) { shirosakiReact(pickShirosakiLine(es.bodySlim), 'stun', 'idle', 2.6, 4.5); return; }
+    if (engine && engine.gold >= 2200 && es.richPitch && Math.random() < 0.45) {
+      shirosakiReact(pickShirosakiLine(es.richPitch), 'fierce', 'raise', 2.8, 4.8);
+      return;
+    }
+    shirosakiReact(pickShirosakiLine(es.default), 'stun', 'idle', 2.4, 4.2);
+  }
+  function pokeShirosaki() {
+    const d = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.poke) || {};
+    const now = performance.now();
+    SFX.train();
+    shirosaki.hopTimer = 0.34;
+    shirosaki.rapidClicks = (now - shirosaki.lastClickTs < 2400) ? (shirosaki.rapidClicks + 1) : 1;
+    shirosaki.lastClickTs = now;
+    if (shirosaki.asleep) {
+      shirosaki.rapidClicks = 0;
+      shirosakiReact(pickShirosakiLine(d.wakeUp) || '「唔哇！？我沒睡！！」', 'hurt', 'raise', 2.8, 4.4);
+      return;
+    }
+    if (shirosaki.rapidClicks >= 3) {
+      shirosakiReact(pickShirosakiLine(d.harassed) || '「別、別一直戳我啦！」', 'hurt', 'hurt', 2.8, 4.4);
+      return;
+    }
+    const r = Math.random();
+    if (r < 0.16 && d.normalRare) {
+      shirosakiReact(pickShirosakiLine(d.normalRare), 'normal', 'idle', 3.0, 5.2);
+    } else if (r < 0.40 && d.complaintFierce) {
+      shirosakiReact(pickShirosakiLine(d.complaintFierce), 'fierce', 'raise', 2.8, 4.8);
+    } else {
+      shirosakiReact(pickShirosakiLine(d.casual) || '「…歡迎光臨。」', 'stun', 'idle', 2.5, 4.6);
+    }
+  }
   let lastTrainedFacId = null;
   let keepTrainDrawerOpen = true;
   const heldKeys = new Set();
@@ -430,6 +529,50 @@ window.__startAcademyRaiserApp__ = function() {
           ctx.fillRect(0, 0, w, h);
         }
 
+        const dt = shirosaki.lastFrameTs ? clamp((ts - shirosaki.lastFrameTs) / 1000, 0, 0.05) : 0.016;
+        shirosaki.lastFrameTs = ts;
+        const sceneActive = isShirosakiSceneActive();
+        if (sceneActive && !shirosaki.wasVisible) {
+          onShirosakiEnter(engine.pendingMonthlyMeeting ? 'meal' : 'shop');
+        } else if (!sceneActive && shirosaki.wasVisible && shirosaki.farewellTimer <= 0) {
+          shirosaki.bubbleTimer = 0;
+          shirosaki.lastBox = null;
+          shirosaki.asleep = false;
+          shirosaki.idleTimer = 0;
+          shirosaki.expr = SHIROSAKI_APPEAR.defaultExpr || 'stun';
+          shirosaki.pose = 'idle';
+        }
+        shirosaki.wasVisible = sceneActive;
+        const shirosakiVisible = sceneActive || shirosaki.farewellTimer > 0;
+        if (shirosakiVisible) {
+          if (!sceneActive && shirosaki.farewellTimer > 0) {
+            shirosaki.farewellTimer = Math.max(0, shirosaki.farewellTimer - dt);
+          }
+          if (shirosaki.hopTimer > 0) shirosaki.hopTimer = Math.max(0, shirosaki.hopTimer - dt);
+          if (shirosaki.reactTimer > 0) {
+            shirosaki.reactTimer = Math.max(0, shirosaki.reactTimer - dt);
+            if (shirosaki.reactTimer === 0 && !shirosaki.asleep) {
+              shirosaki.expr = SHIROSAKI_APPEAR.defaultExpr || 'stun';
+              shirosaki.pose = 'idle';
+            }
+          }
+          if (shirosaki.bubbleTimer > 0) shirosaki.bubbleTimer = Math.max(0, shirosaki.bubbleTimer - dt);
+          if (sceneActive && !shirosaki.asleep) {
+            shirosaki.idleTimer += dt;
+            if (shirosaki.idleTimer >= 10.0) {
+              shirosaki.asleep = true;
+              shirosaki.expr = 'sleep';
+              shirosaki.pose = 'idle';
+              shirosaki.reactTimer = 0;
+              const sleepLines = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.sleep) || ['「呼…帳本寫不完了…💤」'];
+              shirosaki.bubbleText = pickShirosakiLine(sleepLines);
+              shirosaki.bubbleTimer = 5.0;
+            }
+          }
+        } else {
+          shirosaki.lastBox = null;
+        }
+
         const bob = stageSleep ? 0 : Math.sin(ts / 450) * 3;
         const scale = (h / 520) * 0.88;
         const mId = engine.getMoodState(s.mood).id;
@@ -442,12 +585,57 @@ window.__startAcademyRaiserApp__ = function() {
           hairColorIdx: previewHairColor !== null ? previewHairColor : s.hairColorIdx
         });
         const isPortraitDrawer = !!(drawerOpen && window.innerWidth <= 760 && window.innerHeight > window.innerWidth);
-        const targetXRatio = isPortraitDrawer ? 0.50 : (drawerOpen ? 0.36 : 0.54);
+        const cRect = canvas.getBoundingClientRect();
+        const dprX = w / Math.max(1, cRect.width);
+        const dprY = h / Math.max(1, cRect.height);
+        let safeLeftCss = cRect.width * 0.05;
+        let safeRightCss = cRect.width * 0.92;
+        if (!isPortraitDrawer && shirosakiVisible) {
+          const hudEl = document.getElementById('studentCard');
+          const drwEl = document.getElementById('sideDrawer');
+          if (hudEl && hudEl.offsetWidth > 0) {
+            safeLeftCss = clamp(hudEl.getBoundingClientRect().right - cRect.left + 10, cRect.width * 0.04, cRect.width * 0.34);
+          }
+          if (drawerOpen && drwEl && drwEl.offsetWidth > 0) {
+            safeRightCss = clamp(drwEl.getBoundingClientRect().left - cRect.left - 10, safeLeftCss + 190, cRect.width * 0.95);
+          }
+        }
+        const safeSpanCss = Math.max(180, safeRightCss - safeLeftCss);
+        const targetXRatio = isPortraitDrawer
+          ? (shirosakiVisible ? 0.33 : 0.50)
+          : (shirosakiVisible ? ((safeLeftCss + safeSpanCss * 0.30) / Math.max(1, cRect.width)) : (drawerOpen ? 0.36 : 0.54));
         stageCharXRatio += (targetXRatio - stageCharXRatio) * 0.14;
         const charGroundY = isPortraitDrawer ? (h * 0.41) : (h * 0.84);
         const dollSc = isPortraitDrawer
           ? Math.min((h * 0.34) / 370, (w / 390) * 0.62)
           : Math.min((h / 520) * 0.78, (w / 700) * 0.82);
+
+        let shiroDrawX = 0, shiroDrawY = 0, shiroSc = dollSc * 0.88;
+        if (shirosakiVisible) {
+          shiroDrawX = isPortraitDrawer
+            ? (w * 0.72)
+            : (((safeLeftCss + safeSpanCss * 0.76) / Math.max(1, cRect.width)) * w);
+          const hopOffset = shirosaki.hopTimer > 0 ? (-Math.sin((shirosaki.hopTimer / 0.34) * Math.PI) * 26 * (h / 520)) : 0;
+          const shiroBob = shirosaki.asleep ? Math.sin(ts / 900) * 1.4 : Math.sin((ts + 600) / 480) * 2.4;
+          shiroDrawY = (charGroundY - (isPortraitDrawer ? 3 : 6)) + shiroBob + hopOffset;
+          const shiroDoll = {
+            outfit: SHIROSAKI_APPEAR.outfit,
+            hair: SHIROSAKI_APPEAR.hair,
+            hairColorIdx: SHIROSAKI_APPEAR.hairColorIdx
+          };
+          ctx.save();
+          if (!sceneActive && shirosaki.farewellTimer < 0.4) {
+            ctx.globalAlpha = clamp(shirosaki.farewellTimer / 0.4, 0, 1);
+          }
+          drawDollOnCtx(ctx, shiroDoll, shirosaki.pose, shirosaki.expr, shiroDrawX, shiroDrawY, shiroSc, -1, null, false, ts / 1000);
+          ctx.restore();
+          shirosaki.lastBox = {
+            left: (shiroDrawX - 85 * shiroSc) / dprX,
+            right: (shiroDrawX + 85 * shiroSc) / dprX,
+            top: (shiroDrawY - 420 * shiroSc) / dprY,
+            bottom: shiroDrawY / dprY
+          };
+        }
 
         const drawPose = isStudioActive ? (studioState.sleep ? 'ko' : studioState.pose) : (stageSleep ? 'ko' : stagePose);
         const drawExpr = isStudioActive ? (studioState.sleep ? 'sleep' : studioState.expr) : expr;
@@ -509,6 +697,44 @@ window.__startAcademyRaiserApp__ = function() {
           ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
           lines.forEach((ln, li) => {
             ctx.fillText(ln, bx, by - boxH/2 + 22 + li * 21);
+          });
+          ctx.restore();
+        }
+
+        // Draw Shirosaki's Speech Bubble right above her head!
+        if (shirosakiVisible && shirosaki.bubbleTimer > 0 && shirosaki.bubbleText) {
+          ctx.save();
+          const fadeOut = (!sceneActive && shirosaki.farewellTimer < 0.4) ? (shirosaki.farewellTimer / 0.4) : 1.0;
+          ctx.globalAlpha = Math.min(fadeOut, shirosaki.bubbleTimer < 0.4 ? (shirosaki.bubbleTimer / 0.4) : 0.96);
+          ctx.font = 'bold 13.5px "Noto Sans TC", sans-serif';
+          const sLines = [];
+          let sCur = '';
+          for (const ch of shirosaki.bubbleText) {
+            sCur += ch;
+            if (sCur.length >= 17) { sLines.push(sCur); sCur = ''; }
+          }
+          if (sCur) sLines.push(sCur);
+          const sMaxW = Math.min(285, Math.max(140, ...sLines.map(l => ctx.measureText(l).width)) + 24);
+          const sBoxH = sLines.length * 19 + 16;
+          const minBx = isPortraitDrawer ? (sMaxW / 2 + 8) : Math.max(sMaxW / 2 + 8, safeLeftCss * dprX + sMaxW / 2 + 6);
+          const maxBx = isPortraitDrawer ? (w - sMaxW / 2 - 8) : Math.min(w - sMaxW / 2 - 8, safeRightCss * dprX - sMaxW / 2 - 6);
+          const sBx = (minBx <= maxBx) ? clamp(shiroDrawX, minBx, maxBx) : clamp(shiroDrawX, sMaxW / 2 + 8, w - sMaxW / 2 - 8);
+          const sBy = isPortraitDrawer
+            ? Math.max(66, Math.min(h * 0.20, shiroDrawY - shiroSc * 380))
+            : clamp(shiroDrawY - shiroSc * 430, 88, h * 0.34);
+          ctx.fillStyle = '#fffbeb';
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.roundRect(sBx - sMaxW / 2, sBy - sBoxH / 2, sMaxW, sBoxH, 13); ctx.fill(); ctx.stroke();
+          const tailX = clamp(shiroDrawX, sBx - sMaxW / 2 + 18, sBx + sMaxW / 2 - 18);
+          ctx.beginPath();
+          ctx.moveTo(tailX - 9, sBy + sBoxH / 2 - 1);
+          ctx.lineTo(tailX, sBy + sBoxH / 2 + 12);
+          ctx.lineTo(tailX + 9, sBy + sBoxH / 2 - 1);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#1e293b'; ctx.textAlign = 'center';
+          sLines.forEach((ln, li) => {
+            ctx.fillText(ln, sBx, sBy - sBoxH / 2 + 20 + li * 19);
           });
           ctx.restore();
         }
@@ -662,6 +888,7 @@ window.__startAcademyRaiserApp__ = function() {
       return;
     }
     activeTab = tab;
+    if (tab !== 'shop') shirosaki.farewellTimer = 0;
     drawerOpen = true; if (typeof window.uiToggleMobileHud === 'function') window.uiToggleMobileHud(false);
     previewOutfit = null; previewHair = null; previewHairColor = null;
     if (stageTimer <= 0) {
@@ -687,6 +914,7 @@ window.__startAcademyRaiserApp__ = function() {
   window.uiCloseDrawer = () => {
     if (engine && engine.pendingMonthlyMeeting) return; // must pick monthly meal first!
     drawerOpen = false;
+    shirosaki.farewellTimer = 0;
     previewOutfit = null; previewHair = null; previewHairColor = null;
     syncDrawerDOM();
     renderTryOnBanner();
@@ -2176,6 +2404,17 @@ window.__startAcademyRaiserApp__ = function() {
       const mealTier = meal.cost <= 80 ? 'frugal' : (meal.cost >= 320 ? 'luxury' : 'normal');
       vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('meal.' + mealTier, engine.student, { meal: meal.name }))
         || `「這個月吃【${meal.name}】！好，我們開始本月的訓練計畫吧！」`;
+      const md = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.meals) || {};
+      let mKey = 'standard', mExpr = 'happy', mPose = 'idle';
+      if (meal.id === 'toast_crust') { mKey = 'toast_crust'; mExpr = 'hurt'; mPose = 'hurt'; }
+      else if (meal.id === 'porridge') { mKey = 'porridge'; mExpr = 'stun'; }
+      else if (meal.cost >= 600) { mKey = 'luxury'; mExpr = 'happy'; mPose = 'raise'; }
+      else if (['light_salad', 'protein_bento', 'matcha_zen'].includes(meal.id)) { mKey = 'diet'; mExpr = 'stun'; }
+      const mLine = pickShirosakiLine(md[mKey] || md.standard);
+      if (mLine) {
+        shirosakiReact(mLine, mExpr, mPose, 2.8, 3.0);
+        shirosaki.farewellTimer = 2.8;
+      }
     }
     renderAll();
   };
@@ -2275,7 +2514,16 @@ window.__startAcademyRaiserApp__ = function() {
     startBattleView(p.ambushOpp);
   };
 
-  window.uiBuyItem = (id) => { engine.buyItem(id); renderAll(); };
+  window.uiBuyItem = (id) => {
+    if (!engine.buyItem(id)) return;
+    SFX.train();
+    const idg = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.items) || {};
+    const iLine = pickShirosakiLine(idg[id] || idg.default);
+    if (iLine) {
+      shirosakiReact(iLine, id === 'trait_charm' ? 'fierce' : 'happy', 'raise', 2.8, 4.4);
+    }
+    renderAll();
+  };
 
   window.uiOpenQuickItems = () => {
     if (isChoiceBlocked() || !engine.student) return;
@@ -2351,18 +2599,38 @@ window.__startAcademyRaiserApp__ = function() {
     const s = engine.student;
     if (!s) return;
     const owned = kind === 'outfit' ? s.ownedOutfits : s.ownedHairs;
+    const td = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.tryOn) || {};
     if (owned.includes(id)) {
       previewOutfit = null; previewHair = null; previewHairColor = null;
       engine.buyOrEquipStyle(kind, id);
+      if (kind === 'outfit' && id === SHIROSAKI_APPEAR.outfit && td.twinningOutfit) {
+        shirosakiReact(pickShirosakiLine(td.twinningOutfit), 'normal', 'idle', 2.8, 4.4);
+      } else if (kind === 'hair' && id === SHIROSAKI_APPEAR.hair && td.twinningHair) {
+        shirosakiReact(pickShirosakiLine(td.twinningHair), 'normal', 'idle', 2.8, 4.4);
+      }
       renderTryOnBanner(); renderAll();
     } else {
       previewHairColor = null;
       if (kind === 'outfit') { previewOutfit = id; previewHair = null; }
       else { previewHair = id; previewOutfit = null; }
       stageBg = 'backgrounds/bg_shop_street.jpg';
-      vnSpeakerTxt = `👗 商店街試穿間`;
-      vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('tryOn.outfit', s))
+      vnSpeakerTxt = `👗 ${s.name}（試穿中）`;
+      vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue(kind, id, s))
+        || (engine.getDialogueLine && engine.getDialogueLine('tryOn.outfit', s))
         || `「教練，這套穿起來好看嗎？喜歡的話按上方確認購買喔！」`;
+      const itemEntry = (kind === 'outfit') ? (td.byOutfit && td.byOutfit[id]) : (td.byHair && td.byHair[id]);
+      if (itemEntry) {
+        const sLine = typeof itemEntry === 'string' ? itemEntry : (Array.isArray(itemEntry) ? pickShirosakiLine(itemEntry) : itemEntry.line);
+        const sExpr = (itemEntry && !Array.isArray(itemEntry) && itemEntry.expr) ? itemEntry.expr : 'happy';
+        if (sLine) shirosakiReact(sLine, sExpr, 'idle', 2.8, 4.5);
+      } else if (kind === 'outfit' && id === SHIROSAKI_APPEAR.outfit && td.twinningOutfit) {
+        shirosakiReact(pickShirosakiLine(td.twinningOutfit), 'normal', 'idle', 2.8, 4.4);
+      } else if (kind === 'hair' && id === SHIROSAKI_APPEAR.hair && td.twinningHair) {
+        shirosakiReact(pickShirosakiLine(td.twinningHair), 'normal', 'idle', 2.8, 4.4);
+      } else {
+        const tLine = pickShirosakiLine(kind === 'outfit' ? td.outfit : td.hair);
+        if (tLine) shirosakiReact(tLine, 'happy', 'idle', 2.6, 4.2);
+      }
       renderTryOnBanner(); renderHub(); renderStageBadges();
     }
   };
@@ -2371,25 +2639,44 @@ window.__startAcademyRaiserApp__ = function() {
     if (!s) return;
     const idx = Number(colorIdx);
     const ownedCols = Array.isArray(s.ownedHairColors) ? s.ownedHairColors : [s.hairColorIdx || 0];
+    const td = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.tryOn) || {};
     if (ownedCols.includes(idx)) {
       previewOutfit = null; previewHair = null; previewHairColor = null;
       engine.buyOrEquipHairColor(idx);
       SFX.train();
+      if (idx === SHIROSAKI_APPEAR.hairColorIdx && td.twinningColor) {
+        shirosakiReact(pickShirosakiLine(td.twinningColor), 'normal', 'idle', 2.8, 4.4);
+      }
       renderTryOnBanner(); renderAll();
     } else {
       previewOutfit = null; previewHair = null; previewHairColor = idx;
       const hc = (window.HAIR_COLOR_CATALOG || []).find(c => c.idx === idx);
       stageBg = 'backgrounds/bg_shop_street.jpg';
-      vnSpeakerTxt = `🎨 學園染髮沙龍`;
-      vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('tryOn.hairColor', s, { color: hc ? hc.name : '' }))
+      vnSpeakerTxt = `🎨 ${s.name}（染髮試色）`;
+      vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue('hairColor', String(idx), s, { color: hc ? hc.name : '' }))
+        || (engine.getDialogueLine && engine.getDialogueLine('tryOn.hairColor', s, { color: hc ? hc.name : '' }))
         || `「換成『${hc ? hc.name : ''}』感覺整個人氣氛都不一樣了呢！滿意就按上方確認染髮吧！」`;
+      const colEntry = td.byColor && td.byColor[String(idx)];
+      if (colEntry) {
+        const cLine = typeof colEntry === 'string' ? colEntry : (Array.isArray(colEntry) ? pickShirosakiLine(colEntry) : colEntry.line);
+        const cExpr = (colEntry && !Array.isArray(colEntry) && colEntry.expr) ? colEntry.expr : 'happy';
+        if (cLine) shirosakiReact(cLine, cExpr, 'idle', 2.8, 4.5);
+      } else if (idx === SHIROSAKI_APPEAR.hairColorIdx && td.twinningColor) {
+        shirosakiReact(pickShirosakiLine(td.twinningColor), 'normal', 'idle', 2.8, 4.4);
+      } else {
+        const cLine = pickShirosakiLine(td.hairColor);
+        if (cLine) shirosakiReact(cLine, 'happy', 'idle', 2.6, 4.2);
+      }
       renderTryOnBanner(); renderHub(); renderStageBadges();
     }
   };
   window.uiBuyPreviewStyle = () => {
+    const bd = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.buyStyle) || {};
     if (previewHairColor !== null) {
       if (engine.buyOrEquipHairColor(previewHairColor)) {
         SFX.train();
+        const pLine = pickShirosakiLine(bd.paid);
+        if (pLine) shirosakiReact(pLine, 'happy', 'raise', 2.8, 4.4);
         previewOutfit = null; previewHair = null; previewHairColor = null;
         renderTryOnBanner(); renderAll();
       }
@@ -2398,8 +2685,14 @@ window.__startAcademyRaiserApp__ = function() {
     const kind = previewOutfit ? 'outfit' : (previewHair ? 'hair' : null);
     const id = previewOutfit || previewHair;
     if (!kind || !id) return;
+    const ticketsBefore = engine.inventory.style_ticket || 0;
     if (engine.buyOrEquipStyle(kind, id)) {
       SFX.train();
+      const usedTicket = (engine.inventory.style_ticket || 0) < ticketsBefore;
+      const bLine = pickShirosakiLine(usedTicket ? bd.voucher : bd.paid);
+      if (bLine) {
+        shirosakiReact(bLine, usedTicket ? 'hurt' : 'happy', usedTicket ? 'hurt' : 'raise', 2.8, 4.5);
+      }
       previewOutfit = null; previewHair = null; previewHairColor = null;
       renderTryOnBanner(); renderAll();
     }
@@ -2407,7 +2700,20 @@ window.__startAcademyRaiserApp__ = function() {
   window.uiSetCodexTab = (sub) => { codexSubTab = sub; renderHub(); };
   window.uiCancelTryOn = () => { previewOutfit = null; previewHair = null; previewHairColor = null; renderTryOnBanner(); renderHub(); };
 
-  window.uiClickStage = (topic) => {
+  window.uiClickStage = (topic, ev) => {
+    if (!topic && ev && (isShirosakiSceneActive() || shirosaki.farewellTimer > 0) && shirosaki.lastBox) {
+      const cv = document.getElementById('raisingCanvas');
+      if (cv) {
+        const r = cv.getBoundingClientRect();
+        const cx = ev.clientX - r.left;
+        const cy = ev.clientY - r.top;
+        const b = shirosaki.lastBox;
+        if (cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom) {
+          pokeShirosaki();
+          return;
+        }
+      }
+    }
     if (!engine || !engine.student || battle || isChoiceBlocked()) return;
     const res = engine.interactWithStudent(topic || 'chat');
     if (!res) return;
