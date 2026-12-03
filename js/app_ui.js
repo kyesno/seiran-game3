@@ -1604,8 +1604,8 @@ window.__startAcademyRaiserApp__ = function() {
           <option value="">不使用導師</option>
         </select>
         <div id="mentorSkillPickerBox" style="margin-top:7px;"></div>
-        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;">
-          <input type="checkbox" id="chkInheritWep" checked /> 若導師有武器特質，嘗試高機率繼承其武器特質
+        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;flex-wrap:wrap;">
+          <input type="checkbox" id="chkInheritWep" checked onchange="window.uiRenderMentorSkillPicker()" /> 若導師有武器特質，嘗試高機率繼承其武器特質<span style="color:var(--gold);">（⚠️ 若新生原本有不同武器，成功繼承會覆蓋原武器）</span>
         </label>
       </div>` : '';
 
@@ -2459,21 +2459,44 @@ window.__startAcademyRaiserApp__ = function() {
     const mentorId = selEl.value;
     const mentor = engine.mentors.find(m => m.id === mentorId);
     if (!mentor) { selectedMentorSkillIds = []; box.innerHTML = ''; return; }
+    const chkEl = document.getElementById('chkInheritWep');
+    const allowWepSkills = !chkEl || chkEl.checked;
     const limit = engine.getMentorInheritSkillLimit(mentor);
     const nextGen = (mentor.lineageGen || 1) + 1;
-    // Keep only valid IDs of this mentor; if empty, auto-select top N highest Lv
-    selectedMentorSkillIds = selectedMentorSkillIds.filter(id => mentor.skills.some(ms => ms.id === id)).slice(0, limit);
-    if (selectedMentorSkillIds.length === 0) {
-      selectedMentorSkillIds = [...mentor.skills].sort((a,b) => b.lv - a.lv).slice(0, limit).map(ms => ms.id);
+    const isEligible = (id) => {
+      const d = engine.skillMap[id];
+      return mentor.skills.some(ms => ms.id === id) && (allowWepSkills || !(d && d.weaponTag));
+    };
+    selectedMentorSkillIds = selectedMentorSkillIds.filter(isEligible).slice(0, limit);
+    if (selectedMentorSkillIds.length < limit) {
+      const sortedEligible = [...mentor.skills]
+        .filter(ms => isEligible(ms.id) && !selectedMentorSkillIds.includes(ms.id))
+        .sort((a, b) => b.lv - a.lv);
+      for (const ms of sortedEligible) {
+        if (selectedMentorSkillIds.length >= limit) break;
+        selectedMentorSkillIds.push(ms.id);
+      }
     }
+    const hasWepSkills = mentor.skills.some(ms => {
+      const d = engine.skillMap[ms.id];
+      return !!(d && d.weaponTag);
+    });
     box.innerHTML = `
       <div style="font-size:12px;color:var(--accent);margin-bottom:4px;">📘 <b>第 ${nextGen} 代自選繼承招式（最多選 ${limit} 招・已選 ${selectedMentorSkillIds.length}/${limit}）</b>：新招以「導師 Lv−2」繼承，撞招直接完整繼承原等級！</div>
+      ${(!allowWepSkills && hasWepSkills) ? '<div style="font-size:11.5px;color:var(--gold);margin-bottom:4px;">🔒 未勾選「繼承武器特質」，已鎖定專武技並自動改選通用招（若要繼承專武技或新生本就同武器，勾選下方繼承武器即可）。</div>' : ''}
       <div style="display:flex;flex-wrap:wrap;gap:5px;">
         ${mentor.skills.map(ms => {
           const d = engine.skillMap[ms.id];
-          const picked = selectedMentorSkillIds.includes(ms.id);
+          const isWep = !!(d && d.weaponTag);
+          const lockedByWep = !allowWepSkills && isWep;
+          const picked = !lockedByWep && selectedMentorSkillIds.includes(ms.id);
           const inhLv = Math.max(1, (ms.lv || 1) - 2);
-          return `<button type="button" onclick="window.uiToggleMentorSkill('${ms.id}')" style="padding:3px 8px;font-size:11.5px;${picked?'border-color:#b4690e;background:#d4891c;color:#fffdf5;font-weight:700;':'opacity:0.78;'}">${picked?'✅ ':''}${d?d.name:ms.id} (師Lv.${ms.lv}→Lv.${inhLv})</button>`;
+          const styleStr = lockedByWep
+            ? 'opacity:0.4;cursor:not-allowed;'
+            : (picked ? 'border-color:#b4690e;background:#d4891c;color:#fffdf5;font-weight:700;' : 'opacity:0.78;');
+          const prefix = lockedByWep ? '🔒' : (picked ? '✅ ' : '');
+          const wepTag = isWep ? (lockedByWep ? '[專武] ' : '⚔️') : '';
+          return `<button type="button" ${lockedByWep ? 'disabled title="需勾選「繼承武器特質」才可選擇專武技"' : `onclick="window.uiToggleMentorSkill('${ms.id}')"`} style="padding:3px 8px;font-size:11.5px;${styleStr}">${prefix}${wepTag}${d?d.name:ms.id} (師Lv.${ms.lv}→Lv.${inhLv})</button>`;
         }).join('')}
       </div>
     `;
@@ -2482,6 +2505,10 @@ window.__startAcademyRaiserApp__ = function() {
     const selEl = document.getElementById('selMentor');
     const mentor = selEl ? engine.mentors.find(m => m.id === selEl.value) : null;
     if (!mentor) return;
+    const chkEl = document.getElementById('chkInheritWep');
+    const allowWepSkills = !chkEl || chkEl.checked;
+    const skDef = engine.skillMap[skillId];
+    if (!allowWepSkills && skDef && skDef.weaponTag) return;
     const limit = engine.getMentorInheritSkillLimit(mentor);
     if (selectedMentorSkillIds.includes(skillId)) {
       selectedMentorSkillIds = selectedMentorSkillIds.filter(id => id !== skillId);
@@ -3045,6 +3072,16 @@ window.__startAcademyRaiserApp__ = function() {
     const chkEl = document.getElementById('chkInheritWep');
     const mentorId = selEl ? selEl.value : null;
     const inheritWep = chkEl ? chkEl.checked : false;
+    const mentorObj = mentorId ? engine.mentors.find(m => m.id === mentorId) : null;
+    if (inheritWep && mentorObj && mentorObj.traitWeapon && cand.traitWeapon && cand.traitWeapon !== mentorObj.traitWeapon) {
+      const ok = confirm(
+        `⚠️ 武器特質覆蓋提醒：\n` +
+        `這名新生原本擁有【${cand.traitName}】，但目前勾選了繼承導師「${mentorObj.name}」的【${mentorObj.traitName}】。\n` +
+        `若繼承成功（高機率），將會覆蓋掉新生原本的武器特質！\n\n` +
+        `確定要繼續嗎？（點「取消」可回去取消勾選繼承武器）`
+      );
+      if (!ok) return;
+    }
 
     const customNameEl = document.getElementById('candName_' + idx);
     const customName = customNameEl ? customNameEl.value : cand.name;

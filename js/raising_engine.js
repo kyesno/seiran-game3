@@ -932,6 +932,14 @@
           if (inheritWeaponTrait && mentor.traitWeapon) {
             const prob = clamp(0.72 + (mentor.personalityKey === s.personalityKey ? 0.12 : 0) + resBoost, 0.65, 0.96);
             if (this.rng() < prob) {
+              const oldTraitWeapon = (s.traitWeapon && s.traitWeapon !== mentor.traitWeapon) ? s.traitWeapon : null;
+              const oldTraitName = oldTraitWeapon ? s.traitName : null;
+              if (oldTraitWeapon) {
+                s.skills = s.skills.filter(x => {
+                  const sd = this.skillMap[x.id];
+                  return !(sd && sd.weaponTag === oldTraitWeapon);
+                });
+              }
               s.traitWeapon = mentor.traitWeapon;
               s.traitName = mentor.traitName + '（繼承）';
               const wtDef = WEAPON_TRAITS.find(w => w.weapon === s.traitWeapon);
@@ -942,9 +950,9 @@
                   }
                 });
               }
-              inheritReport.push(`✨ 成功繼承掏武器特質「${mentor.traitName}」！`);
+              inheritReport.push(`✨ 成功繼承武器特質「${mentor.traitName}」${oldTraitName ? `（已覆蓋原特質「${oldTraitName}」）` : ''}！`);
             } else {
-              inheritReport.push(`掏武器特質繼承未觸發（機率 ${Math.round(prob*100)}%）。`);
+              inheritReport.push(`武器特質繼承未觸發（機率 ${Math.round(prob*100)}%）。`);
             }
           }
 
