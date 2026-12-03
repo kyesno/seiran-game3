@@ -28,6 +28,7 @@ $assetsManifest = $parsedData['assets_manifest.json']
 $bgmManifest = $parsedData['bgm_manifest.json']
 $anchors = $parsedData['anchors.json']
 $mealsShop = $parsedData['meals_shop.json']
+$dialogues = $parsedData['dialogues.json']
 
 # 2. Check assets_manifest.json vs disk
 $manifestSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -143,6 +144,34 @@ if ($mealsShop) {
     }
   }
   Write-Host "[OK] 商店造型與素材對應檢查完成" -ForegroundColor Green
+}
+
+# 4b. Check dialogues.json coverage (10 personalities + 8 weapons)
+if ($dialogues -and $dialogues.voices) {
+  $reqPersonas = @('calm_aloof','timid_cautious','hot_blooded','diligent','free_spirit','cheerful_rival','frugal_calc','chuunibyou','laid_back','perfectionist')
+  $reqSlots = @('intro','cheer','askWishFound','askWishMiss','chat','meal','tryOn','mentor','battle')
+  foreach ($pk in $reqPersonas) {
+    $v = $dialogues.voices.$pk
+    if (-not $v) {
+      $errors.Add("dialogues.json 缺少性格語氣設定: $pk")
+      continue
+    }
+    foreach ($slot in $reqSlots) {
+      if (-not $v.$slot) {
+        $errors.Add("dialogues.json 性格 '$pk' 缺少欄位: $slot")
+      }
+    }
+  }
+  if ($anchors -and $anchors.weapons) {
+    foreach ($w in $anchors.weapons) {
+      if (-not ($dialogues.weaponComments -and $dialogues.weaponComments.($w.id) -and $dialogues.weaponComments.($w.id).default)) {
+        $errors.Add("dialogues.json weaponComments 缺少武器 '$($w.id)' 的 default 感想")
+      }
+    }
+  }
+  Write-Host "[OK] 角色語氣與武器對話檢查完成 ($($reqPersonas.Count) 種性格)" -ForegroundColor Green
+} else {
+  $errors.Add("data/dialogues.json 缺少 voices 設定")
 }
 
 # 5. Version consistency check between index.html and README.md

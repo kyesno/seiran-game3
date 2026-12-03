@@ -182,10 +182,11 @@ window.__startAcademyRaiserApp__ = function() {
   }
 
   let recruitCandidates = [];
+  let lastRivalPostQuote = null;
 
   const SAVE_KEY = 'academy_raiser_save_v24';
   const SETTINGS_KEY = 'academy_raiser_settings_v24';
-  let settings = { battleSpeed: 1, showCutIn: true, screenShake: true, autoSave: true, sfxEnabled: true, bgmEnabled: false, bgmVolume: 0.45, defaultAutoPilot: false };
+  let settings = { battleSpeed: 1, showCutIn: true, screenShake: true, autoSave: true, sfxEnabled: true, bgmEnabled: false, bgmVolume: 0.45, defaultAutoPilot: false, seenTips: {} };
   const BGM = new window.BGMManager(B.bgmManifest || {});
   function syncBgmSettings() {
     BGM.setVolume(typeof settings.bgmVolume === 'number' ? settings.bgmVolume : 0.45);
@@ -245,7 +246,8 @@ window.__startAcademyRaiserApp__ = function() {
       miss:    () => { tone(420, 180, 0.09, 'sine', 0.08); },
       train:   () => { tone(523, 659, 0.10, 'triangle', 0.11); tone(659, 784, 0.12, 'triangle', 0.11, 0.08); },
       great:   () => { tone(523, 523, 0.09, 'triangle', 0.13); tone(659, 659, 0.09, 'triangle', 0.13, 0.08); tone(784, 1046, 0.20, 'triangle', 0.15, 0.16); },
-      victory: () => { [523,659,784,1046].forEach((f,i)=>tone(f, f, 0.18, 'triangle', 0.14, i*0.10)); }
+      victory: () => { [523,659,784,1046].forEach((f,i)=>tone(f, f, 0.18, 'triangle', 0.14, i*0.10)); },
+      castBreak: () => { tone(980, 320, 0.14, 'sawtooth', 0.20); tone(1480, 620, 0.18, 'square', 0.14, 0.03); tone(420, 140, 0.22, 'triangle', 0.16, 0.06); }
     };
   })();
 
@@ -253,7 +255,15 @@ window.__startAcademyRaiserApp__ = function() {
     const rawSet = localStorage.getItem(SETTINGS_KEY);
     if (rawSet) Object.assign(settings, JSON.parse(rawSet));
   } catch(e) {}
+  if (!settings.seenTips || typeof settings.seenTips !== 'object') settings.seenTips = {};
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e) {} }
+  function markTipSeen(key) {
+    if (!settings.seenTips || typeof settings.seenTips !== 'object') settings.seenTips = {};
+    if (settings.seenTips[key]) return false;
+    settings.seenTips[key] = true;
+    saveSettings();
+    return true;
+  }
   let battleSpeed = settings.battleSpeed || 1;
   let isTitleScreen = true;
   let isOpeningStarterPick = false;
@@ -719,15 +729,27 @@ window.__startAcademyRaiserApp__ = function() {
     renderTopBar();
     renderStudentCard();
     renderDrawerMiniHud();
-    renderStageBadges();
-    renderWeeklyLog();
-    renderHub();
     if (engine.pending12WeekNotice) {
       vnSpeakerTxt = '⏳ 教練重要提醒';
       vnBodyTxt = engine.pending12WeekNotice;
       spawnRaisingFloats([{ text: '⏳ 黃金期剩約 12 週！', color: '#fbbf24', big: true }]);
       engine.pending12WeekNotice = null;
+    } else if (!isTitleScreen && !battle && !engine.gameOver && engine.student && !engine.pendingMonthlyMeeting && !engine.pendingRandomEvent && !engine.pendingSkillChoices) {
+      const s = engine.student;
+      if (engine.year === 1 && engine.month === 1 && engine.week === 1 && markTipSeen('firstWeek')) {
+        vnSpeakerTxt = '📘 新手小提示';
+        vnBodyTxt = '點擊中央學生可每週閒聊／探聽偏好；下方「訓練／賽事」可安排行程；右上角 🔕 可隨時開啟背景音樂！';
+      } else if (s.fatigue >= 55 && markTipSeen('firstHighFatigue')) {
+        vnSpeakerTxt = `💡 教練提醒・${s.name}`;
+        vnBodyTxt = '疲勞超過 60% 會明顯提高訓練失敗與受傷風險喔！點「訓練」抽屜內的「🛌 充分休息」即可恢復。';
+      } else if (engine.week === 4 && markTipSeen('firstLeagueReady')) {
+        vnSpeakerTxt = '🏆 月底聯賽提示';
+        vnBodyTxt = '每月第 4 週已開放公式聯賽！可點下方「賽事」查看對手強度並決定是否參戰。';
+      }
     }
+    renderStageBadges();
+    renderWeeklyLog();
+    renderHub();
     // Disable dock buttons visually while a choice is pending
     const _blk = isChoiceBlocked();
     document.querySelectorAll('#commandDock .dock-btn').forEach(b => { b.disabled = _blk; });
@@ -1037,7 +1059,7 @@ window.__startAcademyRaiserApp__ = function() {
           html += `<div class="fac-card" style="opacity:0.7;"><div class="fac-head"><span>${rv.rank}級宿敵・???</span><span class="tag tag-red">未交手</span></div><div style="font-size:12px;color:var(--muted);">在 ${rv.rank} 級聯賽或盃賽交手一次後解鎖完整情報與招式。</div></div>`;
         } else {
           html += `<div class="fac-card" style="border-color:rgba(244,114,182,0.5);">
-            <div class="fac-head"><span><span style="color:var(--gold);">✦</span> ${rv.name} <span class="tag tag-gold">${rv.rank}級</span></span><span class="tag tag-green">${rec.wins}勝 ${rec.losses}敗</span></div>
+            <div class="fac-head"><span><span style="color:var(--gold);">✦</span> ${rv.name} <span class="tag tag-gold">${rv.rank}級</span></span><span style="display:flex;gap:4px;align-items:center;">${rec.wins > 0 ? '<span class="tag tag-gold">🏆 已擊破</span>' : ''}<span class="tag tag-green">${rec.wins}勝 ${rec.losses}敗</span></span></div>
             <div style="font-size:11.5px;color:var(--muted);">${rv.title}｜性格:${rv.personality}｜${rv.quote}</div>
             <div class="mini-stat-grid">${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:10px;color:var(--muted);">${STAT_LABELS[k]}</div><b>${rv.stats[k]}</b></div>`).join('')}</div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">${rv.skills.map(sk=>`<span class="tag tag-purple">${engine.skillMap[sk.id]?engine.skillMap[sk.id].name:sk.id}</span>`).join('')}</div>
@@ -1504,7 +1526,7 @@ window.__startAcademyRaiserApp__ = function() {
         </div>
         <div style="font-size:12px;color:var(--muted);">${f.title || f.traitName || ''}｜體型：${engine.getBodyLabel(f.bodyType).short}</div>
         ${!isPlayer && isRivalMasked(f) ? '<div class="tag tag-red">初遇王牌宿敵：半數能力與底牌未知（交手後永久登錄情報冊）</div>' : ''}
-        ${!isPlayer && f.quote ? `<div style="font-size:12px;color:var(--gold);font-style:italic;font-weight:700;">${f.quote}</div>` : ''}
+        ${!isPlayer && f.quote ? `<div style="font-size:12px;color:var(--gold);font-style:italic;font-weight:700;">${(!isRivalMasked(f) && f.rematchQuote) ? f.rematchQuote : f.quote}</div>` : ''}
         <div class="mini-stat-grid">
           ${Object.keys(STAT_LABELS).map((k, ki) => {
             const hide = !isPlayer && isRivalMasked(f) && (ki % 2 === 1);
@@ -1526,8 +1548,14 @@ window.__startAcademyRaiserApp__ = function() {
         </div>
       </div>`;
 
+    const postQuoteHtml = lastRivalPostQuote
+      ? `<div style="background:rgba(244,197,83,0.12);border:1px solid rgba(244,197,83,0.45);border-radius:9px;padding:8px 12px;font-size:13px;"><b style="color:var(--gold);">🎭 ${lastRivalPostQuote.name}：</b>${lastRivalPostQuote.line}</div>`
+      : '';
+    lastRivalPostQuote = null;
+
     openModal(`
       <div class="card-title" style="font-size:17px;color:var(--gold);">${t.def.name} — 賽前情報與對戰整備</div>
+      ${postQuoteHtml}
       ${bracketHtml}
       <div class="scout-grid">
         ${renderFighterScout(s, true)}
@@ -1707,8 +1735,29 @@ window.__startAcademyRaiserApp__ = function() {
     impactVfxList = [];
     cutInState = null;
     shakeState = { power: 0, dur: 0 };
-    battle = new BattleEngine(engine.student, opp, B.skills, Math.random);
+    battle = new BattleEngine(engine.student, opp, B.skills, Math.random, B.dialogues);
     battle.setAutoControl(!!settings.defaultAutoPilot);
+    const pIntro = engine.getDialogueLine ? engine.getDialogueLine('battle.opening', engine.student) : null;
+    if (pIntro) battle._setBubble(battle.fighters.player, pIntro, 3.0);
+    if (opp && opp.isRival) {
+      const rvRec = engine.scoutedRivals && engine.scoutedRivals[opp.id];
+      const intro = (rvRec && opp.rematchQuote) ? opp.rematchQuote : opp.quote;
+      if (intro) {
+        battle._setBubble(battle.fighters.enemy, intro, 3.8);
+        battle._log(`🎭 ${opp.name}：${intro}`);
+      }
+    }
+    const oldTip = document.getElementById('battleNewbieTip');
+    if (oldTip) oldTip.remove();
+    if (markTipSeen('firstBattle')) {
+      const tipEl = document.createElement('div');
+      tipEl.id = 'battleNewbieTip';
+      tipEl.style.cssText = 'position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:55;max-width:92vw;background:rgba(15,23,42,0.92);color:#fef08a;border:1px solid rgba(250,204,21,0.65);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.45);cursor:pointer;text-align:center;';
+      tipEl.textContent = '💡 戰鬥提示：←/→ 走位切換近中遠距離｜點招或按數字鍵出招｜貼臉「推開」或暈眩可觸發 BREAK! 打斷對手詠唱｜可隨時切換「AI託管」（點擊關閉）';
+      tipEl.onclick = () => tipEl.remove();
+      document.getElementById('battleView').appendChild(tipEl);
+      setTimeout(() => { if (tipEl.parentNode) tipEl.remove(); }, 9000);
+    }
     const t = engine.activeTournament;
     const rTag = t ? (t.format === 'round_robin_4' ? `循環賽 第 ${t.round+1}/3 輪` : `${t.roundNames[t.round]}`) : '';
     document.getElementById('battleRoundTag').textContent = `${t ? t.def.name : ''} ${rTag}`;
@@ -1832,6 +1881,7 @@ window.__startAcademyRaiserApp__ = function() {
       for (let _s = 0; _s < steps && !battle.finished; _s++) battle.step(dt);
       const evs = battle.consumeEvents();
       evs.forEach(ev => {
+        if (ev.type === 'castBreak') SFX.castBreak();
         if (ev.type === 'floatText' && String(ev.text).includes('MISS')) SFX.miss();
         if (ev.type === 'floatText') floatTexts.push({ side: ev.side, text: ev.text, color: ev.color, big: !!ev.big, dy: ev.dy || 0, t: ev.big ? 1.45 : 1.15, maxT: ev.big ? 1.45 : 1.15 });
         if (ev.type === 'skillVfx') { vfxList.push({ ...ev, t: 0.52, maxT: 0.52 }); if (ev.dmgType === 'mag') SFX.magic(); else SFX.hit(); }
@@ -2122,7 +2172,9 @@ window.__startAcademyRaiserApp__ = function() {
     drawerOpen = false; syncDrawerDOM();
     if (engine.student && meal) {
       vnSpeakerTxt = `🍽️ ${engine.student.name}`;
-      vnBodyTxt = `「這個月吃【${meal.name}】！好，我們開始本月的訓練計畫吧！」`;
+      const mealTier = meal.cost <= 80 ? 'frugal' : (meal.cost >= 320 ? 'luxury' : 'normal');
+      vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('meal.' + mealTier, engine.student, { meal: meal.name }))
+        || `「這個月吃【${meal.name}】！好，我們開始本月的訓練計畫吧！」`;
     }
     renderAll();
   };
@@ -2308,7 +2360,8 @@ window.__startAcademyRaiserApp__ = function() {
       else { previewHair = id; previewOutfit = null; }
       stageBg = 'backgrounds/bg_shop_street.jpg';
       vnSpeakerTxt = `👗 商店街試穿間`;
-      vnBodyTxt = `「教練，這套穿起來好看嗎？喜歡的話按上方確認購買喔！」`;
+      vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('tryOn.outfit', s))
+        || `「教練，這套穿起來好看嗎？喜歡的話按上方確認購買喔！」`;
       renderTryOnBanner(); renderHub(); renderStageBadges();
     }
   };
@@ -2327,7 +2380,8 @@ window.__startAcademyRaiserApp__ = function() {
       const hc = (window.HAIR_COLOR_CATALOG || []).find(c => c.idx === idx);
       stageBg = 'backgrounds/bg_shop_street.jpg';
       vnSpeakerTxt = `🎨 學園染髮沙龍`;
-      vnBodyTxt = `「換成『${hc ? hc.name : ''}』感覺整個人氣氛都不一樣了呢！滿意就按上方確認染髮吧！」`;
+      vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('tryOn.hairColor', s, { color: hc ? hc.name : '' }))
+        || `「換成『${hc ? hc.name : ''}』感覺整個人氣氛都不一樣了呢！滿意就按上方確認染髮吧！」`;
       renderTryOnBanner(); renderHub(); renderStageBadges();
     }
   };
@@ -2561,8 +2615,9 @@ window.__startAcademyRaiserApp__ = function() {
   function syncHeldMoveKeys() {
     const left = heldKeys.has('a') || heldKeys.has('arrowleft');
     const right = heldKeys.has('d') || heldKeys.has('arrowright');
-    if (left && !right) window.uiHoldMove(-1);
-    else if (right && !left) window.uiHoldMove(1);
+    const face = (battle && battle.fighters && battle.fighters.player && battle.fighters.player.facing) || 1;
+    if (left && !right) window.uiHoldMove(-face);
+    else if (right && !left) window.uiHoldMove(face);
     else window.uiHoldMove(0);
   }
   window.addEventListener('keydown', (ev) => {
@@ -2602,6 +2657,12 @@ window.__startAcademyRaiserApp__ = function() {
     if (!battle) return;
     const winner = battle.winner;
     const wasKO = !battle.surrendered && battle.finishReason.includes('KO');
+    const enemyFighter = battle.fighters && battle.fighters.enemy;
+    const rivalDef = (enemyFighter && enemyFighter.isRival && engine.rivals)
+      ? engine.rivals.find(r => r.id === enemyFighter.id)
+      : null;
+    const tipEl = document.getElementById('battleNewbieTip');
+    if (tipEl) tipEl.remove();
     if (typeof window.uiToggleMobileBattleIntel === 'function') window.uiToggleMobileBattleIntel(false);
     if (battleRaf) { cancelAnimationFrame(battleRaf); battleRaf = null; }
     battle = null;
@@ -2625,6 +2686,12 @@ window.__startAcademyRaiserApp__ = function() {
       return;
     }
 
+    if (rivalDef) {
+      const rivalLine = (winner === 'player') ? rivalDef.winQuote : rivalDef.loseQuote;
+      if (rivalLine) {
+        lastRivalPostQuote = { name: rivalDef.name, line: rivalLine, won: winner === 'player' };
+      }
+    }
     const rec = engine.recordTournamentMatch(winner, wasKO);
     if (rec && !rec.tournamentFinished) {
       showTournamentLobbyModal();
@@ -2633,8 +2700,17 @@ window.__startAcademyRaiserApp__ = function() {
       document.getElementById('raisingView').classList.remove('hidden');
       if (rec.place === 1) { stageBg = 'backgrounds/bg_ceremony.jpg'; stageTimer = 3.0; }
       else { stageBg = 'backgrounds/bg_dorm.jpg'; stagePose = 'idle'; stageSleep = false; }
+      const rivalPostHtml = lastRivalPostQuote
+        ? `<div style="background:rgba(244,197,83,0.12);border:1px solid rgba(244,197,83,0.45);border-radius:9px;padding:8px 12px;font-size:13px;"><b style="color:var(--gold);">🎭 ${lastRivalPostQuote.name}：</b>${lastRivalPostQuote.line}</div>`
+        : '';
+      if (lastRivalPostQuote) {
+        vnSpeakerTxt = `🎭 ${lastRivalPostQuote.name}`;
+        vnBodyTxt = lastRivalPostQuote.line;
+      }
+      lastRivalPostQuote = null;
       openModal(`
         <div class="card-title" style="font-size:18px;color:var(--gold);">🏆 賽事最終結算（第 ${rec.place} 名）</div>
+        ${rivalPostHtml}
         <div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14px;line-height:1.7;">
           ${rec.summary.map(x => `<div>• ${x}</div>`).join('')}
         </div>
@@ -2974,7 +3050,8 @@ window.__startAcademyRaiserApp__ = function() {
     const customName = customNameEl ? customNameEl.value : cand.name;
     engine.recruitStudent(cand, mentorId || null, inheritWep, customName, selectedMentorSkillIds);
     vnSpeakerTxt = `🌸 新生入學・${engine.student.name}`;
-    vnBodyTxt = `「教練你好！我是 ${engine.student.name}（${engine.student.personality}），以後請多多指教！」`;
+    vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('intro', engine.student))
+      || `「教練你好！我是 ${engine.student.name}（${engine.student.personality}），以後請多多指教！」`;
     isOpeningStarterPick = false;
     closeModal();
     activeTab = 'train';

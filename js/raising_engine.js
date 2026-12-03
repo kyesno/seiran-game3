@@ -386,6 +386,7 @@
       this.specialCups = dataBundle.tournaments.specialCups;
       this.expeditions = dataBundle.expeditions;
       this.rivals = dataBundle.rivals || [];
+      this.dialogues = dataBundle.dialogues || {};
       this.skills = dataBundle.skills;
       this.skillMap = {};
       this.skills.forEach(s => { this.skillMap[s.id] = s; });
@@ -471,6 +472,28 @@
 
     getMoodState(mood) { return getMoodState(mood); }
     getBodyLabel(body) { return getBodyLabel(body); }
+
+    getDialogueLine(path, student, vars) {
+      const s = student || this.student;
+      if (!s || !this.dialogues || !this.dialogues.voices) return null;
+      let cur = this.dialogues.voices[s.personalityKey];
+      if (!cur) return null;
+      const parts = String(path || '').split('.');
+      for (let i = 0; i < parts.length; i++) {
+        cur = cur && cur[parts[i]];
+      }
+      if (!Array.isArray(cur) || cur.length === 0) return null;
+      let text = pick(cur, this.rng);
+      const map = Object.assign({
+        name: s.name || '',
+        personality: s.personality || '',
+        mentor: s.mentorName || ''
+      }, vars || {});
+      Object.keys(map).forEach(k => {
+        text = text.split('{' + k + '}').join(String(map[k] != null ? map[k] : ''));
+      });
+      return text;
+    }
 
     getGrowthPhaseInfo(student) {
       const s = student || this.student;
@@ -879,6 +902,7 @@
         const mentor = this.mentors.find(m => m.id === mentorId && m.usesLeft > 0);
         if (mentor) {
           mentor.usesLeft--;
+          s.mentorName = mentor.name;
           s.lineageGen = (mentor.qualifiedLineage !== false) ? ((mentor.lineageGen || 1) + 1) : 1;
           const resBoost = (mentor.resonanceTier >= 2) ? 0.20 : 0;
           const statRatio = (mentor.resonanceTier >= 2) ? 0.18 : 0.14;
@@ -1433,12 +1457,104 @@
       const mSt = getMoodState(s.mood);
       const t = topic || 'chat';
       if (this.chattedThisWeek) {
-        const repeatPool = [
-          `「教練，這週已經聊過天囉！先去訓練或休息吧～」`,
-          `「再一直盯著我看會害羞的啦！」`,
-          `「等下週我再跟你分享新想法喔！」`
-        ];
-        return { already: true, line: pick(repeatPool, this.rng), expr: 'happy' };
+        const persona = PERSONALITIES.find(p => p.key === s.personalityKey) || PERSONALITIES[3];
+        const bodyLbl = getBodyLabel(s.bodyType);
+        const repeatPool = [];
+
+        // 1. Fatigue / Mood / Physique subtle hints
+        if (s.fatigue >= 60) {
+          repeatPool.push(
+            `「呼…肩膀有點沉重了，總覺得稍微休息一下會更好動呢。」`,
+            `「腳步好像比平常慢了一點…教練，我是不是有點過勞啦？」`
+          );
+        } else if (s.fatigue <= 15) {
+          repeatPool.push(`「精神超飽滿的！現在隨時上場特訓都沒問題！」`);
+        }
+
+        if (s.bodyType <= 34) {
+          repeatPool.push(
+            s.personalityKey === 'hot_blooded'
+              ? `「雖然現在身形偏輕盈、閃避蠻順的，但我還是想練得更壯一點！」`
+              : `「最近身手好輕巧（${bodyLbl.short}），感覺躲招特別靈活呢～」`
+          );
+        } else if (s.bodyType >= 66) {
+          repeatPool.push(
+            (s.personalityKey === 'timid_cautious' || s.personalityKey === 'perfectionist')
+              ? `「唔…最近體型好像有點偏重（${bodyLbl.short}），移動起來有點卡卡的…」`
+              : `「這身肌肉量（${bodyLbl.short}）撞下去應該超有威力吧！」`
+          );
+        } else {
+          repeatPool.push(`「現在的體態維持在蠻剛好的平衡呢（${bodyLbl.short}），攻守都順手。」`);
+        }
+
+        if (persona.badMoods && persona.badMoods.includes(mSt.id)) {
+          repeatPool.push(`「總覺得現在心情處於「${mSt.label}」，跟我的步調有點搭不上來…」`);
+        } else if (persona.idealMoods && persona.idealMoods.includes(mSt.id)) {
+          repeatPool.push(`「現在這種「${mSt.label}」的節奏，正合我的心意呢！」`);
+        }
+
+        // 2. Outfit & Hairstyle commentary
+        const outfitComments = {
+          pe: '「學園體育服果然最方便活動了，伸展完全不卡手！」',
+          sailor: '「水手服的領結今天有歪掉嗎？感覺很有學園日常感呢。」',
+          tennis: '「這套網球部百褶裙很透氣，跑動起來腳步特別輕快！」',
+          volleyball: '「穿這套戰袍就想大喊一聲『我來接球』呢！」',
+          kendo: '「袴裙穿起來腰背會自然挺直，連氣勢都不一樣了。」',
+          ninja: '「忍者裝的布料很輕盈，潛行或高速移動都超適合。」',
+          miko: '「紅白巫女服穿在身上，感覺有種莊嚴的守護力量呢。」',
+          mage: '「這件星詠魔導師袍的袖口繡紋，越看越喜歡呢。」',
+          paladin: '「聖騎士鎧甲雖然有點份量，但被擊中時特別安心！」',
+          goth: '「這套哥德洋裝的蕾絲細節好精緻，轉身的時候超好看～」'
+        };
+        const hairComments = {
+          short_bob: '「短鮑伯頭吹乾超快，訓練流汗也不容易打結呢。」',
+          ponytail: '「高馬尾隨著跑步晃起來的樣子，我自己都覺得很有精神！」',
+          long_straight: '「及腰長直髮雖然整理比較花時間，但隨風飄起來很漂亮吧？」',
+          side_braid: '「側麻花辮小心翼翼編好了，今天應該不會鬆掉。」',
+          double_bun: '「雙丸子頭把頭髮收得穩穩的，近身格鬥完全不會遮視線！」',
+          single_bun: '「用髮簪盤起單丸子頭，感覺整個人都俐落了起來。」',
+          halfbun: '「半紮丸子既保留長髮飄逸感，前面又不會亂遮眼睛，很剛好呢。」',
+          princess: '「公主頭配長直髮的垂墜感，讓我都不好意思在場上太狼狽了。」',
+          twintail_lace: '「今天髮箍上的蕾絲緞帶應該綁得很對稱吧？」'
+        };
+        if (outfitComments[s.outfit]) repeatPool.push(outfitComments[s.outfit]);
+        if (hairComments[s.hair]) repeatPool.push(hairComments[s.hair]);
+
+        // 3. Personality casual campus chatter
+        const casualByPersona = {
+          calm_aloof:     ['「靜下心聽風聲的話，思緒會清楚很多。」', '「圖書館靠窗的位置通常比較安靜，我很喜歡那裡。」'],
+          timid_cautious: ['「只要教練在場邊看著，我就能穩穩發揮出來…」', '「賽前把裝備再檢查一遍，心裡才踏實呢。」'],
+          hot_blooded:    ['「熱血起來了！下一次也要全力以赴才痛快！」', '「剛剛在操場看到別班的同學，我絕對不會輸給他們的！」'],
+          diligent:       ['「今天的訓練筆記已經整理好了，隨時可以複習。」', '「基礎功夫每天做十次，久了就會變成贏過對手的關鍵。」'],
+          free_spirit:    ['「照著課表走雖然不錯，但偶爾也想即興來點特別的呀！」', '「屋頂的視野超棒，有空一起去吹吹風吧～」'],
+          cheerful_rival: ['「下一場不管遇到誰，我都會笑著贏下來！」', '「訓練完去商店街逛逛也不錯吧，有看到什麼好東西嗎？」'],
+          frugal_calc:    ['「剛剛順便算了一下，這個月的開銷應該還有餘裕呢！」', '「學園福利社偶爾會有特價點心，記好時間很划算喔。」'],
+          chuunibyou:     ['「呵…能隨意窺探吾之日常的，這世上也只有契約者你了。」', '「闇影在低語…似乎預告著不久後的宿命決戰！」'],
+          laid_back:      ['「太陽暖洋洋的…坐在這裡發呆一下也蠻幸福的嘛～」', '「不用太急啦，步調對了自然就會變強的。」'],
+          perfectionist:  ['「制服折線、髮型角度、呼吸節奏——全都保持在最佳狀態！」', '「再微小的破綻也不能放過，這才是完美主義的信條。」']
+        };
+        (casualByPersona[s.personalityKey] || [`「雖然這週聊過了，但有教練在旁邊陪著我就很安心呢！」`]).forEach(l => repeatPool.push(l));
+
+        // 4. Weapon-Trait x Personality easter egg & Cross-Gen Mentor mention
+        if (s.traitWeapon && this.dialogues && this.dialogues.weaponComments && this.dialogues.weaponComments[s.traitWeapon]) {
+          const wc = this.dialogues.weaponComments[s.traitWeapon];
+          const wLine = wc[s.personalityKey] || wc.default;
+          if (wLine) repeatPool.push(wLine);
+        }
+        if (s.mentorName) {
+          const mLine = this.getDialogueLine('mentor', s, { mentor: s.mentorName });
+          if (mLine) repeatPool.push(mLine);
+        }
+
+        const filtered = (repeatPool.length > 1 && this._lastRepeatLine)
+          ? repeatPool.filter(l => l !== this._lastRepeatLine)
+          : repeatPool;
+        const chosen = pick(filtered.length > 0 ? filtered : repeatPool, this.rng);
+        this._lastRepeatLine = chosen;
+        const repExpr = (s.fatigue >= 60 || mSt.id === 'depressed')
+          ? 'hurt'
+          : ((s.personalityKey === 'hot_blooded' || s.personalityKey === 'chuunibyou') ? 'fierce' : 'happy');
+        return { already: true, line: chosen, expr: repExpr };
       }
       this.chattedThisWeek = true;
       let extraLine = '';
@@ -1453,7 +1569,7 @@
           `「嗯！下一場比賽我一定會拿出最強表現！」`,
           `「被你這麼一鼓勵，連疲勞都減輕了不少呢！」`
         ];
-        line = pick(cheerLines, this.rng);
+        line = this.getDialogueLine('cheer', s) || pick(cheerLines, this.rng);
         this._log(`💪 主舞台打氣：${s.name} 親密 +2、情緒略振`);
       } else if (t === 'ask_wish') {
         s.affinity = clamp(s.affinity + 1, 0, 100);
@@ -1464,13 +1580,16 @@
           w.revealed[rk] = true;
           const ev = this.evaluateWishes().items.find(x => x.key === rk);
           if (ev) extraLine = `💡 發現偏好：【${ev.text}】！`;
-          line = `「欸？想知道我喜歡什麼嗎？其實啊…${ev ? ev.text : ''}！」`;
+          line = this.getDialogueLine('askWishFound', s, { clue: ev ? ev.text : '' })
+            || `「欸？想知道我喜歡什麼嗎？其實啊…${ev ? ev.text : ''}！」`;
         } else {
-          line = `「秘密～多帶我訓練或逛逛商店街，你就會慢慢懂我啦！」`;
+          line = this.getDialogueLine('askWishMiss', s)
+            || `「秘密～多帶我訓練或逛逛商店街，你就會慢慢懂我啦！」`;
         }
         this._log(`🔍 探聽心聲：${s.name} 親密 +1${extraLine ? '（' + extraLine + '）' : ''}`);
       } else {
         s.affinity = clamp(s.affinity + 2, 0, 100);
+        const tier = s.affinity >= 75 ? 'high' : (s.affinity >= 35 ? 'mid' : 'low');
         const pLines = {
           calm_aloof:     ['「保持冷靜才能看清對手的破綻。」', '「太吵雜的地方我待不住…這裡剛剛好。」'],
           timid_cautious: ['「教練在旁邊的話，我就比較不會緊張了…」', '「今天也要小心不要受傷喔。」'],
@@ -1484,7 +1603,7 @@
           `「只要繼續特訓，我一定能追上前輩們的背影！」`,
           `「最近想去商店街看看有沒有適合我的新造型呢～」`
         ];
-        line = pick(pool, this.rng);
+        line = this.getDialogueLine('chat.' + tier, s) || pick(pool, this.rng);
         const w = s.wishes;
         const unrev = w ? Object.keys(w.revealed).filter(k => !w.revealed[k]) : [];
         if (unrev.length > 0 && this.rng() < 0.30) {

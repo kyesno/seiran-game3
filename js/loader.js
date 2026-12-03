@@ -28,7 +28,8 @@
         rivals,
         skills,
         assetsManifest,
-        bgmManifest
+        bgmManifest,
+        dialogues
       ] = await Promise.all([
         fetchJson('data/anchors.json'),
         fetchJson('data/facilities.json'),
@@ -38,7 +39,8 @@
         fetchJson('data/rivals.json'),
         fetchJson('data/skills.json'),
         fetchJson('data/assets_manifest.json'),
-        fetchJson('data/bgm_manifest.json').catch(() => ({ defaultVolume: 0.45, fadeMs: 400, tracks: {} }))
+        fetchJson('data/bgm_manifest.json').catch(() => ({ defaultVolume: 0.45, fadeMs: 400, tracks: {} })),
+        fetchJson('data/dialogues.json').catch(() => ({}))
       ]);
 
       const assets = {};
@@ -55,7 +57,8 @@
         rivals,
         skills,
         assets,
-        bgmManifest
+        bgmManifest,
+        dialogues
       };
 
       updateBootProgress(25, '初始化紙娃娃與戰場引擎...');

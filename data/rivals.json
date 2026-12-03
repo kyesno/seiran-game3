@@ -24,24 +24,15 @@
       "int": 185
     },
     "skills": [
-      {
-        "id": "quick_jab",
-        "lv": 2
-      },
-      {
-        "id": "iron_shoulder",
-        "lv": 2
-      },
-      {
-        "id": "quake_stomp",
-        "lv": 2
-      },
-      {
-        "id": "sand_toss",
-        "lv": 2
-      }
+      { "id": "quick_jab", "lv": 2 },
+      { "id": "iron_shoulder", "lv": 2 },
+      { "id": "quake_stomp", "lv": 2 },
+      { "id": "sand_toss", "lv": 2 }
     ],
-    "quote": "「想過 D 級這關，先問過我的盾姿防禦！」"
+    "quote": "「想過 D 級這關，先問過我的盾姿防禦！」",
+    "rematchQuote": "「又來挑戰學園鐵壁了嗎？這次我也不會放水！」",
+    "winQuote": "「唔…竟然正面突破了我的重甲防線，你很有資格往下個聯賽邁進。」",
+    "loseQuote": "「紀律與防禦是不會說謊的，回去再多磨練基礎吧。」"
   },
   {
     "id": "rival_d_eva",
@@ -68,24 +59,15 @@
       "int": 205
     },
     "skills": [
-      {
-        "id": "feint_step",
-        "lv": 2
-      },
-      {
-        "id": "gale_roundhouse",
-        "lv": 2
-      },
-      {
-        "id": "snipe_dart",
-        "lv": 2
-      },
-      {
-        "id": "phantom_step",
-        "lv": 2
-      }
+      { "id": "feint_step", "lv": 2 },
+      { "id": "gale_roundhouse", "lv": 2 },
+      { "id": "snipe_dart", "lv": 2 },
+      { "id": "phantom_step", "lv": 2 }
     ],
-    "quote": "「打不到的攻擊，傷害再高也沒用喔～」"
+    "quote": "「打不到的攻擊，傷害再高也沒用喔～」",
+    "rematchQuote": "「哇，又見面啦！這次你的命中練得夠準了嗎？」",
+    "winQuote": "「嗚哇！居然抓到我的殘影破綻了…算你厲害！」",
+    "loseQuote": "「嘿嘿，風可不會輕易被抓住喔～下次再來追我吧！」"
   },
   {
     "id": "rival_c_mage",
@@ -112,28 +94,16 @@
       "int": 310
     },
     "skills": [
-      {
-        "id": "chi_palm",
-        "lv": 3
-      },
-      {
-        "id": "mana_drain",
-        "lv": 3
-      },
-      {
-        "id": "arc_nova",
-        "lv": 3
-      },
-      {
-        "id": "staff_meteor",
-        "lv": 3
-      },
-      {
-        "id": "arcane_dart",
-        "lv": 3
-      }
+      { "id": "chi_palm", "lv": 3 },
+      { "id": "mana_drain", "lv": 3 },
+      { "id": "arc_nova", "lv": 3 },
+      { "id": "staff_meteor", "lv": 3 },
+      { "id": "arcane_dart", "lv": 3 }
     ],
-    "quote": "「無謀衝過來的笨蛋，正好當星詠流星雨的標靶。」"
+    "quote": "「無謀衝過來的笨蛋，正好當星詠流星雨的標靶。」",
+    "rematchQuote": "「能再次站在我面前，姑且認同你一點實力吧。」",
+    "winQuote": "「不可能…我的詠唱節奏居然被徹底看穿了？」",
+    "loseQuote": "「距離與魔力控制都還太嫩了，多讀點戰術書再來吧。」"
   },
   {
     "id": "rival_c_baker",
@@ -160,28 +130,16 @@
       "int": 270
     },
     "skills": [
-      {
-        "id": "mana_spark",
-        "lv": 3
-      },
-      {
-        "id": "flame_whip",
-        "lv": 3
-      },
-      {
-        "id": "homing_lance",
-        "lv": 3
-      },
-      {
-        "id": "baguette_holy",
-        "lv": 3
-      },
-      {
-        "id": "ember_volley",
-        "lv": 3
-      }
+      { "id": "mana_spark", "lv": 3 },
+      { "id": "flame_whip", "lv": 3 },
+      { "id": "homing_lance", "lv": 3 },
+      { "id": "baguette_holy", "lv": 3 },
+      { "id": "ember_volley", "lv": 3 }
     ],
-    "quote": "「剛出爐的聖光法國麵包，接招吧！」"
+    "quote": "「剛出爐的聖光法國麵包，接招吧！」",
+    "rematchQuote": "「今天的麵包火力加倍！準備好迎接香氣四溢的連擊了嗎？」",
+    "winQuote": "「好痛痛…麵包差點掉地上了！下次我一定會烤出更強的一擊！」",
+    "loseQuote": "「耶！法包聖光大獲全勝～賽後請你吃吐司吧！」"
   },
   {
     "id": "rival_b_pipe",
@@ -198,38 +156,26 @@
     "mood": 76,
     "traitWeapon": "pipe",
     "stats": {
-      "hp": 520,
-      "patk": 360,
-      "pdef": 370,
-      "matk": 410,
-      "mdef": 345,
-      "hit": 385,
-      "eva": 295,
-      "int": 390
+      "hp": 545,
+      "patk": 375,
+      "pdef": 385,
+      "matk": 430,
+      "mdef": 360,
+      "hit": 400,
+      "eva": 310,
+      "int": 405
     },
     "skills": [
-      {
-        "id": "iron_shoulder",
-        "lv": 4
-      },
-      {
-        "id": "mana_drain",
-        "lv": 4
-      },
-      {
-        "id": "pipe_hydro",
-        "lv": 4
-      },
-      {
-        "id": "gravity_press",
-        "lv": 4
-      },
-      {
-        "id": "spark_chain",
-        "lv": 4
-      }
+      { "id": "iron_shoulder", "lv": 4 },
+      { "id": "mana_drain", "lv": 4 },
+      { "id": "pipe_hydro", "lv": 4 },
+      { "id": "gravity_press", "lv": 4 },
+      { "id": "spark_chain", "lv": 4 }
     ],
-    "quote": "「想存氣放大招？我的高壓水管可不答應！」"
+    "quote": "「想存氣放大招？我的高壓水管可不答應！」",
+    "rematchQuote": "「哈哈，又是你！這次別想保住半點氣力！」",
+    "winQuote": "「痛快！居然能在我的控氣壓迫下打出反擊，真有兩下子！」",
+    "loseQuote": "「沒氣了吧？工地現場可是很殘酷的，回去再練練節奏！」"
   },
   {
     "id": "rival_b_guandao",
@@ -246,38 +192,26 @@
     "mood": 36,
     "traitWeapon": "guandao",
     "stats": {
-      "hp": 540,
-      "patk": 495,
-      "pdef": 365,
-      "matk": 240,
-      "mdef": 310,
-      "hit": 410,
-      "eva": 325,
-      "int": 350
+      "hp": 565,
+      "patk": 520,
+      "pdef": 385,
+      "matk": 255,
+      "mdef": 330,
+      "hit": 430,
+      "eva": 340,
+      "int": 375
     },
     "skills": [
-      {
-        "id": "pierce_palm",
-        "lv": 4
-      },
-      {
-        "id": "crescent_wave",
-        "lv": 4
-      },
-      {
-        "id": "phantom_step",
-        "lv": 4
-      },
-      {
-        "id": "guandao_sweep",
-        "lv": 4
-      },
-      {
-        "id": "aura_shot",
-        "lv": 4
-      }
+      { "id": "pierce_palm", "lv": 4 },
+      { "id": "crescent_wave", "lv": 4 },
+      { "id": "phantom_step", "lv": 4 },
+      { "id": "guandao_sweep", "lv": 4 },
+      { "id": "aura_shot", "lv": 4 }
     ],
-    "quote": "「站穩了，這一刀不會手下留情。」"
+    "quote": "「站穩了，這一刀不會手下留情。」",
+    "rematchQuote": "「既然再度拔刀相向，就讓我看看你長進了多少。」",
+    "winQuote": "「好沉穩的架勢…看來是我小看了這股鬥志。」",
+    "loseQuote": "「破綻在踏步的那一瞬間便已顯露，回去靜心吧。」"
   },
   {
     "id": "rival_a_scythe",
@@ -294,42 +228,27 @@
     "mood": 88,
     "traitWeapon": "scythe",
     "stats": {
-      "hp": 640,
-      "patk": 310,
-      "pdef": 340,
-      "matk": 655,
-      "mdef": 520,
-      "hit": 565,
-      "eva": 510,
-      "int": 540
+      "hp": 690,
+      "patk": 340,
+      "pdef": 390,
+      "matk": 715,
+      "mdef": 575,
+      "hit": 615,
+      "eva": 565,
+      "int": 600
     },
     "skills": [
-      {
-        "id": "chi_palm",
-        "lv": 5
-      },
-      {
-        "id": "frost_bind",
-        "lv": 5
-      },
-      {
-        "id": "lightning_spear",
-        "lv": 5
-      },
-      {
-        "id": "scythe_reap",
-        "lv": 5
-      },
-      {
-        "id": "mana_slash",
-        "lv": 5
-      },
-      {
-        "id": "star_lance",
-        "lv": 5
-      }
+      { "id": "chi_palm", "lv": 5 },
+      { "id": "frost_bind", "lv": 5 },
+      { "id": "lightning_spear", "lv": 5 },
+      { "id": "scythe_reap", "lv": 5 },
+      { "id": "mana_slash", "lv": 5 },
+      { "id": "star_lance", "lv": 5 }
     ],
-    "quote": "「漆黑的契約已成…感受冥界死神的暴擊吧！」"
+    "quote": "「漆黑的契約已成…感受冥界死神的暴擊吧！」",
+    "rematchQuote": "「宿命之敵啊，吾的魔鐮正為你的再次造訪而震鳴！」",
+    "winQuote": "「咳…居然斬斷了冥界之鎖…這股光芒究竟是何物…！」",
+    "loseQuote": "「哼哼，在絕對的深淵暴擊面前，凡人的掙扎終究徒勞！」"
   },
   {
     "id": "rival_a_bat",
@@ -346,42 +265,27 @@
     "mood": 80,
     "traitWeapon": "bat",
     "stats": {
-      "hp": 720,
-      "patk": 645,
-      "pdef": 490,
-      "matk": 280,
-      "mdef": 420,
-      "hit": 545,
-      "eva": 430,
-      "int": 465
+      "hp": 780,
+      "patk": 715,
+      "pdef": 555,
+      "matk": 320,
+      "mdef": 475,
+      "hit": 605,
+      "eva": 485,
+      "int": 535
     },
     "skills": [
-      {
-        "id": "feint_step",
-        "lv": 5
-      },
-      {
-        "id": "suplex_slam",
-        "lv": 5
-      },
-      {
-        "id": "sonic_boom",
-        "lv": 5
-      },
-      {
-        "id": "bat_homerun",
-        "lv": 5
-      },
-      {
-        "id": "iron_press",
-        "lv": 5
-      },
-      {
-        "id": "aura_shot",
-        "lv": 5
-      }
+      { "id": "feint_step", "lv": 5 },
+      { "id": "suplex_slam", "lv": 5 },
+      { "id": "sonic_boom", "lv": 5 },
+      { "id": "bat_homerun", "lv": 5 },
+      { "id": "iron_press", "lv": 5 },
+      { "id": "aura_shot", "lv": 5 }
     ],
-    "quote": "「我要把你直接轟出觀眾席喔！」"
+    "quote": "「我要把你直接轟出觀眾席喔！」",
+    "rematchQuote": "「好！這球我絕對要打出特大號全壘打！」",
+    "winQuote": "「哇啊啊被接殺了！？可惡，下次揮棒速度我會再更快！」",
+    "loseQuote": "「Nice Batting！這就是九局下半的再見全壘打啦！」"
   },
   {
     "id": "rival_s_sword",
@@ -408,32 +312,17 @@
       "int": 720
     },
     "skills": [
-      {
-        "id": "pierce_palm",
-        "lv": 7
-      },
-      {
-        "id": "sword_blink",
-        "lv": 7
-      },
-      {
-        "id": "homing_lance",
-        "lv": 7
-      },
-      {
-        "id": "dragon_upper",
-        "lv": 7
-      },
-      {
-        "id": "knee_strike",
-        "lv": 7
-      },
-      {
-        "id": "star_lance",
-        "lv": 7
-      }
+      { "id": "pierce_palm", "lv": 7 },
+      { "id": "sword_blink", "lv": 7 },
+      { "id": "homing_lance", "lv": 7 },
+      { "id": "dragon_upper", "lv": 7 },
+      { "id": "knee_strike", "lv": 7 },
+      { "id": "star_lance", "lv": 7 }
     ],
-    "quote": "「只有無懈可擊的劍技，配得上學園霸主之名。」"
+    "quote": "「只有無懈可擊的劍技，配得上學園霸主之名。」",
+    "rematchQuote": "「能再次交鋒實屬榮幸，請亮出你最完美的一戰。」",
+    "winQuote": "「漂亮…毫無破綻的攻防轉換，學園霸主之位非你莫屬。」",
+    "loseQuote": "「差之毫釐，失之千里。期待你把招式磨得更純粹再來。」"
   },
   {
     "id": "rival_s_axe",
@@ -450,41 +339,26 @@
     "mood": 86,
     "traitWeapon": "axe",
     "stats": {
-      "hp": 960,
-      "patk": 880,
-      "pdef": 810,
-      "matk": 420,
-      "mdef": 690,
-      "hit": 695,
-      "eva": 480,
-      "int": 640
+      "hp": 990,
+      "patk": 930,
+      "pdef": 860,
+      "matk": 460,
+      "mdef": 750,
+      "hit": 755,
+      "eva": 535,
+      "int": 700
     },
     "skills": [
-      {
-        "id": "quake_stomp",
-        "lv": 7
-      },
-      {
-        "id": "berserk_rush",
-        "lv": 7
-      },
-      {
-        "id": "phantom_step",
-        "lv": 7
-      },
-      {
-        "id": "axe_cleave",
-        "lv": 7
-      },
-      {
-        "id": "iron_press",
-        "lv": 7
-      },
-      {
-        "id": "stone_throw",
-        "lv": 7
-      }
+      { "id": "quake_stomp", "lv": 7 },
+      { "id": "berserk_rush", "lv": 7 },
+      { "id": "phantom_step", "lv": 7 },
+      { "id": "axe_cleave", "lv": 7 },
+      { "id": "iron_press", "lv": 7 },
+      { "id": "stone_throw", "lv": 7 }
     ],
-    "quote": "「躲得掉的話就試試看吧，裂地重斧斬！」"
+    "quote": "「躲得掉的話就試試看吧，裂地重斧斬！」",
+    "rematchQuote": "「哈哈哈！能接住我兩斧還站著的對手不多，再來打一場！」",
+    "winQuote": "「好樣的！！正面擊敗我裂地琥珀，這場輸得心服口服！」",
+    "loseQuote": "「哈哈！重斧一劈誰與爭鋒！回去鍛鍊好筋骨再來挑戰吧！」"
   }
 ]

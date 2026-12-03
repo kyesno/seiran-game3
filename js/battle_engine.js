@@ -119,8 +119,9 @@
   }
 
   class BattleEngine {
-    constructor(playerPreset, enemyPreset, skillCatalog, rng) {
+    constructor(playerPreset, enemyPreset, skillCatalog, rng, dialogues) {
       this.rng = rng || Math.random;
+      this.dialogues = dialogues || {};
       this.skillMap = {};
       skillCatalog.forEach(s => { this.skillMap[s.id] = s; });
 
@@ -319,13 +320,29 @@
       return true;
     }
 
+    _pickVoice(f, slot, fallback) {
+      if (!f || !this.dialogues || !this.dialogues.voices) return fallback;
+      const v = this.dialogues.voices[f.personalityKey];
+      const pool = v && v.battle && v.battle[slot];
+      if (!Array.isArray(pool) || pool.length === 0) return fallback;
+      return pool[Math.floor(this.rng() * pool.length)];
+    }
+
     _interruptCasting(f, reason) {
       if (!f.casting) return;
       const skName = f.casting.skillEntry.def.name;
       f.casting = null;
       const side = (f === this.fighters.player) ? 'player' : 'enemy';
-      this._emit({ type: 'floatText', side, text: '⚡ 詠唱中斷！', color: '#f87171', dy: -45 });
-      this._log(`💥 ${f.name} 的「${skName}」詠唱遭${reason}打斷！`);
+      const opp = (f === this.fighters.player) ? this.fighters.enemy : this.fighters.player;
+      this._emit({ type: 'castBreak', side, reason, skillName: skName });
+      this._emit({ type: 'floatText', side, text: '💥 BREAK! 詠唱打斷！', color: '#fde047', big: true, dy: -52 });
+      this._emit({ type: 'impactVfx', sprite: 'vfx_impact_crit', side });
+      this._emit({ type: 'shake', power: 7, dur: 0.24 });
+      this._setBubble(f, this._pickVoice(f, 'broken', '！？詠唱被打斷了！'), 1.6);
+      if (opp && opp.hp > 0 && !opp.casting) {
+        this._setBubble(opp, this._pickVoice(opp, 'break', side === 'enemy' ? '💥 打斷成功！' : '哼，破綻太大了！'), 1.5);
+      }
+      this._log(`💥 BREAK！${f.name} 的「${skName}」詠唱遭${reason}打斷！`);
     }
 
     _performShove(atk, def) {
@@ -390,15 +407,10 @@
       this._updateFighterAI(e, p, false, dt);
 
       const minGap = 1.0;
-      if (Math.abs(e.x - p.x) < minGap) {
+      if (e.x - p.x < minGap) {
         const mid = (p.x + e.x) * 0.5;
-        if (p.x <= e.x) {
-          p.x = clamp(mid - minGap * 0.5, 2.0, 98.0 - minGap);
-          e.x = p.x + minGap;
-        } else {
-          e.x = clamp(mid - minGap * 0.5, 2.0, 98.0 - minGap);
-          p.x = e.x + minGap;
-        }
+        p.x = clamp(mid - minGap * 0.5, 2.0, 98.0 - minGap);
+        e.x = clamp(p.x + minGap, 2.0 + minGap, 98.0);
       }
 
       // Smooth visual interpolation + motion afterimages
@@ -450,7 +462,7 @@
           if (this.rng() < ddChance) {
             f.status = { type: 'daydream', timer: 2.6 };
             f.pose = 'stun'; f.expr = 'stun'; f.activeWeapon = null;
-            this._setBubble(f, '💭 咦？剛剛在想什麼…', 2.4);
+            this._setBubble(f, this._pickVoice(f, 'daydream', '💭 咦？剛剛在想什麼…'), 2.4);
             const side = (f === this.fighters.player) ? 'player' : 'enemy';
             this._emit({ type: 'floatText', side, text: '💭 分心！(迴避減半)', color: '#94a3b8', dy: -20 });
             this._log(`💭 ${f.name} 分心發呆了 2.6 秒（期間無法行動且迴避減半！）`);
@@ -834,8 +846,14 @@
       }
 
       if (sk.moveDelta !== 0) {
-        if (sk.moveDelta > 0) def.x = clamp(def.x + atk.facing * sk.moveDelta, 2.0, 98.0);
-        else atk.x = clamp(atk.x + atk.facing * Math.abs(sk.moveDelta), 2.0, 98.0);
+        if (sk.moveDelta > 0) {
+          def.x = clamp(def.x + atk.facing * sk.moveDelta, 2.0, 98.0);
+        } else {
+          const targetX = atk.x + atk.facing * Math.abs(sk.moveDelta);
+          const stopX = def.x - atk.facing * 1.2;
+          const clampedX = atk.facing > 0 ? Math.min(targetX, stopX) : Math.max(targetX, stopX);
+          atk.x = clamp(clampedX, 2.0, 98.0);
+        }
       }
 
       let gutsNote = '';
@@ -888,6 +906,10 @@
         this._emit({ type: 'impactVfx', sprite: 'vfx_impact_crit', side: defSide, x: def.renderX, scale: 1.25 });
         this._emit({ type: 'shake', power: 10, dur: 0.22 });
         this._emit({ type: 'cutIn', side: atkSide, title: `💥 CRIT・${sk.name}!`, color: '#facc15' });
+        if (atk.hp > 0 && !atk.casting) {
+          const critLine = this._pickVoice(atk, 'crit', '');
+          if (critLine) this._setBubble(atk, critLine, 1.4);
+        }
       } else if (isScratch) {
         this._emit({ type: 'impactVfx', sprite: 'vfx_shield_scratch', side: defSide, x: def.renderX, scale: 0.95 });
       } else if (sk.dmgRank === 'A' || sk.dmgRank === 'S') {
@@ -913,7 +935,7 @@
       const setWin = (f) => {
         f.casting = null; f.status = null; f.pose = 'raise'; f.expr = 'happy';
         f.activeWeapon = f.traitWeapon || null;
-        this._setBubble(f, '✨ 太棒了！贏下來了！', 99);
+        this._setBubble(f, this._pickVoice(f, 'victory', '✨ 太棒了！贏下來了！'), 99);
       };
       const setLose = (f) => {
         f.casting = null; f.activeWeapon = null;
