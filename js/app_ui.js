@@ -415,6 +415,7 @@ window.__startAcademyRaiserApp__ = function() {
         reqEl.textContent = rq.done
           ? `✅ 本月心願已達成：${rq.title}`
           : `📌 本月心願：${rq.title} (${rq.progress || 0}/${rq.target})｜獎：${rq.rewardLabel}`;
+        reqEl.title = reqEl.textContent;
       } else {
         reqEl.classList.add('hidden');
       }
