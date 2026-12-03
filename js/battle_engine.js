@@ -164,6 +164,7 @@
         id: preset.id,
         name: preset.name,
         title: preset.title || '',
+        isRival: !!preset.isRival,
         outfit: preset.outfit,
         hair: preset.hair,
         hairColorIdx: preset.hairColorIdx || 0,
@@ -545,6 +546,46 @@
       return best;
     }
 
+    _getAISmartLevel(self, isPlayer) {
+      if (isPlayer) return 0.75; // Smart Auto-Pilot for player
+      const st = self.baseStats || self.stats;
+      const nonHpAvg = ((st.patk || 100) + (st.pdef || 100) + (st.matk || 100) + (st.mdef || 100) + (st.hit || 100) + (st.eva || 100) + (st.int || 100)) / 7;
+      // Smoothly scales from ~0.10 (E-rank ~145) to ~0.85 (S-rank ~730), +0.12 for named Rivals
+      return clamp((nonHpAvg - 120) / 720 + (self.isRival ? 0.12 : 0), 0.10, 0.90);
+    }
+
+    _scoreAISkill(self, opp, sk) {
+      const d = sk.def;
+      const hitProb = this.getLiveHitChance(self, opp, sk) / 100.0;
+      const atkStat = (d.dmgType === 'mag') ? self.stats.matk : self.stats.patk;
+      let defStat = (d.dmgType === 'mag') ? opp.stats.mdef : opp.stats.pdef;
+      if (opp.status && opp.status.type === 'weaken') defStat *= 0.72;
+      const isUlt = (d.weaponTier === 'ultimate');
+      if (isUlt) defStat *= 0.85;
+      const raw = (atkStat * 0.20 + 11) * (RANK_DMG_MULT[d.dmgRank] || 1.0) * (d.dmgType === 'mag' ? 1.07 : 1.0);
+      const mit = Math.pow(defStat / 100, 1.42) * 6.4 * (RANK_ARMOR_BLOCK[d.dmgRank] || 0.54) * (self.mods.armorPierceBonus || 1.0);
+      const estDmg = Math.max(1, raw - mit);
+      const critBonus = d.critRank ? (1 + (RANK_CRIT_CHANCE[d.critRank] || 0.1) * 0.45) : 1.0;
+
+      // Avoid spamming -1 scratch skills when real damage options exist
+      let score = estDmg * critBonus * hitProb;
+      if (estDmg <= 3) score *= 0.25;
+
+      // Bonus for finishing off low-HP opponent with reliable hits
+      const oppLowHp = (opp.hp / opp.maxHp) < 0.28;
+      if (oppLowHp) score *= (0.65 + hitProb * 0.85);
+
+      // Bonus for capitalizing on stunned / daydreaming opponent with big hitters
+      const oppImmob = opp.status && (opp.status.type === 'stun' || opp.status.type === 'daydream');
+      if (oppImmob && (d.dmgRank === 'A' || d.dmgRank === 'S' || isUlt)) score *= 1.35;
+
+      // Value status / guts pressure mildly when opponent isn't already afflicted
+      const stType = (d.status && typeof d.status === 'object') ? d.status.type : d.status;
+      if (stType && !opp.status) score *= 1.15;
+      if (isUlt) score *= 1.25;
+      return score;
+    }
+
     _updateFighterAI(self, opp, isPlayer, dt) {
       if (self.hp <= 0 || self.stateTimer > 0 || self.casting) return;
       if (self.status && (self.status.type === 'stun' || self.status.type === 'daydream')) {
@@ -552,14 +593,17 @@
         return;
       }
 
+      const aiSmart = this._getAISmartLevel(self, isPlayer);
       const dist = this.getDistance();
       const band = getRangeBand(dist);
       const unlocked = self.skills.filter(s => !s.locked);
       const prefRange = this._pickPreferredRange(self, opp);
       const atBackWall = (self.facing === 1 && self.x <= 4.5) || (self.facing === -1 && self.x >= 95.5);
       const wantsFar = (prefRange === 'far');
-      const hasAffordableInBand = unlocked.some(s => s.def.range === band && self.guts >= s.def.gutsCost);
+      const hasAffordableInBand = unlocked.some(s => s.def.range === band && self.guts >= this.getEffectiveGutsCost(s));
       const hasAnyInBand = unlocked.some(s => s.def.range === band);
+      const oppImmob = !!(opp.status && (opp.status.type === 'stun' || opp.status.type === 'daydream'));
+      const trailingLate = (this.timeLeft <= 12.0) && ((self.hp / self.maxHp) < (opp.hp / opp.maxHp));
 
       if (dist <= 2.2 && (self.rushToShove || wantsFar) && self.shoveCooldown <= 0) {
         this._performShove(self, opp);
@@ -575,7 +619,7 @@
       if (self.rushToShove) {
         self.moveIntent = -1;
       } else if (self.moveIntentTimer <= 0) {
-        self.moveIntentTimer = 0.85 + this.rng() * 0.55;
+        self.moveIntentTimer = (0.88 - aiSmart * 0.28) + this.rng() * (0.50 - aiSmart * 0.14);
         if (hasAffordableInBand && this.rng() < 0.55) self.moveIntent = 0;
         else if (!hasAnyInBand) {
           // Zero skills usable here -> actively move toward preferred range band!
@@ -594,7 +638,9 @@
       }
 
       if (self.moveIntent !== 0) {
-        const speed = (12.5 + (self.stats.eva / 380) * 5.5) * (self.rushToShove ? 1.25 : 1.0);
+        // Scales gently up to ~14.2 (still slightly below manual player's 15.0 so manual positioning retains advantage)
+        const baseSpd = 12.6 + aiSmart * 1.6;
+        const speed = (baseSpd + (self.stats.eva / 380) * 5.8) * (self.rushToShove ? 1.25 : 1.0);
         const dx = (self.moveIntent === -1 ? self.facing : -self.facing) * speed * dt;
         const nextX = clamp(self.x + dx, 2.0, 98.0);
         if (Math.abs(nextX - self.x) > 0.01) {
@@ -608,37 +654,47 @@
 
       if (self.rushToShove) return;
 
+      // Slightly quicker reaction when opponent is stunned/daydreaming so AI doesn't stand idle during openings
+      if (oppImmob && aiSmart >= 0.35 && self.aiDecisionTimer > 0.45) {
+        self.aiDecisionTimer = 0.45;
+      }
+
       self.aiDecisionTimer -= dt;
       if (self.aiDecisionTimer > 0) return;
 
       const stance = isPlayer ? this.gutsStance : self.mods.aiDefaultStance;
-      self.aiDecisionTimer = (stance === 'aggressive' ? 1.05 : 1.35) + this.rng() * 0.65;
+      const baseThink = (stance === 'aggressive' ? 1.02 : 1.28) - aiSmart * 0.26;
+      const randThink = 0.58 - aiSmart * 0.16;
+      self.aiDecisionTimer = Math.max(0.65, baseThink) + this.rng() * Math.max(0.28, randThink);
 
       const candidates = unlocked.filter(s => s.def.range === band && self.guts >= this.getEffectiveGutsCost(s));
       if (candidates.length === 0) return;
 
-      if (stance === 'conservative' && self.guts < 42 && this.timeLeft > 10 && this.rng() < 0.55) return;
-      if (stance === 'balanced' && self.guts < 28 && candidates.every(c => c.def.dmgRank === 'E') && this.rng() < 0.35) return;
+      // Endgame awareness: don't hold Guts passively when trailing in the final 12 seconds!
+      if (!trailingLate && !oppImmob) {
+        if (stance === 'conservative' && self.guts < 42 && this.timeLeft > 12 && this.rng() < 0.55) return;
+        if (stance === 'balanced' && self.guts < 28 && candidates.every(c => c.def.dmgRank === 'E') && this.rng() < 0.35) return;
 
-      // v6.2b: If fighter has an unlocked Ultimate in this range band and is close to affording it, hold Guts for 1 beat!
-      const bandUlt = unlocked.find(s => s.def.range === band && s.def.weaponTier === 'ultimate');
-      if (bandUlt) {
-        const ultCost = this.getEffectiveGutsCost(bandUlt);
-        if (self.guts < ultCost && self.guts >= ultCost * 0.55 && this.timeLeft > 10 && this.rng() < 0.68) {
-          return;
+        // If fighter has an unlocked Ultimate in this range band and is close to affording it, hold Guts for 1 beat!
+        const bandUlt = unlocked.find(s => s.def.range === band && s.def.weaponTier === 'ultimate');
+        if (bandUlt) {
+          const ultCost = this.getEffectiveGutsCost(bandUlt);
+          if (self.guts < ultCost && self.guts >= ultCost * 0.58 && this.timeLeft > 12 && this.rng() < 0.65) {
+            return;
+          }
         }
       }
 
       const nonRepeat = candidates.filter(c => c.def.id !== self.lastSkillId);
-      const pool = (nonRepeat.length > 0 && this.rng() < 0.78) ? nonRepeat : candidates;
+      const pool = (nonRepeat.length > 0 && this.rng() < 0.80) ? nonRepeat : candidates;
 
+      // Smart expected-value skill selection scaled by aiSmart (avoids -1 scratch spam & capitalizes on openings)
+      const scored = pool.map(sk => ({ sk, score: this._scoreAISkill(self, opp, sk) })).sort((a, b) => b.score - a.score);
+      const smartPickProb = 0.50 + aiSmart * 0.40; // ~54% at E-rank -> ~86% at S-rank/Rival
       let chosen;
-      const readyUlt = pool.find(c => c.def.weaponTier === 'ultimate');
-      if (readyUlt && this.rng() < 0.78) {
-        chosen = readyUlt;
-      } else if (self.guts >= 62) {
-        pool.sort((a, b) => b.def.gutsCost - a.def.gutsCost);
-        chosen = (this.rng() < 0.78) ? pool[0] : pool[Math.floor(this.rng() * pool.length)];
+      if (this.rng() < smartPickProb) {
+        // Pick #1 most of the time, or occasionally #2 for natural variety
+        chosen = (scored.length > 1 && this.rng() < 0.22) ? scored[1].sk : scored[0].sk;
       } else {
         chosen = pool[Math.floor(this.rng() * pool.length)];
       }
