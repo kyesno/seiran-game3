@@ -210,6 +210,7 @@ window.__startAcademyRaiserApp__ = function() {
     }
     const twinO = !!(s && s.outfit === SHIROSAKI_APPEAR.outfit);
     const twinH = !!(s && s.hair === SHIROSAKI_APPEAR.hair);
+    const twinC = !!(s && (s.hairColorIdx || 0) === SHIROSAKI_APPEAR.hairColorIdx);
     if (mode === 'meal') {
       const em = d.enterMeal || {};
       if ((twinO || twinH) && em.twinning) { shirosakiReact(pickShirosakiLine(em.twinning), 'normal', 'idle', 2.8, 4.6); return; }
@@ -220,7 +221,8 @@ window.__startAcademyRaiserApp__ = function() {
       return;
     }
     const es = d.enterShop || {};
-    if (twinO && twinH && es.twinningBoth) { shirosakiReact(pickShirosakiLine(es.twinningBoth), 'hurt', 'raise', 3.0, 4.8); return; }
+    if (twinO && twinH && twinC && es.twinningAll) { shirosakiReact(pickShirosakiLine(es.twinningAll), 'hurt', 'raise', 3.0, 4.8); return; }
+    if (twinO && twinH && es.twinningBoth) { shirosakiReact(pickShirosakiLine(es.twinningBoth), 'normal', 'idle', 2.8, 4.6); return; }
     if (twinO && es.twinningOutfit) { shirosakiReact(pickShirosakiLine(es.twinningOutfit), 'normal', 'idle', 2.8, 4.5); return; }
     if (twinH && es.twinningHair) { shirosakiReact(pickShirosakiLine(es.twinningHair), 'normal', 'idle', 2.8, 4.5); return; }
     if (s && s.fatigue >= 55 && es.highFatigue) { shirosakiReact(pickShirosakiLine(es.highFatigue), 'stun', 'idle', 2.6, 4.6); return; }
