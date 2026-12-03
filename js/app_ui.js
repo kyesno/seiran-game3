@@ -666,37 +666,49 @@ window.__startAcademyRaiserApp__ = function() {
           stageTimer -= 0.016;
           if (stageTimer <= 0) { stagePose = 'idle'; stageSleep = false; stageBg = 'backgrounds/bg_dorm.jpg'; }
         }
+        const dualBubbles = !!(shirosakiVisible && shirosaki.bubbleTimer > 0 && shirosaki.bubbleText && stageBubbleTimer > 0 && stageBubbleText);
+        let stuBubbleRect = null;
         // Draw Manga-Style Floating Speech Bubble right above character's head!
         if (stageBubbleTimer > 0 && stageBubbleText) {
           stageBubbleTimer = Math.max(0, stageBubbleTimer - 0.016);
-          const bx = clamp(w * stageCharXRatio, 175, w - 175);
-          const by = Math.max(82, h * 0.19);
           ctx.save();
           ctx.globalAlpha = stageBubbleTimer < 0.4 ? (stageBubbleTimer / 0.4) : 0.96;
-          ctx.font = 'bold 14.5px "Noto Sans TC", sans-serif';
-          // Wrap text into lines of max ~20 chars
+          ctx.font = dualBubbles ? 'bold 13.5px "Noto Sans TC", sans-serif' : 'bold 14.5px "Noto Sans TC", sans-serif';
+          const wrapLen = dualBubbles ? 16 : 21;
+          const lineH = dualBubbles ? 19 : 21;
           const lines = [];
           let cur = '';
           for (const ch of stageBubbleText) {
             cur += ch;
-            if (cur.length >= 21) { lines.push(cur); cur = ''; }
+            if (cur.length >= wrapLen) { lines.push(cur); cur = ''; }
           }
           if (cur) lines.push(cur);
-          const maxW = Math.min(340, Math.max(150, ...lines.map(l => ctx.measureText(l).width)) + 26);
-          const boxH = lines.length * 21 + 18;
+          const maxW = Math.min(dualBubbles ? 260 : 340, Math.max(140, ...lines.map(l => ctx.measureText(l).width)) + 24);
+          const boxH = lines.length * lineH + 16;
+          let bx = clamp(w * stageCharXRatio, maxW / 2 + 10, w - maxW / 2 - 10);
+          let by = Math.max(82, h * 0.19);
+          if (dualBubbles) {
+            const minStuBx = isPortraitDrawer ? (maxW / 2 + 8) : Math.max(maxW / 2 + 8, safeLeftCss * dprX + maxW / 2 + 6);
+            const maxStuBx = isPortraitDrawer ? (w - maxW / 2 - 8) : Math.min(w - maxW / 2 - 8, safeRightCss * dprX - maxW / 2 - 6);
+            bx = (minStuBx <= maxStuBx) ? clamp(drawX, minStuBx, maxStuBx) : bx;
+            by = isPortraitDrawer
+              ? Math.max(66, Math.min(h * 0.18, drawY - dollSc * 380))
+              : clamp(drawY - dollSc * 435, 86, h * 0.28);
+          }
+          stuBubbleRect = { left: bx - maxW / 2, right: bx + maxW / 2, top: by - boxH / 2, bottom: by + boxH / 2 };
           ctx.fillStyle = '#ffffff';
           ctx.strokeStyle = '#0f172a';
           ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.roundRect(bx - maxW/2, by - boxH/2, maxW, boxH, 14); ctx.fill(); ctx.stroke();
-          // Speech bubble tail pointing down to character!
+          ctx.beginPath(); ctx.roundRect(bx - maxW / 2, by - boxH / 2, maxW, boxH, 14); ctx.fill(); ctx.stroke();
+          const stuTailX = clamp(drawX, bx - maxW / 2 + 18, bx + maxW / 2 - 18);
           ctx.beginPath();
-          ctx.moveTo(bx - 10, by + boxH/2 - 1);
-          ctx.lineTo(bx, by + boxH/2 + 13);
-          ctx.lineTo(bx + 10, by + boxH/2 - 1);
+          ctx.moveTo(stuTailX - 10, by + boxH / 2 - 1);
+          ctx.lineTo(stuTailX, by + boxH / 2 + 13);
+          ctx.lineTo(stuTailX + 10, by + boxH / 2 - 1);
           ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
           lines.forEach((ln, li) => {
-            ctx.fillText(ln, bx, by - boxH/2 + 22 + li * 21);
+            ctx.fillText(ln, bx, by - boxH / 2 + 20 + li * lineH);
           });
           ctx.restore();
         }
@@ -714,14 +726,21 @@ window.__startAcademyRaiserApp__ = function() {
             if (sCur.length >= 17) { sLines.push(sCur); sCur = ''; }
           }
           if (sCur) sLines.push(sCur);
-          const sMaxW = Math.min(285, Math.max(140, ...sLines.map(l => ctx.measureText(l).width)) + 24);
+          const sMaxW = Math.min(275, Math.max(140, ...sLines.map(l => ctx.measureText(l).width)) + 24);
           const sBoxH = sLines.length * 19 + 16;
           const minBx = isPortraitDrawer ? (sMaxW / 2 + 8) : Math.max(sMaxW / 2 + 8, safeLeftCss * dprX + sMaxW / 2 + 6);
           const maxBx = isPortraitDrawer ? (w - sMaxW / 2 - 8) : Math.min(w - sMaxW / 2 - 8, safeRightCss * dprX - sMaxW / 2 - 6);
           const sBx = (minBx <= maxBx) ? clamp(shiroDrawX, minBx, maxBx) : clamp(shiroDrawX, sMaxW / 2 + 8, w - sMaxW / 2 - 8);
-          const sBy = isPortraitDrawer
+          let sBy = isPortraitDrawer
             ? Math.max(66, Math.min(h * 0.20, shiroDrawY - shiroSc * 380))
             : clamp(shiroDrawY - shiroSc * 430, 88, h * 0.34);
+          if (stuBubbleRect) {
+            const overlapsX = (sBx - sMaxW / 2) < (stuBubbleRect.right + 10) && (sBx + sMaxW / 2) > (stuBubbleRect.left - 10);
+            const overlapsY = (sBy - sBoxH / 2) < (stuBubbleRect.bottom + 14) && (sBy + sBoxH / 2) > (stuBubbleRect.top - 10);
+            if (overlapsX && overlapsY) {
+              sBy = Math.min(h * 0.48, stuBubbleRect.bottom + sBoxH / 2 + 18);
+            }
+          }
           ctx.fillStyle = '#fffbeb';
           ctx.strokeStyle = '#92400e';
           ctx.lineWidth = 2.4;
@@ -2404,6 +2423,8 @@ window.__startAcademyRaiserApp__ = function() {
       const mealTier = meal.cost <= 80 ? 'frugal' : (meal.cost >= 320 ? 'luxury' : 'normal');
       vnBodyTxt = (engine.getDialogueLine && engine.getDialogueLine('meal.' + mealTier, engine.student, { meal: meal.name }))
         || `「這個月吃【${meal.name}】！好，我們開始本月的訓練計畫吧！」`;
+      stageBubbleText = vnBodyTxt;
+      stageBubbleTimer = 3.4;
       const md = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.meals) || {};
       let mKey = 'standard', mExpr = 'happy', mPose = 'idle';
       if (meal.id === 'toast_crust') { mKey = 'toast_crust'; mExpr = 'hurt'; mPose = 'hurt'; }
@@ -2614,10 +2635,12 @@ window.__startAcademyRaiserApp__ = function() {
       if (kind === 'outfit') { previewOutfit = id; previewHair = null; }
       else { previewHair = id; previewOutfit = null; }
       stageBg = 'backgrounds/bg_shop_street.jpg';
-      vnSpeakerTxt = `👗 ${s.name}（試穿中）`;
+      vnSpeakerTxt = kind === 'hair' ? `💇 ${s.name}（試戴髮型）` : `👗 ${s.name}（試穿服裝）`;
       vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue(kind, id, s))
         || (engine.getDialogueLine && engine.getDialogueLine('tryOn.outfit', s))
-        || `「教練，這套穿起來好看嗎？喜歡的話按上方確認購買喔！」`;
+        || `「教練，這樣搭配好看嗎？喜歡的話按上方確認購買喔！」`;
+      stageBubbleText = vnBodyTxt;
+      stageBubbleTimer = 4.6;
       const itemEntry = (kind === 'outfit') ? (td.byOutfit && td.byOutfit[id]) : (td.byHair && td.byHair[id]);
       if (itemEntry) {
         const sLine = typeof itemEntry === 'string' ? itemEntry : (Array.isArray(itemEntry) ? pickShirosakiLine(itemEntry) : itemEntry.line);
@@ -2656,6 +2679,8 @@ window.__startAcademyRaiserApp__ = function() {
       vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue('hairColor', String(idx), s, { color: hc ? hc.name : '' }))
         || (engine.getDialogueLine && engine.getDialogueLine('tryOn.hairColor', s, { color: hc ? hc.name : '' }))
         || `「換成『${hc ? hc.name : ''}』感覺整個人氣氛都不一樣了呢！滿意就按上方確認染髮吧！」`;
+      stageBubbleText = vnBodyTxt;
+      stageBubbleTimer = 4.6;
       const colEntry = td.byColor && td.byColor[String(idx)];
       if (colEntry) {
         const cLine = typeof colEntry === 'string' ? colEntry : (Array.isArray(colEntry) ? pickShirosakiLine(colEntry) : colEntry.line);

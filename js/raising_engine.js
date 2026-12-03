@@ -507,6 +507,14 @@
       if (kind === 'hairColor') {
         return this.getDialogueLine('tryOn.hairColor', s, vars);
       }
+      if (kind === 'hair') {
+        const hGrp = this.dialogues.hairGroups && this.dialogues.hairGroups[id];
+        if (hGrp) {
+          const hLine = this.getDialogueLine(`tryOn.${hGrp}`, s, vars);
+          if (hLine) return hLine;
+        }
+        return this.getDialogueLine('tryOn.hairNeat', s, vars);
+      }
       const grp = this.dialogues.styleGroups && this.dialogues.styleGroups[id];
       if (grp) {
         const grpLine = this.getDialogueLine(`tryOn.${grp}`, s, vars);

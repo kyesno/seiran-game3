@@ -162,7 +162,7 @@ if ($dialogues -and $dialogues.voices) {
         $errors.Add("dialogues.json 性格 '$pk' 缺少欄位: $slot")
       }
     }
-    foreach ($sg in @('sporty','formal','fantasy','stealth')) {
+    foreach ($sg in @('sporty','formal','fantasy','stealth','hairNeat','hairElegant')) {
       if (-not ($v.tryOn -and $v.tryOn.$sg)) {
         $errors.Add("dialogues.json 性格 '$pk' 的 tryOn 缺少風格分組: $sg")
       }
@@ -170,6 +170,9 @@ if ($dialogues -and $dialogues.voices) {
   }
   if (-not $dialogues.styleGroups) {
     $errors.Add("dialogues.json 缺少 styleGroups 對照表")
+  }
+  if (-not $dialogues.hairGroups) {
+    $errors.Add("dialogues.json 缺少 hairGroups 對照表")
   }
   if ($anchors -and $anchors.weapons) {
     foreach ($w in $anchors.weapons) {
@@ -208,7 +211,7 @@ if ($shopkeeper -and $shopkeeper.appearance -and $shopkeeper.dialogues) {
     }
     foreach ($sh in $mealsShop.styleHairs) {
       if (-not ($skTry.byHair -and $skTry.byHair.($sh.id))) { $errors.Add("shopkeeper.json tryOn.byHair 缺少髮型: $($sh.id)") }
-      if ($dialogues -and $dialogues.styleGroups -and -not $dialogues.styleGroups.($sh.id)) { $errors.Add("dialogues.json styleGroups 缺少髮型: $($sh.id)") }
+      if ($dialogues -and $dialogues.hairGroups -and -not $dialogues.hairGroups.($sh.id)) { $errors.Add("dialogues.json hairGroups 缺少髮型: $($sh.id)") }
     }
   }
   for ($ci = 0; $ci -lt 8; $ci++) {
