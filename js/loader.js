@@ -10,8 +10,19 @@
   }
   window.__updateBootProgress__ = updateBootProgress;
 
+  const isOnline = (typeof navigator === 'undefined') ? true : navigator.onLine !== false;
+  const isLocal = (typeof location !== 'undefined') && (
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1' ||
+    location.hostname === '[::1]'
+  );
+  const bootTs = String(Date.now());
+
   async function fetchJson(url) {
-    const res = await fetch(url, { cache: 'no-cache' });
+    const reqUrl = isOnline
+      ? `${url}${url.includes('?') ? '&' : '?'}t=${bootTs}`
+      : url;
+    const res = await fetch(reqUrl, { cache: isOnline ? 'no-cache' : 'default' });
     if (!res.ok) throw new Error(`HTTP ${res.status} (${url})`);
     return res.json();
   }
@@ -44,8 +55,12 @@
       ]);
 
       const assets = {};
+      const assetVer = (isOnline && (isLocal || assetsManifest.alwaysFreshAssets === true))
+        ? bootTs
+        : (assetsManifest.assetVersion || assetsManifest.version || '');
+      const assetSuffix = assetVer ? `?v=${encodeURIComponent(String(assetVer))}` : '';
       (assetsManifest.assets || []).forEach((rel) => {
-        assets[rel] = 'assets/' + rel;
+        assets[rel] = `assets/${rel}${assetSuffix}`;
       });
 
       window.__GAME_BUNDLE__ = {
