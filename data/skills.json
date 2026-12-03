@@ -279,7 +279,7 @@
     "critRank": "C",
     "gutsDmgRank": null,
     "status": "weaken",
-    "gutsCost": 14,
+    "gutsCost": 19,
     "moveDelta": -22.0,
     "pose": "swing",
     "weaponTag": "sword",
@@ -317,13 +317,13 @@
     "critRank": "C",
     "gutsDmgRank": null,
     "status": "stun",
-    "gutsCost": 46,
+    "gutsCost": 40,
     "moveDelta": 0.0,
     "pose": "raise",
     "weaponTag": "baguette",
     "vfx": "holy_ray",
     "desc": "【詠唱2.2s・上修命D暴C暈眩】烘焙魂究極聖光！高智力加速詠唱後威懾力極強。",
-    "castTime": 2.2,
+    "castTime": 1.45,
     "weaponTier": "basic"
   },
   {
@@ -336,13 +336,13 @@
     "critRank": null,
     "gutsDmgRank": "C",
     "status": "burn",
-    "gutsCost": 46,
+    "gutsCost": 40,
     "moveDelta": 6.0,
     "pose": "raise",
     "weaponTag": "staff",
     "vfx": "star_meteor",
     "desc": "【詠唱1.9s・上修傷S】星詠優等生大招，召喚流星雨轟炸＋灼燒削氣！",
-    "castTime": 1.9,
+    "castTime": 1.35,
     "weaponTier": "basic"
   },
   {
@@ -355,7 +355,7 @@
     "critRank": "C",
     "gutsDmgRank": null,
     "status": "weaken",
-    "gutsCost": 13,
+    "gutsCost": 24,
     "moveDelta": 14.0,
     "pose": "swing",
     "weaponTag": "guandao",
@@ -374,13 +374,13 @@
     "critRank": "A",
     "gutsDmgRank": null,
     "status": "weaken",
-    "gutsCost": 46,
+    "gutsCost": 40,
     "moveDelta": -15.0,
     "pose": "swing",
     "weaponTag": "scythe",
     "vfx": "dark_scythe",
     "desc": "【詠唱1.6s・上修傷S暴A】冥界巨鐮蓄力收割，超高暴擊＋破防！",
-    "castTime": 1.6,
+    "castTime": 1.25,
     "weaponTier": "basic"
   },
   {
@@ -389,11 +389,11 @@
     "range": "close",
     "dmgType": "phys",
     "dmgRank": "S",
-    "hitRank": "E",
+    "hitRank": "D",
     "critRank": "C",
     "gutsDmgRank": "D",
     "status": "weaken",
-    "gutsCost": 50,
+    "gutsCost": 40,
     "moveDelta": 5.0,
     "pose": "swing",
     "weaponTag": "axe",
@@ -408,11 +408,11 @@
     "range": "close",
     "dmgType": "phys",
     "dmgRank": "A",
-    "hitRank": "E",
+    "hitRank": "D",
     "critRank": "B",
     "gutsDmgRank": "C",
     "status": "stun",
-    "gutsCost": 46,
+    "gutsCost": 36,
     "moveDelta": 38.0,
     "pose": "swing",
     "weaponTag": "bat",
@@ -1079,7 +1079,7 @@
     "critRank": "C",
     "gutsDmgRank": null,
     "status": null,
-    "gutsCost": 14,
+    "gutsCost": 20,
     "moveDelta": 0.0,
     "pose": "raise",
     "weaponTag": "guandao",
@@ -1121,14 +1121,14 @@
       "chance": 0.35,
       "dur": 5.0
     },
-    "gutsCost": 31,
+    "gutsCost": 44,
     "moveDelta": 24.0,
     "pose": "swing",
     "weaponTag": "sword",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "crimson_slash",
-    "castTime": 0.35,
+    "castTime": 0.75,
     "desc": "【劍奧義】物魔雙修覺醒技！化作赤紅殘影瞬閃突刺，兼具 S 級火力與高命中暴擊。"
   },
   {
@@ -1145,14 +1145,14 @@
       "chance": 0.4,
       "dur": 5.5
     },
-    "gutsCost": 38,
+    "gutsCost": 48,
     "moveDelta": -10.0,
     "pose": "raise",
     "weaponTag": "staff",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "star_meteor",
-    "castTime": 0.48,
+    "castTime": 1.0,
     "desc": "【杖奧義】展開三重星詠法陣轟出彗星洪流，遠距毀滅打擊並瓦解敵方防禦。"
   },
   {
@@ -1166,17 +1166,17 @@
     "gutsDmgRank": "A",
     "status": {
       "type": "stun",
-      "chance": 0.4,
-      "dur": 3.0
+      "chance": 0.34,
+      "dur": 2.8
     },
-    "gutsCost": 36,
+    "gutsCost": 48,
     "moveDelta": -18.0,
     "pose": "swing",
     "weaponTag": "bat",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "homerun_smash",
-    "castTime": 0.38,
+    "castTime": 0.85,
     "desc": "【球棒奧義】蓄力揮出震天黃金衝擊波，S 級暴擊與超強擊飛把對手轟出全壘打牆！"
   },
   {
@@ -1193,14 +1193,14 @@
       "chance": 0.45,
       "dur": 6.0
     },
-    "gutsCost": 36,
+    "gutsCost": 48,
     "moveDelta": 0.0,
     "pose": "raise",
     "weaponTag": "baguette",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "baguette_nova",
-    "castTime": 0.42,
+    "castTime": 0.95,
     "desc": "【法包奧義】高舉神聖熟成法包綻放金黃麥香超新星，以極致高溫與聖光淨化全場！"
   },
   {
@@ -1209,22 +1209,22 @@
     "range": "mid",
     "dmgType": "mag",
     "dmgRank": "S",
-    "hitRank": "A",
+    "hitRank": "B",
     "critRank": "B",
     "gutsDmgRank": "A",
     "status": {
       "type": "stun",
-      "chance": 0.38,
-      "dur": 2.8
+      "chance": 0.32,
+      "dur": 2.6
     },
-    "gutsCost": 35,
+    "gutsCost": 46,
     "moveDelta": 14.0,
     "pose": "raise",
     "weaponTag": "pipe",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "lightning_burst",
-    "castTime": 0.36,
+    "castTime": 0.85,
     "desc": "【水管奧義】將高壓水柱與狂暴雷霆壓縮齊發，貫穿中距陣線並大幅炸毀敵方體力。"
   },
   {
@@ -1241,14 +1241,14 @@
       "chance": 0.45,
       "dur": 6.0
     },
-    "gutsCost": 38,
+    "gutsCost": 48,
     "moveDelta": 10.0,
     "pose": "swing",
     "weaponTag": "axe",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "crimson_slash",
-    "castTime": 0.44,
+    "castTime": 0.9,
     "desc": "【斧奧義】燃燒緋紅鬥氣劈開大地的終極一擊，具備 S 級破體與極致毀滅威力。"
   },
   {
@@ -1257,7 +1257,7 @@
     "range": "mid",
     "dmgType": "phys",
     "dmgRank": "S",
-    "hitRank": "A",
+    "hitRank": "B",
     "critRank": "A",
     "gutsDmgRank": "B",
     "status": {
@@ -1265,14 +1265,14 @@
       "chance": 0.3,
       "dur": 2.5
     },
-    "gutsCost": 27,
+    "gutsCost": 45,
     "moveDelta": 16.0,
     "pose": "swing",
     "weaponTag": "guandao",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "lightning_burst",
-    "castTime": 0.34,
+    "castTime": 0.8,
     "desc": "【關刀奧義】武神血脈完全覺醒！捲起蒼龍雷電風暴連環突斬，攻守節奏無懈可擊。"
   },
   {
@@ -1281,7 +1281,7 @@
     "range": "mid",
     "dmgType": "mag",
     "dmgRank": "S",
-    "hitRank": "A",
+    "hitRank": "B",
     "critRank": "S",
     "gutsDmgRank": "B",
     "status": {
@@ -1289,14 +1289,14 @@
       "chance": 0.45,
       "dur": 6.0
     },
-    "gutsCost": 40,
+    "gutsCost": 50,
     "moveDelta": 12.0,
     "pose": "swing",
     "weaponTag": "scythe",
     "weaponTier": "ultimate",
     "enemyExcluded": true,
     "vfx": "dark_scythe",
-    "castTime": 0.4,
+    "castTime": 0.95,
     "desc": "【鐮刀奧義】揮鐮撕開冥界紫黑次元裂縫，兼具 S 級魔傷、S 級暴擊與致命破防！"
   }
 ]

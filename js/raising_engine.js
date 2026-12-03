@@ -113,17 +113,17 @@
   const WEAPON_PASSIVE_DESC = {
     sword:    '劍道精準：近／中距物理招式命中 +6%',
     staff:    '星詠速唱：所有魔法詠唱時間 -18%',
-    bat:      '重砲全壘：暴擊傷害 +12%',
-    axe:      '伐木破甲：攻擊高防目標破甲增強、力量重訓 +10%',
+    bat:      '重砲全壘：暴擊率 +4%、暴擊傷害 +12%',
+    axe:      '伐木破甲：攻擊高防目標破甲增強、力量／防禦重訓 +10%',
     guandao:  '武神霸氣：HP 低於 40% 時全傷害 +15%',
     pipe:     '高壓霸王：所有氣傷招式削氣 +25%、重訓失敗率 -10%',
     baguette: '烘焙麥香：吃餐額外疲勞 -4、魔攻機率回氣 +8',
-    scythe:   '冥界亢奮：「亢奮過熱」時暴擊率 +10%'
+    scythe:   '冥界極境：「沉靜冷淡」或「亢奮過熱」時暴擊率 +10%'
   };
 
   const UNARMED_PASSIVES = [
     { key: 'quick_start', name: '先手奇襲', desc: '戰鬥開局起始氣力 +20！' },
-    { key: 'frugal_pro',  name: '節約大師', desc: '每月伙食餐費享 8 折優惠！' },
+    { key: 'frugal_pro',  name: '節約大師', desc: '每月伙食 8 折，商店道具與海外修行享 85 折優惠！' },
     { key: 'cast_genius', name: '詠唱奇才', desc: '所有魔法詠唱時間 -15%！' },
     { key: 'crisis_burn', name: '逆境燃燒', desc: 'HP 低於 40% 時全傷害 +18%！' },
     { key: 'iron_bones',  name: '鐵骨體質', desc: '受到的暈眩與異常時間減半！' },
@@ -413,6 +413,7 @@
       this.currentMealId = 'standard';
       this.monthlyMealChosen = false;
       this.monthlyItemsLeft = 2;
+      this.monthlySkillCoachLeft = 1;
       this.chattedThisWeek = false; // triggers Month-Start Meeting on Week 1!
       this.pendingMonthlyMeeting = null;
       this.weeklyLog = [];
@@ -433,10 +434,10 @@
       if (!skipAutoStarter) {
         const starterPool = this.generateRecruitCandidates('free', false);
         this.recruitStudent(starterPool[0], null, false);
-        this._log('🎓 歡迎來到《魔導學園育成錄 v5.2》！第 1 年 1 月開學，資金 3,000 G，請先主持月初例會！');
+        this._log('🎓 歡迎來到《魔導學園育成錄 v6.3》！第 1 年 1 月開學，資金 3,000 G，請先主持月初例會！');
         this._prepareMonthlyMeeting(true);
       } else {
-        this._log('🎓 歡迎來到《魔導學園育成錄 v5.2》！開局資金 3,000 G，請挑選你的第一屆新生！');
+        this._log('🎓 歡迎來到《魔導學園育成錄 v6.3》！開局資金 3,000 G，請挑選你的第一屆新生！');
       }
     }
 
@@ -570,10 +571,17 @@
 
     getRecruitPricing() {
       return {
-        free:   { cost: 0,     rerollCost: 0,   minFame: 0,   label: '免費入學招募（無武器常態・免費無限重刷）' },
-        silver: { cost: 6500,  rerollCost: 200, minFame: 120, label: '白銀推薦招募（需名聲120・武器率 45%・200 G 無限重刷）' },
-        gold:   { cost: 18000, rerollCost: 450, minFame: 320, label: '黃金名門招募（需名聲320・武器率 82%・450 G 無限重刷）' }
+        free:   { cost: 0,     rerollCost: 0,   rerollStep: 0,   minFame: 0,   label: '免費入學招募（無武器常態・免費無限重刷）' },
+        silver: { cost: 10000, rerollCost: 200, rerollStep: 200, minFame: 180, label: '白銀推薦招募（需名聲180・武器率 45%・重刷 200 G 起遞增）' },
+        gold:   { cost: 28000, rerollCost: 450, rerollStep: 400, minFame: 450, label: '黃金名門招募（需名聲450・武器率 82%・重刷 450 G 起遞增）' }
       };
+    }
+
+    getRecruitRerollCost(tier, rerollCount) {
+      const p = this.getRecruitPricing()[tier];
+      if (!p || !p.rerollCost) return 0;
+      const n = Math.max(0, Number(rerollCount) || 0);
+      return p.rerollCost + n * (p.rerollStep || 0);
     }
 
     generateRecruitCandidates(tier, useTraitCharm) {
@@ -695,9 +703,71 @@
     getMentorInheritSkillLimit(mentor) {
       if (!mentor) return 0;
       const nextGen = (mentor.lineageGen || 1) + 1;
-      if (nextGen >= 5) return 3;
-      if (nextGen >= 3) return 2;
-      return 1;
+      const base = (nextGen >= 5) ? 3 : (nextGen >= 3 ? 2 : 1);
+      return base + (mentor.extraSkillSlots || 0);
+    }
+
+    getMentorRenewCost(mentor) {
+      if (!mentor) return null;
+      const cnt = mentor.renewCount || 0;
+      if (cnt >= 2) return null;
+      return cnt === 0 ? 6000 : 11000;
+    }
+
+    renewMentor(mentorId) {
+      const m = this.mentors.find(x => x.id === mentorId);
+      if (!m) return { error: '找不到該位導師' };
+      const cost = this.getMentorRenewCost(m);
+      if (cost === null) return { error: '此導師已達續約上限（最多 2 次）！' };
+      if (this.gold < cost) return { error: `資金不足（需 ${cost.toLocaleString()} G）` };
+      this.gold -= cost;
+      m.usesLeft = (m.usesLeft || 0) + 1;
+      m.renewCount = (m.renewCount || 0) + 1;
+      this._log(`🏆 榮譽導師進修：為「${m.name}」續約指導次數 +1（-${cost.toLocaleString()} G，目前剩餘 ${m.usesLeft} 次）！`);
+      return { ok: true, mentor: m, cost };
+    }
+
+    getMentorSlotExpandCost(mentor) {
+      if (!mentor) return null;
+      if ((mentor.extraSkillSlots || 0) >= 1) return null;
+      return 9000;
+    }
+
+    expandMentorSkillSlot(mentorId) {
+      const m = this.mentors.find(x => x.id === mentorId);
+      if (!m) return { error: '找不到該位導師' };
+      const cost = this.getMentorSlotExpandCost(m);
+      if (cost === null) return { error: '此導師已擴充過招式傳承格！' };
+      if (this.gold < cost) return { error: `資金不足（需 ${cost.toLocaleString()} G）` };
+      this.gold -= cost;
+      m.extraSkillSlots = 1;
+      this._log(`📘 榮譽導師進修：「${m.name}」招式傳承格永久 +1（-${cost.toLocaleString()} G，現在可傳承 ${this.getMentorInheritSkillLimit(m)} 招）！`);
+      return { ok: true, mentor: m, cost };
+    }
+
+    getSkillCoachCost(sk) {
+      if (!sk) return 0;
+      return 800 + (sk.lv || 1) * 700;
+    }
+
+    coachSkill(idx) {
+      const s = this.student;
+      if (!s || !s.skills[idx]) return { error: '找不到招式' };
+      if ((this.monthlySkillCoachLeft || 0) <= 0) return { error: '本月招式特訓私教次數（1次）已用完，請下月再預約！' };
+      this._ensureStudentSkillsMeta(s);
+      const sk = s.skills[idx];
+      if (sk.equipped === false) return { error: '請先將該招式裝備到出戰槽再進行特訓！' };
+      if ((sk.lv || 1) >= 10) return { error: '此招式已達 Lv.10 滿級！' };
+      const cost = this.getSkillCoachCost(sk);
+      if (this.gold < cost) return { error: `資金不足（需 ${cost.toLocaleString()} G）` };
+      this.gold -= cost;
+      sk.lv = (sk.lv || 1) + 1;
+      this.monthlySkillCoachLeft = Math.max(0, (this.monthlySkillCoachLeft || 1) - 1);
+      const def = this.skillMap[sk.id];
+      this._log(`🎯 聘請招式特訓私教（-${cost.toLocaleString()} G）：「${def ? def.name : sk.id}」升至 Lv.${sk.lv}！`);
+      const awakened = this._checkWeaponUltimateAwakening();
+      this._syncCodexAndAchievements();
+      return { ok: true, skillDef: def, newLv: sk.lv, cost, awakened };
     }
 
     _ensureStudentSkillsMeta(s) {
@@ -809,7 +879,7 @@
         const mentor = this.mentors.find(m => m.id === mentorId && m.usesLeft > 0);
         if (mentor) {
           mentor.usesLeft--;
-          s.lineageGen = (mentor.lineageGen || 1) + 1;
+          s.lineageGen = (mentor.qualifiedLineage !== false) ? ((mentor.lineageGen || 1) + 1) : 1;
           const resBoost = (mentor.resonanceTier >= 2) ? 0.20 : 0;
           const statRatio = (mentor.resonanceTier >= 2) ? 0.18 : 0.14;
           const hpCap = (mentor.resonanceTier >= 2) ? 210 : 170;
@@ -1177,6 +1247,7 @@
       if (!s) return;
       this.monthlyMealChosen = false;
       this.monthlyItemsLeft = 2;
+      this.monthlySkillCoachLeft = 1;
       this.chattedThisWeek = false;
       const lines = [];
       const phase = this.getGrowthPhaseInfo(s);
@@ -1272,6 +1343,23 @@
       };
     }
 
+    getMealCost(meal) {
+      if (!meal) return 0;
+      return (this.student && this.student.passiveKey === 'frugal_pro') ? Math.round(meal.cost * 0.8) : meal.cost;
+    }
+
+    getItemCost(it) {
+      if (!it) return 0;
+      return (this.student && this.student.passiveKey === 'frugal_pro') ? Math.round(it.cost * 0.85) : it.cost;
+    }
+
+    getExpeditionCost(exp) {
+      if (!exp) return 0;
+      let cost = (this.student && this.student.passiveKey === 'frugal_pro') ? Math.round(exp.cost * 0.85) : exp.cost;
+      if ((this.inventory.expedition_pass || 0) > 0) cost = Math.round(cost * 0.5);
+      return cost;
+    }
+
     selectMonthlyMeal(mealId) {
       if (this.gameOver || !this.student) return false;
       const meal = this.meals.find(m => m.id === mealId) || this.meals[3];
@@ -1280,7 +1368,7 @@
       this.monthlyMealChosen = true;
       this.pendingMonthlyMeeting = null;
 
-      const mealCost = (s.passiveKey === 'frugal_pro') ? Math.round(meal.cost * 0.8) : meal.cost;
+      const mealCost = this.getMealCost(meal);
       this.gold -= mealCost;
       const bagExtra = (s.traitWeapon === 'baguette') ? -4 : 0;
       s.fatigue = clamp(s.fatigue + meal.fatigueDelta + bagExtra, 0, 100);
@@ -1296,7 +1384,8 @@
         favNote = '（💖 命中隱藏最愛伙食！額外減疲勞＋親密大增！）';
       }
 
-      this._log(`🍽️ 第 ${this.month} 月選定伙食「${meal.name}」(-${meal.cost} G)${favNote}`);
+      const frugalNote = mealCost < meal.cost ? ' 節儉8折' : '';
+      this._log(`🍽️ 第 ${this.month} 月選定伙食「${meal.name}」(-${mealCost} G${frugalNote})${favNote}`);
       if (this.gold < 0) {
         this.gameOver = true;
         this._evaluateAndRecordEndings('bankrupt');
@@ -1645,7 +1734,7 @@
       const exp = this.expeditions.find(e => e.id === expId);
       if (!exp) return null;
       const useVoucher = (this.inventory.expedition_pass || 0) > 0;
-      const cost = useVoucher ? Math.round(exp.cost * 0.5) : exp.cost;
+      const cost = this.getExpeditionCost(exp);
       if (this.gold < cost) return { error: `資金不足（需 ${cost} G）` };
 
       this.gold -= cost;
@@ -1690,7 +1779,7 @@
       const exp = this.expeditions.find(e => e.id === expId);
       if (!exp) return null;
       const useVoucher = (this.inventory.expedition_pass || 0) > 0;
-      const cost = useVoucher ? Math.round(exp.cost * 0.5) : exp.cost;
+      const cost = this.getExpeditionCost(exp);
       if (this.gold < cost) return { error: `資金不足（需 ${cost} G）` };
 
       // 38% chance of wild dojo master ambush!
@@ -1709,7 +1798,7 @@
       const exp = this.expeditions.find(e => e.id === expId);
       if (!exp) return null;
       const useVoucher = (this.inventory.expedition_pass || 0) > 0;
-      let cost = useVoucher ? Math.round(exp.cost * 0.5) : exp.cost;
+      let cost = this.getExpeditionCost(exp);
       if (this.gold < cost) return { error: `資金不足（需 ${cost} G）` };
 
       const refund = (foughtAmbush && wonAmbush) ? Math.round(cost * 0.5) : 0;
@@ -1780,11 +1869,14 @@
 
     buyItem(itemId) {
       const it = this.items.find(x => x.id === itemId);
-      if (!it || it.notForSale || this.gold < it.cost) return false;
-      this.gold -= it.cost;
+      if (!it || it.notForSale) return false;
+      const cost = this.getItemCost(it);
+      if (this.gold < cost) return false;
+      this.gold -= cost;
       this.inventory[itemId] = (this.inventory[itemId] || 0) + 1;
       this._progressMonthlyRequest('buy_item', itemId);
-      this._log(`🛍️ 購買「${it.name}」(-${it.cost} G)`);
+      const discNote = cost < it.cost ? ' 節約85折' : '';
+      this._log(`🛍️ 購買「${it.name}」(-${cost} G${discNote})`);
       return true;
     }
 
@@ -2186,9 +2278,35 @@
       return { tournamentFinished: true, place, summary };
     }
 
+    canGraduateAsMentor(student) {
+      const s = student || this.student;
+      if (!s) return false;
+      if ((s.lifespan || 0) <= 0) return true;
+      if ((s.ageWeeks || 0) >= 48) return true;
+      const cleared = s.clearedRanks || [];
+      return cleared.some(r => r === 'D' || r === 'C' || r === 'B' || r === 'A' || r === 'S');
+    }
+
+    withdrawCurrentStudent() {
+      const s = this.student;
+      if (!s) return null;
+      const name = s.name;
+      this._log(`🚪 「${name}」提前辦理退學重招（未滿 1 年且未通關 D 級：不登錄導師、不計血脈與畢業成就）。`);
+      this.student = null;
+      this.monthlyRequest = null;
+      this.pendingMonthlyMeeting = null;
+      this.pendingRandomEvent = null;
+      this.pendingSkillChoices = null;
+      this.activeTournament = null;
+      return { withdrawn: true, name };
+    }
+
     graduateCurrentStudent() {
       const s = this.student;
       if (!s) return null;
+      if (!this.canGraduateAsMentor(s)) {
+        return { error: '須在校滿 48 週（1 年）、黃金期結束，或至少通關 D 級聯賽，才可正式畢業登錄導師！' };
+      }
       const unlockedEndings = this._evaluateAndRecordEndings('graduate');
       const mentor = {
         unlockedEndings,
@@ -2205,6 +2323,9 @@
         traitName: s.traitName,
         resonanceTier: s.wishes ? s.wishes.resonanceTier : 0,
         lineageGen: s.lineageGen || 1,
+        qualifiedLineage: true,
+        renewCount: 0,
+        extraSkillSlots: 0,
         leagueRank: RANK_ORDER[Math.min(5, s.leagueRankIdx)],
         stats: Object.assign({}, s.stats),
         skills: JSON.parse(JSON.stringify(s.skills)),
@@ -2291,22 +2412,27 @@
       }
       if (!s) return unlockedNow;
 
-      if (context === 's_clear' || s.leagueRankIdx >= 5) {
+      const cleared = s.clearedRanks || [];
+      const clearedS = context === 's_clear' || cleared.includes('S');
+      const clearedAOrAbove = clearedS || cleared.includes('A');
+      const clearedBOrAbove = clearedAOrAbove || cleared.includes('B');
+
+      if (clearedS) {
         add('end_s_emperor');
       }
       const hasUlt = s.skills && s.skills.some(sk => {
         const d = this.skillMap[sk.id];
         return d && d.weaponTier === 'ultimate';
       });
-      if (hasUlt && s.leagueRankIdx >= 4) add('end_s_weapon_master');
+      if (hasUlt && clearedAOrAbove) add('end_s_weapon_master');
 
       if (context === 'graduate') {
         if ((s.cupWins || 0) >= 4) add('end_grand_slam');
-        if ((s.totalMatches || 0) >= 10 && (s.totalMatchWins || 0) === (s.totalMatches || 0)) add('end_undefeated');
-        if ((s.lineageGen || 1) >= 3 && s.leagueRankIdx >= 4) add('end_legacy_lineage');
+        if ((s.totalMatches || 0) >= 10 && (s.battleLosses || 0) === 0) add('end_undefeated');
+        if ((s.lineageGen || 1) >= 3 && clearedAOrAbove) add('end_legacy_lineage');
         const ownedStyles = (s.ownedOutfits ? s.ownedOutfits.length : 0) + (s.ownedHairs ? s.ownedHairs.length : 0);
         if (ownedStyles >= 4 && this.fame >= 120) add('end_fashion_icon');
-        if ((s.affinity || 0) >= 95 && s.leagueRankIdx >= 3) add('end_soulmate');
+        if ((s.affinity || 0) >= 95 && clearedBOrAbove) add('end_soulmate');
         if ((s.expeditionsDone || 0) >= 3) add('end_world_traveler');
         if ((s.totalMatchWins || 0) >= 8 || (s.wins || 0) >= 8) add('end_iron_ace');
         const totalFacLv = Object.values(this.facilityLevels || {}).reduce((acc, v) => acc + (v || 1), 0);
@@ -2428,6 +2554,7 @@
         codex: this.codex,
         achievements: this.achievements,
         monthlyItemsLeft: this.monthlyItemsLeft,
+        monthlySkillCoachLeft: this.monthlySkillCoachLeft,
         monthlyRequest: this.monthlyRequest,
         year: this.year, month: this.month, week: this.week,
         gold: this.gold, fame: this.fame, gameOver: this.gameOver, gameOverReason: this.gameOverReason,
@@ -2468,6 +2595,7 @@
         this._ensureFacilityLevels();
         if (!this.trophies) this.trophies = { leagues: {}, cups: {}, sClears: 0, legends: [] };
         if (this.monthlyItemsLeft === undefined) this.monthlyItemsLeft = 2;
+        if (this.monthlySkillCoachLeft === undefined) this.monthlySkillCoachLeft = 1;
         this.activeTournament = null;
         this._syncCodexAndAchievements(true);
         return true;

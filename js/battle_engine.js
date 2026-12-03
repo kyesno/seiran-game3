@@ -7,7 +7,7 @@
   'use strict';
 
   const RANK_DMG_MULT    = { E: 0.56, D: 0.74, C: 0.96, B: 1.24, A: 1.70, S: 2.15 };
-  const RANK_ARMOR_BLOCK = { E: 0.96, D: 0.82, C: 0.64, B: 0.50, A: 0.38, S: 0.28 };
+  const RANK_ARMOR_BLOCK = { E: 0.78, D: 0.66, C: 0.54, B: 0.44, A: 0.35, S: 0.26 };
   const RANK_HIT_BASE    = { E: 30,   D: 44,   C: 64,   B: 78,   A: 90,   S: 98   };
   const RANK_CRIT_CHANCE = { E: 0.05, D: 0.10, C: 0.16, B: 0.24, A: 0.34, S: 0.45 };
   const RANK_GUTS_DMG    = { E: 5,    D: 8,    C: 12,   B: 16,   A: 21,   S: 27   };
@@ -93,9 +93,9 @@
     let closeMidPhysHit = 0, lowHpDmgMult = 1.0, magicRefundChance = 0, armorPierceBonus = 1.0;
 
     if (tw === 'staff')    castMult *= 0.82;
-    if (tw === 'scythe' && moodState === 'hyped') critBonus += 0.10;
+    if (tw === 'scythe' && (moodState === 'calm' || moodState === 'hyped')) critBonus += 0.10;
     if (tw === 'sword')    closeMidPhysHit += 6;
-    if (tw === 'bat')      critDmgMult += 0.12;
+    if (tw === 'bat')      { critBonus += 0.04; critDmgMult += 0.12; }
     if (tw === 'pipe')     gutsDmgMult += 0.25;
     if (tw === 'axe')      armorPierceBonus = 0.84;
     if (tw === 'guandao')  lowHpDmgMult = 1.15;
@@ -203,6 +203,7 @@
         lastSkillId: null,
         repeatCount: 0,
         status: null, // { type: 'stun'|'daydream'|'weaken'|'burn', timer }
+        stunImmuneTimer: 0,
         burnTick: 0,
         bubbleText: '',
         bubbleTimer: 0,
@@ -432,6 +433,7 @@
       }
 
       if (f.shoveCooldown > 0) f.shoveCooldown = Math.max(0, f.shoveCooldown - dt);
+      if (f.stunImmuneTimer > 0) f.stunImmuneTimer = Math.max(0, f.stunImmuneTimer - dt);
       if (f.moveIntentTimer > 0) f.moveIntentTimer = Math.max(0, f.moveIntentTimer - dt);
       if (f.bubbleTimer > 0) {
         f.bubbleTimer = Math.max(0, f.bubbleTimer - dt);
@@ -693,7 +695,8 @@
       const lvHitBonus = (lv - 1) * 0.8;
       const gutsHitMod = (atkGutsState === 'high' ? 8 : (atkGutsState === 'low' ? -8 : 0))
                        + (defGutsState === 'high' ? -6 : (defGutsState === 'low' ? 6 : 0));
-      let hitChance = clamp(hitBase + statHitDiff + lvHitBonus + gutsHitMod + atk.mods.hitBonus - repeatPen, 2, 100);
+      const swordBonus = (sk.dmgType === 'phys' && (sk.range === 'close' || sk.range === 'mid')) ? (atk.mods.closeMidPhysHit || 0) : 0;
+      let hitChance = clamp(hitBase + statHitDiff + lvHitBonus + gutsHitMod + (atk.mods.hitBonus || 0) + swordBonus - repeatPen, 2, 100);
 
       if (atk.mods.hasBondGrit && !atk.gritUsed && (atk.hp / atk.maxHp) < 0.25) {
         atk.gritUsed = true;
@@ -738,15 +741,15 @@
       let defStat = (sk.dmgType === 'mag') ? def.stats.mdef : def.stats.pdef;
       if (def.status && def.status.type === 'weaken') defStat *= 0.72;
       const isUltimate = (sk.weaponTier === 'ultimate');
-      if (isUltimate) defStat *= 0.70; // v6.2b: Weapon Ultimates pierce 30% of target defense
+      if (isUltimate) defStat *= 0.80; // v6.4: Weapon Ultimates pierce 20% of target defense
 
       const dmgMult = RANK_DMG_MULT[sk.dmgRank] || 1.0;
-      const armorBlock = RANK_ARMOR_BLOCK[sk.dmgRank] || 0.6;
+      const armorBlock = RANK_ARMOR_BLOCK[sk.dmgRank] || 0.54;
       const lowHpBoost = ((atk.hp / atk.maxHp) < 0.40) ? (atk.mods.lowHpDmgMult || 1.0) : 1.0;
-      const magGlassCannon = (sk.dmgType === 'mag') ? 1.07 : 1.0; // v6.2b: Mild mage burst + longer stun
-      const ultSurge = isUltimate ? 1.15 : 1.0;
+      const magGlassCannon = (sk.dmgType === 'mag') ? 1.07 : 1.0;
+      const ultSurge = isUltimate ? 1.06 : 1.0;
       const rawAtk = (atkStat * 0.20 + 11) * dmgMult * atk.mods.dmgMult * lowHpBoost * magGlassCannon * ultSurge;
-      const armorMit = Math.pow(defStat / 100, 1.55) * 6.8 * armorBlock * (atk.mods.armorPierceBonus || 1.0);
+      const armorMit = Math.pow(defStat / 100, 1.42) * 6.4 * armorBlock * (atk.mods.armorPierceBonus || 1.0);
 
       const hitEvaRatio = clamp((atk.stats.hit + 60) / (effDefEva + 60), 0.55, 1.45);
       const glanceMult = clamp(0.62 + (hitEvaRatio - 0.55) * 0.73, 0.62, 1.28);
@@ -792,25 +795,37 @@
 
       let statusNote = '';
       if (isUltimate) statusNote += '｜⚡奧義穿防';
-      const statusType = (sk.status && typeof sk.status === 'object') ? sk.status.type : sk.status;
+      const statusObj = (sk.status && typeof sk.status === 'object') ? sk.status : null;
+      const statusType = statusObj ? statusObj.type : sk.status;
       if (statusType && def.hp > 0) {
-        const baseProb = (sk.status && typeof sk.status === 'object' && sk.status.chance) ? Math.max(0.45, sk.status.chance) : 0.48;
-        const statusProb = clamp(baseProb + (atk.stats.int - def.stats.int) * 0.001 + (lv - 1) * 0.02, 0.22, 0.85);
-        if (this.rng() < statusProb) {
-          // v6.2: Mage stun buffed to 5.2s base (min 2.2s) for true glass-cannon control!
-          const stunBase = (sk.dmgType === 'mag') ? 5.2 : 4.4;
-          const stunMin  = (sk.dmgType === 'mag') ? 2.2 : 1.8;
-          const baseDur = (statusType === 'stun') ? stunBase : 6.8;
-          const dur = Math.max(statusType === 'stun' ? stunMin : 2.2, baseDur * (1 - clamp(def.stats.int / 1500, 0, 0.36)) * (def.mods.statusDurMult || 1.0));
-          def.status = { type: statusType, timer: dur };
-          def.burnTick = 0;
-          if (statusType === 'stun') {
-            this._interruptCasting(def, '暈眩');
-            def.pose = 'stun'; def.expr = 'stun';
+        if (statusType === 'stun' && (def.stunImmuneTimer > 0 || (def.status && def.status.type === 'stun'))) {
+          statusNote += '｜抗暈免疫';
+          this._emit({ type: 'floatText', side: defSide, text: '🛡️ 抗暈', color: '#94a3b8', dy: -56 });
+        } else {
+          const defaultBase = (statusType === 'stun') ? 0.34 : 0.46;
+          const baseProb = (statusObj && typeof statusObj.chance === 'number') ? statusObj.chance : defaultBase;
+          const maxProb = (statusType === 'stun') ? 0.62 : 0.78;
+          const minProb = (statusType === 'stun') ? 0.18 : 0.24;
+          const statusProb = clamp(baseProb + (atk.stats.int - def.stats.int) * 0.0008 + (lv - 1) * 0.012, minProb, maxProb);
+          if (this.rng() < statusProb) {
+            // v6.4: Balanced stun duration (3.6s mag / 3.1s phys, respects skill dur) + 3.5s anti-chain immunity
+            const stunBase = (sk.dmgType === 'mag') ? 3.6 : 3.1;
+            const stunMin  = (sk.dmgType === 'mag') ? 1.5 : 1.3;
+            const baseDur = (statusObj && typeof statusObj.dur === 'number')
+              ? statusObj.dur
+              : ((statusType === 'stun') ? stunBase : 6.2);
+            const dur = Math.max(statusType === 'stun' ? stunMin : 2.2, baseDur * (1 - clamp(def.stats.int / 1500, 0, 0.36)) * (def.mods.statusDurMult || 1.0));
+            def.status = { type: statusType, timer: dur };
+            def.burnTick = 0;
+            if (statusType === 'stun') {
+              def.stunImmuneTimer = dur + 3.5;
+              this._interruptCasting(def, '暈眩');
+              def.pose = 'stun'; def.expr = 'stun';
+            }
+            const sLabel = { stun: '暈眩(迴避減半!)', weaken: '破防', burn: '灼燒' }[statusType] || statusType;
+            statusNote += `｜${sLabel}!`;
+            this._emit({ type: 'floatText', side: defSide, text: `⚠️ ${sLabel}`, color: '#f472b6', dy: -62 });
           }
-          const sLabel = { stun: '暈眩(迴避減半!)', weaken: '破防', burn: '灼燒' }[statusType] || statusType;
-          statusNote += `｜${sLabel}!`;
-          this._emit({ type: 'floatText', side: defSide, text: `⚠️ ${sLabel}`, color: '#f472b6', dy: -62 });
         }
       }
 

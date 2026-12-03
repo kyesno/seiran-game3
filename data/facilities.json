@@ -20,7 +20,7 @@
     "name": "木人樁基礎",
     "tier": "light",
     "pose": "punch",
-    "fatigue": 14,
+    "fatigue": 12,
     "bodyDelta": 1,
     "moodDelta": -1,
     "bodyRisk": "slim",
