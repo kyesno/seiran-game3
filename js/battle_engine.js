@@ -10,7 +10,7 @@
   const RANK_ARMOR_BLOCK = { E: 0.78, D: 0.66, C: 0.54, B: 0.44, A: 0.35, S: 0.26 };
   const RANK_HIT_BASE    = { E: 30,   D: 44,   C: 64,   B: 78,   A: 90,   S: 98   };
   const RANK_CRIT_CHANCE = { E: 0.05, D: 0.10, C: 0.16, B: 0.24, A: 0.34, S: 0.45 };
-  const RANK_GUTS_DMG    = { E: 5,    D: 8,    C: 12,   B: 16,   A: 21,   S: 27   };
+  const RANK_GUTS_DMG    = { E: 3,    D: 5,    C: 8,    B: 11,   A: 14,   S: 18   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -741,14 +741,13 @@
       let defStat = (sk.dmgType === 'mag') ? def.stats.mdef : def.stats.pdef;
       if (def.status && def.status.type === 'weaken') defStat *= 0.72;
       const isUltimate = (sk.weaponTier === 'ultimate');
-      if (isUltimate) defStat *= 0.80; // v6.4: Weapon Ultimates pierce 20% of target defense
+      if (isUltimate) defStat *= 0.85; // v6.4: Weapon Ultimates pierce 15% of target defense
 
       const dmgMult = RANK_DMG_MULT[sk.dmgRank] || 1.0;
       const armorBlock = RANK_ARMOR_BLOCK[sk.dmgRank] || 0.54;
       const lowHpBoost = ((atk.hp / atk.maxHp) < 0.40) ? (atk.mods.lowHpDmgMult || 1.0) : 1.0;
       const magGlassCannon = (sk.dmgType === 'mag') ? 1.07 : 1.0;
-      const ultSurge = isUltimate ? 1.06 : 1.0;
-      const rawAtk = (atkStat * 0.20 + 11) * dmgMult * atk.mods.dmgMult * lowHpBoost * magGlassCannon * ultSurge;
+      const rawAtk = (atkStat * 0.20 + 11) * dmgMult * atk.mods.dmgMult * lowHpBoost * magGlassCannon;
       const armorMit = Math.pow(defStat / 100, 1.42) * 6.4 * armorBlock * (atk.mods.armorPierceBonus || 1.0);
 
       const hitEvaRatio = clamp((atk.stats.hit + 60) / (effDefEva + 60), 0.55, 1.45);
@@ -790,7 +789,7 @@
         gutsNote = `｜削氣 -${gd}`;
         this._emit({ type: 'floatText', side: defSide, text: `⚡氣力 -${gd}`, color: '#fbbf24', dy: -34 });
       } else if (sk.dmgType === 'mag' && !isScratch) {
-        def.guts = Math.max(0, def.guts - 3);
+        def.guts = Math.max(0, def.guts - 2);
       }
 
       let statusNote = '';
