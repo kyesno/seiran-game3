@@ -2616,18 +2616,62 @@ window.__startAcademyRaiserApp__ = function() {
       </div>`;
     }
   }
+  function triggerStyleDualReaction(kind, id, s, hc, isTryOn) {
+    const td = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.tryOn) || {};
+    if (kind === 'hairColor') {
+      const cName = hc ? hc.name : '';
+      vnSpeakerTxt = `🎨 ${s.name}（${isTryOn ? '染髮試色' : '換髮色'}）`;
+      vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue('hairColor', String(id), s, { color: cName }))
+        || (engine.getDialogueLine && engine.getDialogueLine('tryOn.hairColor', s, { color: cName }))
+        || `「換成『${cName}』感覺整個人氣氛都不一樣了呢！」`;
+      stageBubbleText = vnBodyTxt;
+      stageBubbleTimer = 4.6;
+      const colEntry = td.byColor && td.byColor[String(id)];
+      if (colEntry) {
+        const cLine = typeof colEntry === 'string' ? colEntry : (Array.isArray(colEntry) ? pickShirosakiLine(colEntry) : colEntry.line);
+        const cExpr = (colEntry && !Array.isArray(colEntry) && colEntry.expr) ? colEntry.expr : 'happy';
+        if (cLine) shirosakiReact(cLine, cExpr, 'idle', 2.8, 4.5);
+      } else if (Number(id) === SHIROSAKI_APPEAR.hairColorIdx && td.twinningColor) {
+        shirosakiReact(pickShirosakiLine(td.twinningColor), 'normal', 'idle', 2.8, 4.4);
+      } else {
+        const cLine = pickShirosakiLine(td.hairColor);
+        if (cLine) shirosakiReact(cLine, 'happy', 'idle', 2.6, 4.2);
+      }
+      return;
+    }
+    vnSpeakerTxt = kind === 'hair'
+      ? `💇 ${s.name}（${isTryOn ? '試戴髮型' : '換髮型'}）`
+      : `👗 ${s.name}（${isTryOn ? '試穿服裝' : '換裝'}）`;
+    vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue(kind, id, s))
+      || (engine.getDialogueLine && engine.getDialogueLine('tryOn.outfit', s))
+      || `「教練，這樣搭配好看嗎？」`;
+    stageBubbleText = vnBodyTxt;
+    stageBubbleTimer = 4.6;
+    const itemEntry = (kind === 'outfit') ? (td.byOutfit && td.byOutfit[id]) : (td.byHair && td.byHair[id]);
+    if (itemEntry) {
+      const sLine = typeof itemEntry === 'string' ? itemEntry : (Array.isArray(itemEntry) ? pickShirosakiLine(itemEntry) : itemEntry.line);
+      const sExpr = (itemEntry && !Array.isArray(itemEntry) && itemEntry.expr) ? itemEntry.expr : 'happy';
+      if (sLine) shirosakiReact(sLine, sExpr, 'idle', 2.8, 4.5);
+    } else if (kind === 'outfit' && id === SHIROSAKI_APPEAR.outfit && td.twinningOutfit) {
+      shirosakiReact(pickShirosakiLine(td.twinningOutfit), 'normal', 'idle', 2.8, 4.4);
+    } else if (kind === 'hair' && id === SHIROSAKI_APPEAR.hair && td.twinningHair) {
+      shirosakiReact(pickShirosakiLine(td.twinningHair), 'normal', 'idle', 2.8, 4.4);
+    } else {
+      const tLine = pickShirosakiLine(kind === 'outfit' ? td.outfit : td.hair);
+      if (tLine) shirosakiReact(tLine, 'happy', 'idle', 2.6, 4.2);
+    }
+  }
   window.uiTryOrEquipStyle = (kind, id) => {
     const s = engine.student;
     if (!s) return;
     const owned = kind === 'outfit' ? s.ownedOutfits : s.ownedHairs;
-    const td = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.tryOn) || {};
     if (owned.includes(id)) {
+      const changed = (kind === 'outfit') ? (s.outfit !== id) : (s.hair !== id);
       previewOutfit = null; previewHair = null; previewHairColor = null;
       engine.buyOrEquipStyle(kind, id);
-      if (kind === 'outfit' && id === SHIROSAKI_APPEAR.outfit && td.twinningOutfit) {
-        shirosakiReact(pickShirosakiLine(td.twinningOutfit), 'normal', 'idle', 2.8, 4.4);
-      } else if (kind === 'hair' && id === SHIROSAKI_APPEAR.hair && td.twinningHair) {
-        shirosakiReact(pickShirosakiLine(td.twinningHair), 'normal', 'idle', 2.8, 4.4);
+      if (changed) {
+        SFX.train();
+        triggerStyleDualReaction(kind, id, s, null, false);
       }
       renderTryOnBanner(); renderAll();
     } else {
@@ -2635,25 +2679,7 @@ window.__startAcademyRaiserApp__ = function() {
       if (kind === 'outfit') { previewOutfit = id; previewHair = null; }
       else { previewHair = id; previewOutfit = null; }
       stageBg = 'backgrounds/bg_shop_street.jpg';
-      vnSpeakerTxt = kind === 'hair' ? `💇 ${s.name}（試戴髮型）` : `👗 ${s.name}（試穿服裝）`;
-      vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue(kind, id, s))
-        || (engine.getDialogueLine && engine.getDialogueLine('tryOn.outfit', s))
-        || `「教練，這樣搭配好看嗎？喜歡的話按上方確認購買喔！」`;
-      stageBubbleText = vnBodyTxt;
-      stageBubbleTimer = 4.6;
-      const itemEntry = (kind === 'outfit') ? (td.byOutfit && td.byOutfit[id]) : (td.byHair && td.byHair[id]);
-      if (itemEntry) {
-        const sLine = typeof itemEntry === 'string' ? itemEntry : (Array.isArray(itemEntry) ? pickShirosakiLine(itemEntry) : itemEntry.line);
-        const sExpr = (itemEntry && !Array.isArray(itemEntry) && itemEntry.expr) ? itemEntry.expr : 'happy';
-        if (sLine) shirosakiReact(sLine, sExpr, 'idle', 2.8, 4.5);
-      } else if (kind === 'outfit' && id === SHIROSAKI_APPEAR.outfit && td.twinningOutfit) {
-        shirosakiReact(pickShirosakiLine(td.twinningOutfit), 'normal', 'idle', 2.8, 4.4);
-      } else if (kind === 'hair' && id === SHIROSAKI_APPEAR.hair && td.twinningHair) {
-        shirosakiReact(pickShirosakiLine(td.twinningHair), 'normal', 'idle', 2.8, 4.4);
-      } else {
-        const tLine = pickShirosakiLine(kind === 'outfit' ? td.outfit : td.hair);
-        if (tLine) shirosakiReact(tLine, 'happy', 'idle', 2.6, 4.2);
-      }
+      triggerStyleDualReaction(kind, id, s, null, true);
       renderTryOnBanner(); renderHub(); renderStageBadges();
     }
   };
@@ -2662,36 +2688,20 @@ window.__startAcademyRaiserApp__ = function() {
     if (!s) return;
     const idx = Number(colorIdx);
     const ownedCols = Array.isArray(s.ownedHairColors) ? s.ownedHairColors : [s.hairColorIdx || 0];
-    const td = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.tryOn) || {};
+    const hc = (window.HAIR_COLOR_CATALOG || []).find(c => c.idx === idx);
     if (ownedCols.includes(idx)) {
+      const changed = (s.hairColorIdx || 0) !== idx;
       previewOutfit = null; previewHair = null; previewHairColor = null;
       engine.buyOrEquipHairColor(idx);
       SFX.train();
-      if (idx === SHIROSAKI_APPEAR.hairColorIdx && td.twinningColor) {
-        shirosakiReact(pickShirosakiLine(td.twinningColor), 'normal', 'idle', 2.8, 4.4);
+      if (changed) {
+        triggerStyleDualReaction('hairColor', String(idx), s, hc, false);
       }
       renderTryOnBanner(); renderAll();
     } else {
       previewOutfit = null; previewHair = null; previewHairColor = idx;
-      const hc = (window.HAIR_COLOR_CATALOG || []).find(c => c.idx === idx);
       stageBg = 'backgrounds/bg_shop_street.jpg';
-      vnSpeakerTxt = `🎨 ${s.name}（染髮試色）`;
-      vnBodyTxt = (engine.getTryOnDialogue && engine.getTryOnDialogue('hairColor', String(idx), s, { color: hc ? hc.name : '' }))
-        || (engine.getDialogueLine && engine.getDialogueLine('tryOn.hairColor', s, { color: hc ? hc.name : '' }))
-        || `「換成『${hc ? hc.name : ''}』感覺整個人氣氛都不一樣了呢！滿意就按上方確認染髮吧！」`;
-      stageBubbleText = vnBodyTxt;
-      stageBubbleTimer = 4.6;
-      const colEntry = td.byColor && td.byColor[String(idx)];
-      if (colEntry) {
-        const cLine = typeof colEntry === 'string' ? colEntry : (Array.isArray(colEntry) ? pickShirosakiLine(colEntry) : colEntry.line);
-        const cExpr = (colEntry && !Array.isArray(colEntry) && colEntry.expr) ? colEntry.expr : 'happy';
-        if (cLine) shirosakiReact(cLine, cExpr, 'idle', 2.8, 4.5);
-      } else if (idx === SHIROSAKI_APPEAR.hairColorIdx && td.twinningColor) {
-        shirosakiReact(pickShirosakiLine(td.twinningColor), 'normal', 'idle', 2.8, 4.4);
-      } else {
-        const cLine = pickShirosakiLine(td.hairColor);
-        if (cLine) shirosakiReact(cLine, 'happy', 'idle', 2.6, 4.2);
-      }
+      triggerStyleDualReaction('hairColor', String(idx), s, hc, true);
       renderTryOnBanner(); renderHub(); renderStageBadges();
     }
   };
