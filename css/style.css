@@ -2125,3 +2125,247 @@ table.standings {
     padding: 5px 6px !important;
   }
 }
+
+
+/* =====================================================================
+ * v6.5 RECRUIT MODAL RESPONSIVE POLISH
+ * - Desktop: classic 3-column grid (unchanged look)
+ * - Mobile Portrait: collapsible mentor bar + 3-tab quick switcher +
+ *   horizontal scroll-snap carousel with compact portrait+meta header
+ *   so each full candidate card fits cleanly without broken 3-col crush
+ * ===================================================================== */
+
+.recruit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.recruit-cand-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.recruit-cand-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.recruit-cand-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.recruit-cand-name {
+  font-size: 18px;
+  font-weight: 900;
+}
+.recruit-cand-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.recruit-cand-passive {
+  font-size: 11.5px;
+  color: var(--gold);
+  font-weight: 700;
+}
+.recruit-skill-tags {
+  font-size: 11.5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.recruit-cand-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.recruit-name-input {
+  width: 96px;
+  background: #161329;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.recruit-pick-btn {
+  flex: 1;
+}
+.recruit-mentor-box {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.recruit-mentor-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--green);
+  cursor: pointer;
+  list-style: none;
+}
+.recruit-mentor-summary::-webkit-details-marker { display: none; }
+.recruit-mentor-hint {
+  font-size: 11.5px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.recruit-mentor-body {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(226, 196, 134, 0.2);
+}
+.recruit-mobile-tabs {
+  display: none;
+}
+.recruit-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.recruit-footer-hint {
+  font-size: 12.5px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* Mobile Portrait Recruit Carousel */
+@media (max-width: 760px) and (orientation: portrait) {
+  .recruit-modal-title {
+    font-size: 15px !important;
+  }
+  .recruit-mentor-box {
+    padding: 7px 9px !important;
+    font-size: 12px !important;
+  }
+  .recruit-mobile-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .recruit-tab-btn {
+    padding: 7px 4px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    min-height: 36px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .recruit-tab-btn.active {
+    background: linear-gradient(180deg, #2d6fa8 0%, #205280 100%) !important;
+    border-color: #7cc4fa !important;
+    color: #f4f9ff !important;
+  }
+  .recruit-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 10px !important;
+    padding: 2px 2px 6px !important;
+    scrollbar-width: none;
+  }
+  .recruit-grid::-webkit-scrollbar { display: none; }
+  .recruit-cand-card {
+    flex: 0 0 88% !important;
+    scroll-snap-align: center;
+    padding: 9px 10px !important;
+    gap: 7px !important;
+  }
+  .recruit-cand-top {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 10px !important;
+  }
+  .recruit-cand-card .cand-portrait {
+    width: 108px !important;
+    min-width: 108px !important;
+    height: 132px !important;
+    min-height: 132px !important;
+    aspect-ratio: auto !important;
+    flex-shrink: 0;
+  }
+  .recruit-cand-card .cand-portrait canvas {
+    max-height: none !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .recruit-cand-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .recruit-cand-name {
+    font-size: 16px !important;
+  }
+  .recruit-cand-sub {
+    font-size: 11.5px !important;
+    line-height: 1.35;
+  }
+  .recruit-cand-passive {
+    font-size: 11px !important;
+    line-height: 1.35;
+  }
+  .recruit-stat-grid {
+    gap: 4px !important;
+  }
+  .recruit-stat-grid .mini-stat {
+    padding: 3px 4px !important;
+    font-size: 12px !important;
+  }
+  .recruit-name-input {
+    width: 108px !important;
+    font-size: 16px !important; /* prevents iOS Safari auto-zoom on focus */
+    padding: 6px 8px !important;
+    min-height: 42px;
+  }
+  .recruit-pick-btn {
+    min-height: 42px !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+  }
+  .recruit-footer {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .recruit-reroll-btn {
+    width: 100%;
+    min-height: 42px !important;
+    font-size: 13px !important;
+  }
+  .recruit-footer-hint {
+    text-align: center;
+    font-size: 11.5px !important;
+  }
+}
+
+/* Mobile Landscape Recruit Grid (compact 3-col) */
+@media (max-height: 540px) and (orientation: landscape) {
+  .recruit-cand-card .cand-portrait {
+    min-height: 115px !important;
+    height: 115px !important;
+    aspect-ratio: auto !important;
+  }
+  .recruit-cand-card .cand-portrait canvas {
+    max-height: none !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .recruit-cand-name {
+    font-size: 14px !important;
+  }
+  .recruit-name-input {
+    width: 78px !important;
+    font-size: 12px !important;
+  }
+}
