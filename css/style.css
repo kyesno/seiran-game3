@@ -1805,3 +1805,323 @@ table.standings {
 #battleView .tag-purple { background: rgba(192, 132, 252, 0.22); color: #e9d5ff; }
 #battleView .tag-gold { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
 
+
+
+/* =====================================================================
+ * v6.5 MOBILE UX STREAMLINE & TOUCH POLISH
+ * - Desktop layout remains 100% untouched
+ * - Portrait: single-row topbar + system menu popover, 5-button fixed dock
+ *   (zero horizontal scroll), non-overlapping stage alerts, drawer grabber,
+ *   collapsible 8-stat bar, enlarged battle touch targets & 2-col skill grid
+ * - Safe-area-inset protection for notched / gesture-bar phones
+ * ===================================================================== */
+
+.top-mobile-only,
+.dock-more-mobile-only,
+.drawer-grabber {
+  display: none;
+}
+
+.sk-zone-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.top-sys-menu {
+  position: fixed;
+  top: 44px;
+  right: 8px;
+  z-index: 60;
+  min-width: 196px;
+  background: linear-gradient(180deg, rgba(35, 31, 60, 0.98) 0%, rgba(23, 20, 42, 0.98) 100%);
+  border: 1.5px solid rgba(226, 196, 134, 0.42);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 16px 38px rgba(6, 4, 16, 0.72);
+}
+.top-sys-menu.hidden {
+  display: none !important;
+}
+.top-sys-menu .sys-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(226, 196, 134, 0.22);
+}
+.top-sys-menu .sys-stat-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(24, 21, 42, 0.85);
+  border: 1px solid rgba(226, 196, 134, 0.25);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.top-sys-menu .sys-audio-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.top-sys-menu button {
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  min-height: 36px;
+}
+.top-sys-menu .sys-audio-row button {
+  text-align: center;
+  padding: 6px 5px;
+  font-size: 11.5px;
+}
+
+.dock-more-sep {
+  height: 1px;
+  background: rgba(226, 196, 134, 0.24);
+  margin: 2px 0;
+}
+
+.mq-expand-btn {
+  padding: 3px 7px !important;
+  font-size: 11px !important;
+  border-color: rgba(124, 196, 250, 0.5) !important;
+  color: var(--accent) !important;
+}
+
+/* Shared Touch Hardening for All Phones (Portrait + Landscape) */
+@media (max-width: 760px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+  .kbd-hint {
+    display: none !important;
+  }
+  #dockMoreMenu {
+    z-index: 35 !important;
+  }
+  .move-pad button {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .sk-btn {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .sk-zone.empty-zone {
+    display: none !important;
+  }
+}
+
+/* ===== MOBILE PORTRAIT (v6.5 Streamlined 1-Handed UI) ===== */
+@media (max-width: 760px) and (orientation: portrait) {
+  /* 1. Single-row slim topbar: zero wrap, zero horizontal scroll */
+  .topbar {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 4px 8px !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+  }
+  .topbar .brand,
+  .top-desktop-only {
+    display: none !important;
+  }
+  .top-mobile-only {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  #topChips {
+    width: 100% !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    overflow-x: visible !important;
+    gap: 4px !important;
+  }
+  #topChips .chip {
+    padding: 3px 6px !important;
+    font-size: 11.5px !important;
+    font-weight: 700;
+  }
+  .top-sys-btn {
+    margin-left: auto;
+    padding: 4px 9px !important;
+    font-size: 12px !important;
+    font-weight: 800;
+    border-color: rgba(226, 196, 134, 0.45) !important;
+    min-height: 28px;
+  }
+
+  /* 2. Cleaner stage top pills & zero overlap with monthly request / cup alert */
+  #stageTitle {
+    display: none !important;
+  }
+  .hud-float-top {
+    top: 6px !important;
+  }
+  .monthly-req-float {
+    top: 38px !important;
+    left: 6px !important;
+    right: 6px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .hud-float-tr {
+    top: 72px !important;
+    right: 6px !important;
+    z-index: 14 !important;
+  }
+
+  /* 3. Fixed 5-button bottom command dock: ZERO horizontal scroll + safe area */
+  .dock-desktop-only,
+  .command-dock .dock-sep {
+    display: none !important;
+  }
+  .dock-more-mobile-only {
+    display: block !important;
+  }
+  .command-dock {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    border-radius: 14px 14px 0 0 !important;
+    border-bottom: none !important;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) !important;
+    gap: 5px !important;
+    overflow-x: visible !important;
+  }
+  .command-dock .dock-btn {
+    width: 100% !important;
+    padding: 8px 2px !important;
+    min-height: 40px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+  }
+
+  #dockMoreMenu {
+    right: 8px !important;
+    bottom: calc(58px + env(safe-area-inset-bottom)) !important;
+    min-width: 164px !important;
+  }
+  #dockMoreMenu button {
+    min-height: 36px;
+    padding: 7px 11px;
+  }
+
+  .vn-float {
+    bottom: calc(58px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* 4. Bottom Sheet Drawer: grabber handle + airy height above dock */
+  .drawer-grabber {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(226, 196, 134, 0.45);
+    margin: 0 auto 6px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .side-drawer {
+    bottom: calc(54px + env(safe-area-inset-bottom)) !important;
+    height: 54dvh !important;
+    padding: 6px 9px 8px !important;
+  }
+
+  /* 5. Battle Portrait: wider HP/Guts bars, separated move vs auto-pilot, 2-col skill grid */
+  .battle-hud {
+    grid-template-columns: 1fr 96px 1fr !important;
+    gap: 4px !important;
+  }
+  #hudPlayer > div > div:first-child,
+  #hudEnemy > div > div:first-child {
+    font-size: 12.5px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .battle-deck {
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) !important;
+  }
+  .move-pad {
+    display: grid !important;
+    grid-template-columns: 1.2fr 0.85fr 1.2fr !important;
+    gap: 6px !important;
+  }
+  #btnMoveBack { order: 1; }
+  #btnShove    { order: 2; }
+  #btnMoveFwd  { order: 3; }
+  #btnAutoPilot {
+    order: 4;
+    grid-column: 1 / -1 !important;
+    min-height: 34px !important;
+    font-size: 11.5px !important;
+    padding: 4px 8px !important;
+  }
+  #autoStanceWrap {
+    order: 5;
+    grid-column: 1 / -1 !important;
+    justify-content: center;
+  }
+  #btnMoveBack,
+  #btnMoveFwd,
+  #btnShove {
+    min-height: 46px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    padding: 6px 4px !important;
+  }
+  .sk-zone {
+    padding: 5px !important;
+  }
+  .sk-zone-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 5px !important;
+  }
+  .sk-btn {
+    min-height: 46px !important;
+    padding: 6px 7px !important;
+  }
+}
+
+/* ===== MOBILE LANDSCAPE (v6.5 Safe Area & Touch Polish) ===== */
+@media (max-height: 540px) and (orientation: landscape) {
+  .topbar {
+    padding-left: calc(6px + env(safe-area-inset-left)) !important;
+    padding-right: calc(6px + env(safe-area-inset-right)) !important;
+  }
+  .command-dock {
+    padding-left: calc(6px + env(safe-area-inset-left)) !important;
+    padding-right: calc(6px + env(safe-area-inset-right)) !important;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom)) !important;
+  }
+  .battle-wrap:not(.hidden) {
+    padding-left: calc(6px + env(safe-area-inset-left)) !important;
+    padding-right: calc(6px + env(safe-area-inset-right)) !important;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom)) !important;
+  }
+  .move-pad .move-btn,
+  .move-pad button {
+    min-height: 38px !important;
+  }
+  .sk-zone-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 4px !important;
+  }
+  .sk-btn {
+    min-height: 38px !important;
+    padding: 5px 6px !important;
+  }
+}
