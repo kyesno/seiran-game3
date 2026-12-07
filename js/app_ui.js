@@ -1867,48 +1867,65 @@ window.__startAcademyRaiserApp__ = function() {
     const pricing = engine.getRecruitPricing()[tier];
 
     const renderCand = (c, idx) => `
-      <div class="fac-card" style="border-color:rgba(29,111,165,0.42);">
-        <div class="cand-portrait"><canvas id="candCanvas_${idx}"></canvas></div>
-        <div class="fac-head">
-          <span style="font-size:18px;font-weight:900;">${c.name}</span>
-          <span>${(c.traitWeapon && !(engine.codex && engine.codex.weapons && engine.codex.weapons[c.traitWeapon])) ? '<span class="tag tag-gold">新武器特質</span> ' : ''}<span class="tag tag-purple">${c.traitName}</span></span>
+      <div class="fac-card recruit-cand-card" data-cand-idx="${idx}" style="border-color:rgba(29,111,165,0.42);">
+        <div class="recruit-cand-top">
+          <div class="cand-portrait"><canvas id="candCanvas_${idx}"></canvas></div>
+          <div class="recruit-cand-meta">
+            <div class="fac-head">
+              <span class="recruit-cand-name">${c.name}</span>
+              <span class="recruit-cand-tags">${(c.traitWeapon && !(engine.codex && engine.codex.weapons && engine.codex.weapons[c.traitWeapon])) ? '<span class="tag tag-gold">新武器</span> ' : ''}<span class="tag tag-purple">${c.traitName}</span></span>
+            </div>
+            <div class="recruit-cand-sub">${c.archetype}｜${c.personality}｜${c.growthA}</div>
+            <div class="recruit-cand-passive">${(() => { const pi = engine.getStudentPassiveInfo(c); return pi ? `✦ ${pi.name}：${pi.desc}` : ''; })()}</div>
+          </div>
         </div>
-        <div style="font-size:12px;color:var(--muted);">${c.archetype}｜性格：${c.personality}｜成長：${c.growthA}</div>
-        <div style="font-size:11.5px;color:var(--gold);font-weight:700;">${(() => { const pi = engine.getStudentPassiveInfo(c); return pi ? `✦ ${pi.name}：${pi.desc}` : ''; })()}</div>
-        <div class="mini-stat-grid">
-          ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:12px;color:var(--muted);">${STAT_LABELS[k]} <b style="color:${(c.growthRanks[k]==='S'||c.growthRanks[k]==='A')?'var(--gold)':(c.growthRanks[k]==='B'?'var(--accent)':'var(--muted)')};">${c.growthRanks[k]}</b></div><b>${c.stats[k]}</b></div>`).join('')}
+        <div class="mini-stat-grid recruit-stat-grid">
+          ${Object.keys(STAT_LABELS).map(k=>`<div class="mini-stat"><div style="font-size:11.5px;color:var(--muted);">${STAT_LABELS[k]} <b style="color:${(c.growthRanks[k]==='S'||c.growthRanks[k]==='A')?'var(--gold)':(c.growthRanks[k]==='B'?'var(--accent)':'var(--muted)')};">${c.growthRanks[k]}</b></div><b>${c.stats[k]}</b></div>`).join('')}
         </div>
-        <div style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px;">
+        <div class="recruit-skill-tags">
           ${c.skills.map(sk => `<span class="tag tag-blue">${engine.skillMap[sk.id].name}</span>`).join('')}
         </div>
-        <div style="display:flex;gap:5px;margin-top:6px;"><input id="candName_${idx}" value="${c.name}" maxlength="12" style="width:96px;background:#161329;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-size:13px;" title="可自訂學生姓名" /><button class="btn-primary" style="flex:1;" onclick="window.uiConfirmRecruit(${idx})">錄取入學</button></div>
+        <div class="recruit-cand-actions"><input id="candName_${idx}" class="recruit-name-input" value="${c.name}" maxlength="12" title="可自訂學生姓名" /><button class="btn-primary recruit-pick-btn" onclick="window.uiConfirmRecruit(${idx})">錄取入學</button></div>
       </div>`;
 
-    const mentorOptions = engine.mentors.length > 0 ? `
-      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;">
-        <div style="font-weight:700;color:var(--green);margin-bottom:6px;">免費選擇 1 位畢業導師進行開局繼承（完全免費・每位限 3 次）：</div>
-        <div style="font-size:12px;color:var(--gold);margin-bottom:4px;">已自動為你預選最強免費導師（如不想繼承可手動改選「不使用導師」）：</div>
-        <select id="selMentor" onchange="window.uiRenderMentorSkillPicker()" style="background:#161329;color:var(--text);border:2px solid var(--green);border-radius:6px;padding:6px 8px;width:100%;font-weight:700;">
-          ${[...engine.mentors].sort((a,b) => Object.values(b.stats).reduce((x,y)=>x+y,0) - Object.values(a.stats).reduce((x,y)=>x+y,0)).map((m, i) => `<option value="${m.id}" ${i===0?'selected':''}>★ ${m.name}（第${m.lineageGen||1}代・${m.leagueRank}級・${m.traitName}・剩${m.usesLeft}次${m.resonanceTier>=2?'・共鳴+20%':''}）</option>`).join('')}
-          <option value="">不使用導師</option>
-        </select>
-        <div id="mentorSkillPickerBox" style="margin-top:7px;"></div>
-        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;flex-wrap:wrap;">
-          <input type="checkbox" id="chkInheritWep" checked onchange="window.uiRenderMentorSkillPicker()" /> 若導師有武器特質，嘗試高機率繼承其武器特質<span style="color:var(--gold);">（⚠️ 若新生原本有不同武器，成功繼承會覆蓋原武器）</span>
-        </label>
-      </div>` : '';
+    const sortedMentors = [...engine.mentors].sort((a,b) => Object.values(b.stats).reduce((x,y)=>x+y,0) - Object.values(a.stats).reduce((x,y)=>x+y,0));
+    const isPhonePortrait = window.innerWidth <= 760 && window.innerHeight > window.innerWidth;
+    const mentorOptions = sortedMentors.length > 0 ? `
+      <details class="recruit-mentor-box" ${isPhonePortrait ? '' : 'open'}>
+        <summary class="recruit-mentor-summary">
+          <span>🎓 導師繼承（免費）：<b style="color:var(--gold);">${sortedMentors[0].name}</b>（${sortedMentors[0].traitName}）</span>
+          <span class="recruit-mentor-hint">點此調整 ▾</span>
+        </summary>
+        <div class="recruit-mentor-body">
+          <div style="font-size:12px;color:var(--gold);margin-bottom:4px;">已自動預選最強免費導師（每位限 3 次，如不想繼承可改選「不使用導師」）：</div>
+          <select id="selMentor" onchange="window.uiRenderMentorSkillPicker()" style="background:#161329;color:var(--text);border:2px solid var(--green);border-radius:6px;padding:6px 8px;width:100%;font-weight:700;">
+            ${sortedMentors.map((m, i) => `<option value="${m.id}" ${i===0?'selected':''}>★ ${m.name}（第${m.lineageGen||1}代・${m.leagueRank}級・${m.traitName}・剩${m.usesLeft}次${m.resonanceTier>=2?'・共鳴+20%':''}）</option>`).join('')}
+            <option value="">不使用導師</option>
+          </select>
+          <div id="mentorSkillPickerBox" style="margin-top:7px;"></div>
+          <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;flex-wrap:wrap;">
+            <input type="checkbox" id="chkInheritWep" checked onchange="window.uiRenderMentorSkillPicker()" /> 若導師有武器特質，高機率繼承<span style="color:var(--gold);">（⚠️ 會覆蓋新生原武器）</span>
+          </label>
+        </div>
+      </details>` : '';
+
+    const mobileTabs = `
+      <div class="recruit-mobile-tabs" id="recruitMobileTabs">
+        ${recruitCandidates.map((c, idx) => `<button class="recruit-tab-btn ${idx===0?'active':''}" data-cand-idx="${idx}" onclick="window.uiScrollRecruitCand(${idx})">${idx+1}. ${c.name}</button>`).join('')}
+      </div>`;
 
     const nextRerollCost = engine.getRecruitRerollCost(tier, recruitRerollCount);
     openModal(`
-      <div class="card-title">三選一入學招募（${pricing.label}・費用 ${pricing.cost.toLocaleString()} G）</div>
-      ${useCharm ? '<div class="tag tag-gold">✦ 已自動感應「武器特質護符」，本次招募大幅提高特質武器出現率</div>' : ''}
+      <div class="card-title recruit-modal-title">三選一入學招募（${pricing.label}${pricing.cost > 0 ? `・${pricing.cost.toLocaleString()} G` : '・免費'}）</div>
+      ${useCharm ? '<div class="tag tag-gold">✦ 已感應「武器特質護符」，特質武器機率大幅提升</div>' : ''}
       ${mentorOptions}
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+      ${mobileTabs}
+      <div class="recruit-grid" id="recruitCandGrid" onscroll="window.uiSyncRecruitTab()">
         ${recruitCandidates.map(renderCand).join('')}
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button class="btn-gold" onclick="window.uiRerollRecruit()" ${(engine.gold < nextRerollCost) ? 'disabled' : ''}>重刷 3 位候選（${tier === 'free' ? '免費無限次' : `-${nextRerollCost.toLocaleString()} G・第 ${recruitRerollCount + 1} 次`}）</button>
-        ${(isOpeningStarterPick || pendingRecruitTier !== 'free') ? '<span style="font-size:12.5px;color:var(--gold);font-weight:700;">請從以上 3 位候選中擇一錄取！</span>' : '<button onclick="window.uiCloseModal()">取消返回</button>'}
+      <div class="recruit-footer">
+        <button class="btn-gold recruit-reroll-btn" onclick="window.uiRerollRecruit()" ${(engine.gold < nextRerollCost) ? 'disabled' : ''}>🎲 重刷 3 位候選（${tier === 'free' ? '免費無限次' : `-${nextRerollCost.toLocaleString()} G・第 ${recruitRerollCount + 1} 次`}）</button>
+        ${(isOpeningStarterPick || pendingRecruitTier !== 'free') ? '<span class="recruit-footer-hint">請從 3 位候選中擇一錄取！</span>' : '<button onclick="window.uiCloseModal()">取消返回</button>'}
       </div>
     `);
     if (window.uiRenderMentorSkillPicker) window.uiRenderMentorSkillPicker();
@@ -1925,6 +1942,28 @@ window.__startAcademyRaiserApp__ = function() {
       });
     });
   }
+
+  window.uiScrollRecruitCand = (idx) => {
+    const grid = document.getElementById('recruitCandGrid');
+    if (!grid) return;
+    const card = grid.querySelector(`.recruit-cand-card[data-cand-idx="${idx}"]`);
+    if (card) card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    document.querySelectorAll('#recruitMobileTabs .recruit-tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  };
+  window.uiSyncRecruitTab = () => {
+    const grid = document.getElementById('recruitCandGrid');
+    if (!grid) return;
+    const cards = Array.from(grid.querySelectorAll('.recruit-cand-card'));
+    if (!cards.length) return;
+    const center = grid.scrollLeft + grid.clientWidth / 2;
+    let bestIdx = 0, bestDist = Infinity;
+    cards.forEach((card, i) => {
+      const cCenter = card.offsetLeft + card.offsetWidth / 2;
+      const d = Math.abs(cCenter - center);
+      if (d < bestDist) { bestDist = d; bestIdx = i; }
+    });
+    document.querySelectorAll('#recruitMobileTabs .recruit-tab-btn').forEach((b, i) => b.classList.toggle('active', i === bestIdx));
+  };
 
 
   function showSkillPickerModal() {
