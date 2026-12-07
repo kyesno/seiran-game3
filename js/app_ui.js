@@ -803,6 +803,12 @@ window.__startAcademyRaiserApp__ = function() {
     meal: '月初例會・選擇本月伙食'
   };
 
+  let mobileQuickStatsExpanded = false;
+  window.uiToggleMobileQuickStats = () => {
+    mobileQuickStatsExpanded = !mobileQuickStatsExpanded;
+    renderMobileQuickStats();
+  };
+
   function renderMobileQuickStats() {
     const mq = document.getElementById('mobileQuickStats');
     if (!mq) return;
@@ -810,20 +816,21 @@ window.__startAcademyRaiserApp__ = function() {
     if (!s || !drawerOpen || activeTab === 'codex') { mq.classList.add('hidden'); return; }
     mq.classList.remove('hidden');
     const blocked = isChoiceBlocked();
+    const fc = getFatigueCue(s.fatigue);
     const fatCol = s.fatigue >= 70 ? 'var(--red)' : (s.fatigue >= 45 ? 'var(--gold)' : 'var(--green)');
-    const statItems = Object.keys(STAT_SHORT).map(k =>
+    const statItems = mobileQuickStatsExpanded ? Object.keys(STAT_SHORT).map(k =>
       `<span class="mq-stat"><b style="color:${dayCol(STAT_COLORS[k])};">${STAT_SHORT[k]}</b> ${s.stats[k]}</span>`
-    ).join('');
+    ).join('') : '';
     mq.innerHTML = `
       <div class="mq-top">
         <span><b style="color:${fatCol};">⚡疲勞 ${s.fatigue}%</b> · <b style="color:var(--pink);">親密 ${s.affinity}</b></span>
-        <span style="display:flex;gap:4px;">
-          <button class="btn-green" style="padding:2px 7px;font-size:11px;" ${blocked?'disabled':''} onclick="window.uiRest()">休息</button>
-          <button style="padding:2px 7px;font-size:11px;border-color:var(--purple);" ${blocked?'disabled':''} onclick="window.uiOpenQuickItems()">道具</button>
+        <span style="display:flex;gap:4px;align-items:center;">
+          <button class="mq-expand-btn" onclick="window.uiToggleMobileQuickStats()">${mobileQuickStatsExpanded ? '8圍 ▴' : '8圍 ▾'}</button>
+          <button class="${fc.needRest ? 'btn-gold ' + fc.cls : 'btn-green'}" style="padding:3px 8px;font-size:11.5px;" ${blocked?'disabled':''} onclick="window.uiRest()">休息</button>
+          <button style="padding:3px 8px;font-size:11.5px;border-color:var(--purple);" ${blocked?'disabled':''} onclick="window.uiOpenQuickItems()">道具</button>
         </span>
       </div>
-      <div class="mq-stats">${statItems}</div>
-      ${engine.monthlyRequest ? `<div class="mq-req ${engine.monthlyRequest.done?'done':''}">${engine.monthlyRequest.done ? '✓ 本月心願已達成' : `▸ 本月心願：${engine.monthlyRequest.title} (${engine.monthlyRequest.progress||0}/${engine.monthlyRequest.target})`}</div>` : ''}
+      ${mobileQuickStatsExpanded ? `<div class="mq-stats">${statItems}</div>` : ''}
     `;
   }
 
@@ -899,6 +906,9 @@ window.__startAcademyRaiserApp__ = function() {
     document.querySelectorAll('#commandDock .dock-btn[data-tab]').forEach(b => {
       b.classList.toggle('active', drawerOpen && b.dataset.tab === activeTab);
     });
+    const moreBtn = document.getElementById('btnDockMore');
+    if (moreBtn) moreBtn.classList.toggle('active', drawerOpen && ['skills', 'mentors', 'codex'].includes(activeTab));
+    if (typeof window.uiCloseTopSysMenu === 'function') window.uiCloseTopSysMenu();
     renderDrawerMiniHud();
   }
   window.uiOpenDrawer = (tab) => {
@@ -1010,25 +1020,54 @@ window.__startAcademyRaiserApp__ = function() {
     else if (engine.pendingMonthlyMeeting && !battle && !engine.activeTournament) showMonthlyMeetingModal();
   }
 
+  window.uiCloseTopSysMenu = () => {
+    const m = document.getElementById('topSysMenu');
+    if (m) m.classList.add('hidden');
+  };
+  window.uiToggleTopSysMenu = () => {
+    const m = document.getElementById('topSysMenu');
+    if (!m) return;
+    if (!m.classList.contains('hidden')) { m.classList.add('hidden'); return; }
+    window.uiCloseDockMore();
+    const extras = [
+      `<span class="sys-stat-pill" style="color:var(--accent);">名聲 ${engine.fame}</span>`
+    ];
+    if (engine.inventory.expedition_pass > 0) extras.push(`<span class="sys-stat-pill" style="color:var(--purple);">半價券 ×${engine.inventory.expedition_pass}</span>`);
+    if (engine.inventory.style_ticket > 0) extras.push(`<span class="sys-stat-pill" style="color:var(--pink);">造型券 ×${engine.inventory.style_ticket}</span>`);
+    m.innerHTML = `
+      <div class="sys-stats-row">${extras.join('')}</div>
+      <div class="sys-audio-row">
+        <button onclick="window.uiToggleSfx();window.uiToggleTopSysMenu();window.uiToggleTopSysMenu();">${settings.sfxEnabled?'🔊 音效：開':'🔇 音效：關'}</button>
+        <button onclick="window.uiToggleBgm();window.uiToggleTopSysMenu();window.uiToggleTopSysMenu();">${settings.bgmEnabled?'🎵 音樂：開':'🔕 音樂：關'}</button>
+      </div>
+      <button style="border-color:var(--accent);" onclick="window.uiCloseTopSysMenu();window.uiOpenSaveSlots(false)">💾 存／讀檔</button>
+      <button style="border-color:var(--gold);" onclick="window.uiCloseTopSysMenu();window.uiOpenGuide()">📘 規則手冊</button>
+      <button onclick="window.uiCloseTopSysMenu();window.uiOpenSettings()">⚙️ 遊戲設定</button>
+      <button onclick="window.uiCloseTopSysMenu();window.uiBackToTitle()">🏠 返回主畫面</button>
+    `;
+    m.classList.remove('hidden');
+  };
+
   function renderTopBar() {
     const s = engine.student;
     const fc = s ? getFatigueCue(s.fatigue) : null;
     const chips = [
-      `<span class="chip">第 ${engine.year} 年 ${engine.month} 月 W${engine.week}</span>`,
-      `<span class="chip" style="color:var(--gold);">${engine.gold.toLocaleString()} G</span>`,
-      `<span class="chip" style="color:var(--accent);">名聲 ${engine.fame}</span>`
+      `<span class="chip top-date-chip">第${engine.year}年 ${engine.month}月 W${engine.week}</span>`,
+      `<span class="chip top-gold-chip" style="color:var(--gold);">${engine.gold.toLocaleString()} G</span>`,
+      `<span class="chip top-desktop-only" style="color:var(--accent);">名聲 ${engine.fame}</span>`
     ];
     if (s && fc) {
-      chips.push(`<span class="chip top-fatigue-chip ${fc.cls}" style="border-color:${fc.color};color:${fc.color};" title="疲勞 ${s.fatigue}%（${fc.label}）">⚡ 疲勞 ${s.fatigue}%${fc.needRest ? ` · ${fc.short}` : ''}</span>`);
+      chips.push(`<span class="chip top-fatigue-chip ${fc.cls}" style="border-color:${fc.color};color:${fc.color};" title="疲勞 ${s.fatigue}%（${fc.label}）">⚡${s.fatigue}%${fc.needRest ? `·${fc.short}` : ''}</span>`);
     }
-    if (engine.inventory.expedition_pass > 0) chips.push(`<span class="chip" style="color:var(--purple);">半價券 ×${engine.inventory.expedition_pass}</span>`);
-    if (engine.inventory.style_ticket > 0) chips.push(`<span class="chip" style="color:var(--pink);">造型券 ×${engine.inventory.style_ticket}</span>`);
-    chips.push(`<button class="top-icon-btn" onclick="window.uiToggleSfx()" title="音效開關">${settings.sfxEnabled?'🔊':'🔇'}</button>`);
-    chips.push(`<button class="top-icon-btn" onclick="window.uiToggleBgm()" title="音樂開關">${settings.bgmEnabled?'🎵':'🔕'}</button>`);
-    chips.push(`<button style="padding:4px 9px;font-size:12px;border-color:var(--accent);" onclick="window.uiOpenSaveSlots(false)">存／讀檔</button>`);
-    chips.push(`<button style="padding:4px 9px;font-size:12px;border-color:var(--gold);" onclick="window.uiOpenGuide()">規則手冊</button>`);
-    chips.push(`<button style="padding:4px 9px;font-size:12px;" onclick="window.uiOpenSettings()">設定</button>`);
-    chips.push(`<button style="padding:4px 9px;font-size:12px;" onclick="window.uiBackToTitle()">主畫面</button>`);
+    if (engine.inventory.expedition_pass > 0) chips.push(`<span class="chip top-desktop-only" style="color:var(--purple);">半價券 ×${engine.inventory.expedition_pass}</span>`);
+    if (engine.inventory.style_ticket > 0) chips.push(`<span class="chip top-desktop-only" style="color:var(--pink);">造型券 ×${engine.inventory.style_ticket}</span>`);
+    chips.push(`<button class="top-icon-btn top-desktop-only" onclick="window.uiToggleSfx()" title="音效開關">${settings.sfxEnabled?'🔊':'🔇'}</button>`);
+    chips.push(`<button class="top-icon-btn top-desktop-only" onclick="window.uiToggleBgm()" title="音樂開關">${settings.bgmEnabled?'🎵':'🔕'}</button>`);
+    chips.push(`<button class="top-desktop-only" style="padding:4px 9px;font-size:12px;border-color:var(--accent);" onclick="window.uiOpenSaveSlots(false)">存／讀檔</button>`);
+    chips.push(`<button class="top-desktop-only" style="padding:4px 9px;font-size:12px;border-color:var(--gold);" onclick="window.uiOpenGuide()">規則手冊</button>`);
+    chips.push(`<button class="top-desktop-only" style="padding:4px 9px;font-size:12px;" onclick="window.uiOpenSettings()">設定</button>`);
+    chips.push(`<button class="top-desktop-only" style="padding:4px 9px;font-size:12px;" onclick="window.uiBackToTitle()">主畫面</button>`);
+    chips.push(`<button id="btnMobileSysMenu" class="top-mobile-only top-sys-btn" onclick="window.uiToggleTopSysMenu()">☰ 選單</button>`);
     document.getElementById('topChips').innerHTML = chips.join('');
   }
 
@@ -2062,12 +2101,12 @@ window.__startAcademyRaiserApp__ = function() {
       const list = p.skills.map((sk, idx) => ({ sk, idx })).filter(x => x.sk.def.range === z.key);
       const isActiveZone = (band === z.key);
       return `
-        <div class="sk-zone ${isActiveZone ? 'active-zone' : ''}">
+        <div class="sk-zone ${isActiveZone ? 'active-zone' : ''} ${list.length === 0 ? 'empty-zone' : ''}">
           <div class="sk-zone-hdr" style="color:${z.color};">
             <span>${z.label}</span>
             <span>${isActiveZone ? '✨ 當前射程' : ''}</span>
           </div>
-          ${list.length === 0 ? '<div style="font-size:11.5px;color:#64748b;padding:4px;">無此距離招式</div>' : list.map(({ sk, idx }) => {
+          ${list.length === 0 ? '<div style="font-size:11.5px;color:#64748b;padding:4px;">無此距離招式</div>' : `<div class="sk-zone-grid">${list.map(({ sk, idx }) => {
             const d = sk.def;
             const ready = battle.canPlayerCastSkill(idx);
             const effCost = battle.getEffectiveGutsCost(sk);
@@ -2077,8 +2116,8 @@ window.__startAcademyRaiserApp__ = function() {
             const cls = ready ? 'ready' : (isActiveZone ? 'inrange notready' : 'notready');
             return `
               <button class="sk-btn ${cls}" onclick="window.uiCastPlayerSkill(${idx})">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:12.5px;width:100%;">
-                  <span>${idx < 9 ? `<span style="color:var(--gold);">[${idx+1}]</span> ` : ''}${d.name}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:12.5px;width:100%;gap:4px;">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx < 9 ? `<span class="kbd-hint" style="color:var(--gold);">[${idx+1}] </span>` : ''}${d.name}</span>
                   <span style="display:flex;gap:3px;align-items:center;">
                     <span style="font-size:11.5px;font-weight:900;color:${hitCol};">🎯${liveHit}%</span>
                     <span class="tag tag-gold">氣${effCost}</span>
@@ -2091,7 +2130,7 @@ window.__startAcademyRaiserApp__ = function() {
                   ${d.status ? `<span class="tag tag-red">${formatSkillStatus(d.status)}</span>` : ''}
                 </div>
               </button>`;
-          }).join('')}
+          }).join('')}</div>`}
         </div>`;
     }).join('');
   }
