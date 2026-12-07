@@ -607,9 +607,9 @@ window.__startAcademyRaiserApp__ = function() {
           ? (shirosakiVisible ? 0.33 : 0.50)
           : (shirosakiVisible ? ((safeLeftCss + safeSpanCss * 0.30) / Math.max(1, cRect.width)) : (drawerOpen ? 0.36 : 0.54));
         stageCharXRatio += (targetXRatio - stageCharXRatio) * 0.14;
-        const charGroundY = isPortraitDrawer ? (h * 0.41) : (h * 0.84);
+        const charGroundY = isPortraitDrawer ? (h * 0.425) : (h * 0.84);
         const dollSc = isPortraitDrawer
-          ? Math.min((h * 0.34) / 370, (w / 390) * 0.62)
+          ? Math.min((h * 0.27) / 370, (w / 390) * 0.49)
           : Math.min((h / 520) * 0.78, (w / 700) * 0.82);
 
         let shiroDrawX = 0, shiroDrawY = 0, shiroSc = dollSc * 0.88;
@@ -668,16 +668,19 @@ window.__startAcademyRaiserApp__ = function() {
           stageTimer -= 0.016;
           if (stageTimer <= 0) { stagePose = 'idle'; stageSleep = false; stageBg = 'backgrounds/bg_dorm.jpg'; }
         }
-        const dualBubbles = !!(shirosakiVisible && shirosaki.bubbleTimer > 0 && shirosaki.bubbleText && stageBubbleTimer > 0 && stageBubbleText);
+        // Use scene presence (shirosakiVisible) instead of bubbleTimer so the student's
+        // bubble NEVER jumps/resizes mid-fade when Shirosaki's bubble expires!
+        const compactBubbleMode = !!(shirosakiVisible || isPortraitDrawer);
+        const topSafeY = Math.round((isPortraitDrawer ? 88 : 82) * dprY);
         let stuBubbleRect = null;
-        // Draw Manga-Style Floating Speech Bubble right above character's head!
+        // Draw Manga-Style Floating Speech Bubble consistently above character's head!
         if (stageBubbleTimer > 0 && stageBubbleText) {
           stageBubbleTimer = Math.max(0, stageBubbleTimer - 0.016);
           ctx.save();
           ctx.globalAlpha = stageBubbleTimer < 0.4 ? (stageBubbleTimer / 0.4) : 0.96;
-          ctx.font = dualBubbles ? 'bold 13.5px "Noto Sans TC", sans-serif' : 'bold 14.5px "Noto Sans TC", sans-serif';
-          const wrapLen = dualBubbles ? 16 : 21;
-          const lineH = dualBubbles ? 19 : 21;
+          ctx.font = compactBubbleMode ? 'bold 13.5px "Noto Sans TC", sans-serif' : 'bold 14.5px "Noto Sans TC", sans-serif';
+          const wrapLen = compactBubbleMode ? 15 : 21;
+          const lineH = compactBubbleMode ? 19 : 21;
           const lines = [];
           let cur = '';
           for (const ch of stageBubbleText) {
@@ -685,18 +688,17 @@ window.__startAcademyRaiserApp__ = function() {
             if (cur.length >= wrapLen) { lines.push(cur); cur = ''; }
           }
           if (cur) lines.push(cur);
-          const maxW = Math.min(dualBubbles ? 260 : 340, Math.max(140, ...lines.map(l => ctx.measureText(l).width)) + 24);
+          const maxW = Math.min(compactBubbleMode ? Math.min(250, w * 0.56) : 340, Math.max(130, ...lines.map(l => ctx.measureText(l).width)) + 24);
           const boxH = lines.length * lineH + 16;
-          let bx = clamp(w * stageCharXRatio, maxW / 2 + 10, w - maxW / 2 - 10);
-          let by = Math.max(82, h * 0.19);
-          if (dualBubbles) {
-            const minStuBx = isPortraitDrawer ? (maxW / 2 + 8) : Math.max(maxW / 2 + 8, safeLeftCss * dprX + maxW / 2 + 6);
-            const maxStuBx = isPortraitDrawer ? (w - maxW / 2 - 8) : Math.min(w - maxW / 2 - 8, safeRightCss * dprX - maxW / 2 - 6);
-            bx = (minStuBx <= maxStuBx) ? clamp(drawX, minStuBx, maxStuBx) : bx;
-            by = isPortraitDrawer
-              ? Math.max(66, Math.min(h * 0.18, drawY - dollSc * 380))
-              : clamp(drawY - dollSc * 435, 86, h * 0.28);
-          }
+          const minStuBx = isPortraitDrawer ? (maxW / 2 + 8) : (shirosakiVisible ? Math.max(maxW / 2 + 8, safeLeftCss * dprX + maxW / 2 + 6) : (maxW / 2 + 10));
+          const maxStuBx = isPortraitDrawer ? (w - maxW / 2 - 8) : (shirosakiVisible ? Math.min(w - maxW / 2 - 8, safeRightCss * dprX - maxW / 2 - 6) : (w - maxW / 2 - 10));
+          const bx = (minStuBx <= maxStuBx) ? clamp(drawX, minStuBx, maxStuBx) : clamp(w * stageCharXRatio, maxW / 2 + 10, w - maxW / 2 - 10);
+          const headAnchorY = drawY - dollSc * 415 - boxH / 2;
+          const minBy = topSafeY + boxH / 2;
+          const maxBy = Math.max(minBy, drawY - dollSc * 330 - boxH / 2);
+          const by = isPortraitDrawer
+            ? clamp(headAnchorY, minBy, maxBy)
+            : clamp(drawY - dollSc * 435, Math.max(86, topSafeY), h * 0.28);
           stuBubbleRect = { left: bx - maxW / 2, right: bx + maxW / 2, top: by - boxH / 2, bottom: by + boxH / 2 };
           ctx.fillStyle = '#ffffff';
           ctx.strokeStyle = '#0f172a';
@@ -725,22 +727,30 @@ window.__startAcademyRaiserApp__ = function() {
           let sCur = '';
           for (const ch of shirosaki.bubbleText) {
             sCur += ch;
-            if (sCur.length >= 17) { sLines.push(sCur); sCur = ''; }
+            if (sCur.length >= (isPortraitDrawer ? 14 : 17)) { sLines.push(sCur); sCur = ''; }
           }
           if (sCur) sLines.push(sCur);
-          const sMaxW = Math.min(275, Math.max(140, ...sLines.map(l => ctx.measureText(l).width)) + 24);
+          const sMaxW = Math.min(isPortraitDrawer ? Math.min(240, w * 0.52) : 275, Math.max(130, ...sLines.map(l => ctx.measureText(l).width)) + 24);
           const sBoxH = sLines.length * 19 + 16;
           const minBx = isPortraitDrawer ? (sMaxW / 2 + 8) : Math.max(sMaxW / 2 + 8, safeLeftCss * dprX + sMaxW / 2 + 6);
           const maxBx = isPortraitDrawer ? (w - sMaxW / 2 - 8) : Math.min(w - sMaxW / 2 - 8, safeRightCss * dprX - sMaxW / 2 - 6);
-          const sBx = (minBx <= maxBx) ? clamp(shiroDrawX, minBx, maxBx) : clamp(shiroDrawX, sMaxW / 2 + 8, w - sMaxW / 2 - 8);
+          let sBx = (minBx <= maxBx) ? clamp(shiroDrawX, minBx, maxBx) : clamp(shiroDrawX, sMaxW / 2 + 8, w - sMaxW / 2 - 8);
+          const sMinBy = topSafeY + sBoxH / 2;
+          const sHeadAnchorY = shiroDrawY - shiroSc * 415 - sBoxH / 2;
           let sBy = isPortraitDrawer
-            ? Math.max(66, Math.min(h * 0.20, shiroDrawY - shiroSc * 380))
-            : clamp(shiroDrawY - shiroSc * 430, 88, h * 0.34);
+            ? clamp(sHeadAnchorY, sMinBy, Math.max(sMinBy, shiroDrawY - shiroSc * 320 - sBoxH / 2))
+            : clamp(shiroDrawY - shiroSc * 430, Math.max(88, topSafeY), h * 0.34);
           if (stuBubbleRect) {
-            const overlapsX = (sBx - sMaxW / 2) < (stuBubbleRect.right + 10) && (sBx + sMaxW / 2) > (stuBubbleRect.left - 10);
-            const overlapsY = (sBy - sBoxH / 2) < (stuBubbleRect.bottom + 14) && (sBy + sBoxH / 2) > (stuBubbleRect.top - 10);
+            const overlapsX = (sBx - sMaxW / 2) < (stuBubbleRect.right + 8) && (sBx + sMaxW / 2) > (stuBubbleRect.left - 8);
+            const overlapsY = (sBy - sBoxH / 2) < (stuBubbleRect.bottom + 10) && (sBy + sBoxH / 2) > (stuBubbleRect.top - 8);
             if (overlapsX && overlapsY) {
-              sBy = Math.min(h * 0.48, stuBubbleRect.bottom + sBoxH / 2 + 18);
+              // Nudge horizontally right first; only offset slightly vertically while staying above head/shoulders
+              sBx = Math.min(maxBx, stuBubbleRect.right + sMaxW / 2 + 8);
+              const stillOverlapsX = (sBx - sMaxW / 2) < (stuBubbleRect.right + 4);
+              if (stillOverlapsX) {
+                const maxSafeShiroY = isPortraitDrawer ? Math.max(sMinBy, shiroDrawY - shiroSc * 290) : (h * 0.38);
+                sBy = Math.min(maxSafeShiroY, stuBubbleRect.bottom + sBoxH / 2 + 10);
+              }
             }
           }
           ctx.fillStyle = '#fffbeb';
