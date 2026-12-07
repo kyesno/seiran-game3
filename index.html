@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>《魔導學園育成錄》v6.4</title>
 <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -40,6 +40,8 @@
   <div class="brand">✦ 魔導學園育成錄 <span style="font-size:12px;color:var(--accent);">v6.4</span></div>
   <div class="chips" id="topChips"></div>
 </div>
+<!-- Mobile Top System Menu Popover -->
+<div id="topSysMenu" class="top-sys-menu hidden"></div>
 
 <!-- RAISING VIEW (v5.0 Full-Screen 100vh Zero-Scroll Theatrical Stage) -->
 <div id="raisingView" class="theater-stage">
@@ -87,6 +89,7 @@
 
   <!-- Right-Side Translucent Slide-Out Drawer (Training / Meal / Shop / Tourney / Skills / Mentors) -->
   <div id="sideDrawer" class="side-drawer closed">
+    <div class="drawer-grabber" onclick="window.uiCloseDrawer()" title="點擊收合選單"></div>
     <div class="card-title" style="border-bottom:1px solid var(--border);padding-bottom:7px;">
       <span id="drawerTitle">訓練設施</span>
       <div style="display:flex;gap:5px;align-items:center;"><button id="btnToggleMiniHud" style="padding:3px 8px;font-size:11.5px;border-color:var(--accent);" onclick="window.uiToggleMiniHud()">狀態欄</button><button id="btnCloseDrawer" style="padding:3px 10px;font-size:12.5px;" onclick="window.uiCloseDrawer()">✕ 收合</button></div>
@@ -99,12 +102,16 @@
     </div>
   </div>
 
-  <!-- Floating Social & Log Popover (above Command Dock) -->
+  <!-- Floating Social, Sub-tabs (Mobile) & Log Popover (above Command Dock) -->
   <div id="dockMoreMenu" class="dock-more-menu hidden">
-    <button onclick="window.uiCloseDockMore();window.uiClickStage('chat')">閒聊互動</button>
-    <button onclick="window.uiCloseDockMore();window.uiClickStage('cheer')">打氣鼓舞</button>
-    <button onclick="window.uiCloseDockMore();window.uiClickStage('ask_wish')">探聽喜好</button>
-    <button onclick="window.uiCloseDockMore();window.uiToggleLog()">育成週報</button>
+    <button class="dock-more-mobile-only" onclick="window.uiCloseDockMore();window.uiOpenDrawer('skills')">⚔️ 招式管理</button>
+    <button class="dock-more-mobile-only" onclick="window.uiCloseDockMore();window.uiOpenDrawer('mentors')">🎓 畢業導師</button>
+    <button class="dock-more-mobile-only" onclick="window.uiCloseDockMore();window.uiOpenDrawer('codex')">📖 學園圖鑑</button>
+    <div class="dock-more-sep dock-more-mobile-only"></div>
+    <button onclick="window.uiCloseDockMore();window.uiClickStage('chat')">💬 閒聊互動</button>
+    <button onclick="window.uiCloseDockMore();window.uiClickStage('cheer')">✨ 打氣鼓舞</button>
+    <button onclick="window.uiCloseDockMore();window.uiClickStage('ask_wish')">💭 探聽喜好</button>
+    <button onclick="window.uiCloseDockMore();window.uiToggleLog()">📋 育成週報</button>
   </div>
 
   <!-- Bottom Floating Main Command Dock -->
@@ -113,11 +120,11 @@
     <button class="dock-btn" data-tab="expedition" onclick="window.uiOpenDrawer('expedition')">修行</button>
     <button class="dock-btn" id="btnDockTourney" data-tab="tourney" onclick="window.uiOpenDrawer('tourney')">賽事</button>
     <span class="dock-sep"></span>
-    <button class="dock-btn" data-tab="skills" onclick="window.uiOpenDrawer('skills')">招式</button>
+    <button class="dock-btn dock-desktop-only" data-tab="skills" onclick="window.uiOpenDrawer('skills')">招式</button>
     <button class="dock-btn" data-tab="shop" onclick="window.uiOpenDrawer('shop')">商店</button>
-    <button class="dock-btn" data-tab="mentors" onclick="window.uiOpenDrawer('mentors')">導師</button>
-    <button class="dock-btn" data-tab="codex" onclick="window.uiOpenDrawer('codex')">圖鑑</button>
-    <button class="dock-btn" id="btnDockMore" onclick="window.uiToggleDockMore()">⋯ 互動</button>
+    <button class="dock-btn dock-desktop-only" data-tab="mentors" onclick="window.uiOpenDrawer('mentors')">導師</button>
+    <button class="dock-btn dock-desktop-only" data-tab="codex" onclick="window.uiOpenDrawer('codex')">圖鑑</button>
+    <button class="dock-btn" id="btnDockMore" onclick="window.uiToggleDockMore()">⋯ 更多</button>
   </div>
 </div>
 
@@ -166,8 +173,8 @@
   <div class="battle-deck">
     <div class="battle-move-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
       <div class="move-pad">
-        <button id="btnMoveBack" class="move-btn" onmousedown="window.uiHoldMove(-1)" onmouseup="window.uiHoldMove(0)" onmouseleave="window.uiHoldMove(0)" ontouchstart="event.preventDefault();window.uiHoldMove(-1)" ontouchend="window.uiHoldMove(0)" ontouchcancel="window.uiHoldMove(0)" oncontextmenu="return false;">◀ 後退 (A)</button>
-        <button id="btnMoveFwd"  class="move-btn" onmousedown="window.uiHoldMove(1)"  onmouseup="window.uiHoldMove(0)" onmouseleave="window.uiHoldMove(0)" ontouchstart="event.preventDefault();window.uiHoldMove(1)"  ontouchend="window.uiHoldMove(0)" ontouchcancel="window.uiHoldMove(0)" oncontextmenu="return false;">前進 (D) ▶</button>
+        <button id="btnMoveBack" class="move-btn" onmousedown="window.uiHoldMove(-1)" onmouseup="window.uiHoldMove(0)" onmouseleave="window.uiHoldMove(0)" ontouchstart="event.preventDefault();window.uiHoldMove(-1)" ontouchend="window.uiHoldMove(0)" ontouchcancel="window.uiHoldMove(0)" oncontextmenu="return false;">◀ 後退<span class="kbd-hint"> (A)</span></button>
+        <button id="btnMoveFwd"  class="move-btn" onmousedown="window.uiHoldMove(1)"  onmouseup="window.uiHoldMove(0)" onmouseleave="window.uiHoldMove(0)" ontouchstart="event.preventDefault();window.uiHoldMove(1)"  ontouchend="window.uiHoldMove(0)" ontouchcancel="window.uiHoldMove(0)" oncontextmenu="return false;">前進<span class="kbd-hint"> (D)</span> ▶</button>
         <button id="btnShove" class="btn-gold" style="padding:6px 12px;font-size:13px;" onclick="window.uiShove()">推開</button>
         <button id="btnAutoPilot" style="padding:6px 12px;font-size:13px;" onclick="window.uiToggleAutoPilot()">自動託管：關</button>
         <span id="autoStanceWrap" class="hidden" style="display:inline-flex;gap:4px;">
