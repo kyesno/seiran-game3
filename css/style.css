@@ -2369,3 +2369,204 @@ table.standings {
     font-size: 12px !important;
   }
 }
+
+
+/* =====================================================================
+ * v6.5.2 AIRY INITIAL UI & UN-SQUISHED RECRUIT PORTRAIT POLISH
+ * ===================================================================== */
+
+.cand-portrait {
+  position: relative;
+}
+.cand-trait-overlay {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.cand-trait-overlay .tag {
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  /* Cleaner, airier Title Screen */
+  .title-card {
+    padding: 16px 16px 18px !important;
+    gap: 14px !important;
+    border-radius: 18px !important;
+  }
+  .title-preview {
+    max-height: 225px !important;
+    height: 225px !important;
+    aspect-ratio: auto !important;
+  }
+  .title-preview canvas {
+    max-height: none !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .title-eyebrow {
+    font-size: 10.5px !important;
+    opacity: 0.85;
+  }
+  .title-heading {
+    font-size: 24px !important;
+  }
+  .title-tagline {
+    font-size: 13px !important;
+  }
+
+  /* Hide VN dialogue box while bottom drawer is open so stage stays uncluttered */
+  .vn-float.drawer-open {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(10px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .vn-float {
+    padding: 7px 11px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(180deg, rgba(28, 24, 50, 0.84) 0%, rgba(20, 17, 38, 0.90) 100%) !important;
+    backdrop-filter: blur(8px);
+  }
+
+  /* Un-squished, centered Hero Portrait on Recruit Cards */
+  .recruit-cand-card {
+    flex: 0 0 86% !important;
+    padding: 10px 11px !important;
+    gap: 8px !important;
+    border-radius: 14px !important;
+  }
+  .recruit-cand-top {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 7px !important;
+  }
+  .recruit-cand-card .cand-portrait {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 186px !important;
+    min-height: 186px !important;
+    border-radius: 11px !important;
+  }
+  .recruit-cand-meta .fac-head {
+    align-items: baseline;
+  }
+  .recruit-cand-name {
+    font-size: 17px !important;
+  }
+  .recruit-cand-passive {
+    font-size: 11.5px !important;
+    color: rgba(236, 192, 100, 0.92);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .recruit-stat-grid {
+    gap: 4px !important;
+  }
+  .recruit-stat-grid .mini-stat {
+    background: rgba(24, 21, 42, 0.72) !important;
+    border-color: rgba(226, 196, 134, 0.16) !important;
+    padding: 3px 4px !important;
+  }
+}
+
+
+/* =====================================================================
+ * v6.5.3 MOBILE TEXT DECLUTTER, FOLDABLE SECTIONS & TRIMMER BUTTONS
+ * ===================================================================== */
+
+.m-fold-box {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.m-fold-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  list-style: none;
+}
+.m-fold-summary::-webkit-details-marker { display: none; }
+.m-fold-hint {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.m-fold-box[open] .m-fold-hint {
+  display: none;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  /* Hide verbose desktop helper paragraphs & flavor walls on mobile */
+  .m-hide-desc {
+    display: none !important;
+  }
+
+  /* Trimmer, sleeker bottom dock buttons (frees extra stage room!) */
+  .command-dock {
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom)) !important;
+    gap: 4px !important;
+  }
+  .command-dock .dock-btn {
+    min-height: 35px !important;
+    padding: 5px 2px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+  }
+  .side-drawer {
+    bottom: calc(47px + env(safe-area-inset-bottom)) !important;
+    height: 55dvh !important;
+  }
+  .vn-float {
+    bottom: calc(52px + env(safe-area-inset-bottom)) !important;
+  }
+  #dockMoreMenu {
+    bottom: calc(52px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Trimmer facility / shop / skill buttons inside drawer */
+  .fac-pill-card {
+    padding: 5px 6px !important;
+    gap: 2px !important;
+  }
+  .shop-style-wrap button {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+    border-radius: 7px !important;
+  }
+  .recruit-tab-btn {
+    min-height: 32px !important;
+    padding: 5px 4px !important;
+    font-size: 11.5px !important;
+  }
+  .recruit-name-input,
+  .recruit-pick-btn,
+  .recruit-reroll-btn {
+    min-height: 38px !important;
+  }
+
+  /* Compact battle buttons (still crisp & easy to tap without eating screen height) */
+  #btnMoveBack,
+  #btnMoveFwd,
+  #btnShove {
+    min-height: 41px !important;
+    font-size: 12.5px !important;
+  }
+  .sk-btn {
+    min-height: 40px !important;
+    padding: 5px 6px !important;
+  }
+}
