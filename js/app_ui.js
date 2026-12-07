@@ -446,8 +446,8 @@ window.__startAcademyRaiserApp__ = function() {
   function resizeCanvasToDisplay(canvas) {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(300, Math.round(rect.width * dpr));
-    const h = Math.max(180, Math.round(rect.height * dpr));
+    const w = rect.width > 0 ? Math.max(1, Math.round(rect.width * dpr)) : 300;
+    const h = rect.height > 0 ? Math.max(1, Math.round(rect.height * dpr)) : 180;
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w; canvas.height = h;
     }
@@ -1091,7 +1091,7 @@ window.__startAcademyRaiserApp__ = function() {
     document.getElementById('vnSpeaker').textContent = vnSpeakerTxt;
     document.getElementById('vnText').textContent = vnBodyTxt;
     document.getElementById('stageSubtitle').textContent = `${s.name}（${s.personality}）`;
-    document.getElementById('stageMoodBadge').innerHTML = `狀態：<span style="color:${dayCol(mSt.color)};font-weight:900;">${mSt.label}</span>｜體型：<span style="color:${dayCol(bLbl.color)};font-weight:900;">${bLbl.short}</span>`;
+    document.getElementById('stageMoodBadge').innerHTML = `<span style="color:${dayCol(mSt.color)};font-weight:900;">${mSt.label}</span> · <span style="color:${dayCol(bLbl.color)};font-weight:800;">${bLbl.short}</span>`;
     const pbEl = document.getElementById('stagePhaseBadge'); pbEl.textContent = phase.label; pbEl.classList.toggle('phase-burst-glow', !!phase.isBurst);
 
     const ev = engine.getAvailableEventsThisWeek();
@@ -1256,9 +1256,9 @@ window.__startAcademyRaiserApp__ = function() {
       const mealObjT = engine.meals.find(m => m.id === engine.currentMealId);
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <span style="font-weight:800;color:var(--accent);font-size:12.5px;">基礎輕訓（右上為適性 Rank） <span style="color:var(--muted);font-weight:600;font-size:11.5px;">· 保底 ${Math.round(engine.facilityUpgradePity*100)}%｜${mealObjT ? mealObjT.name : '-'}</span></span>
-          <label style="font-size:12px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;">
-            <input type="checkbox" ${keepTrainDrawerOpen?'checked':''} onchange="window.uiToggleKeepTrain(this.checked)" /> 連續訓練（不自動收合）
+          <span style="font-weight:800;color:var(--accent);font-size:12.5px;">基礎輕訓<span class="m-hide-desc">（右上為適性 Rank）</span> <span style="color:var(--muted);font-weight:600;font-size:11px;">· 保底${Math.round(engine.facilityUpgradePity*100)}%</span></span>
+          <label style="font-size:11.5px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" ${keepTrainDrawerOpen?'checked':''} onchange="window.uiToggleKeepTrain(this.checked)" /> 連續訓練<span class="m-hide-desc">（不自動收合）</span>
           </label>
         </div>
         <div class="fac-compact-grid">${light.map(renderCompactFac).join('')}</div>
@@ -1269,7 +1269,7 @@ window.__startAcademyRaiserApp__ = function() {
       if (!s) { box.innerHTML = '<p style="color:var(--muted);">請先招募學生。</p>'; return; }
       const hasPass = (engine.inventory.expedition_pass || 0) > 0;
       box.innerHTML = `
-        <div style="font-size:13px;color:var(--text);"><b>海外交流修行（固定消耗 4 週／1 個月）</b>：大漲雙圍並有 <b>78% 高機率領悟該地專屬強招</b>（含剋制迴避的高命中技與魔導技）！${hasPass ? '<span class="tag tag-purple">已持有半價券，本次費用自動 5 折</span>' : ''}</div>
+        <div style="font-size:12.5px;color:var(--text);"><b>海外修行</b> <span style="color:var(--muted);font-size:11.5px;">4週 · 78%領悟專屬招</span><span class="m-hide-desc">（大漲雙圍並高機率領悟剋制迴避的高命中技與魔導技）</span> ${hasPass ? '<span class="tag tag-purple">半價券5折</span>' : ''}</div>
         <div class="fac-grid">
           ${engine.expeditions.map(ex => {
             const cost = engine.getExpeditionCost(ex);
@@ -1287,7 +1287,7 @@ window.__startAcademyRaiserApp__ = function() {
                 </div>
                 <div style="font-size:12px;color:var(--green);font-weight:700;">基礎增幅：${gStr}｜疲勞 +${ex.fatigue}</div>
                 <div style="font-size:12px;">可領悟招式：${skNames}</div>
-                <div style="font-size:11.5px;color:var(--muted);">${ex.desc}</div>
+                <div class="m-hide-desc" style="font-size:11.5px;color:var(--muted);">${ex.desc}</div>
                 <button class="btn-purple" style="margin-top:4px;" onclick="window.uiExpedition('${ex.id}')" ${(s.lifespan<=0||engine.gold<cost)?'disabled':''}>出發海外修行 (-${cost} G)</button>
               </div>`;
           }).join('')}
@@ -1297,8 +1297,10 @@ window.__startAcademyRaiserApp__ = function() {
       const ev = engine.getAvailableEventsThisWeek();
       const fmtName = { round_robin_4: '4人循環賽 (3場)', elim_4: '4強淘汰賽 (2場)', elim_8: '8強盛大賽 (3場)' };
 
-      let html = `<div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;">
-        <b>學園全年賽程（第 ${engine.month} 月 第 ${engine.week} 週）</b>：每月第 4 週開打公式聯賽，全年共有 <b>9 大主題特殊盃賽</b>（各於指定月份第 2 週開打）：
+      const isMob = window.innerWidth <= 760;
+      let html = `<details class="m-fold-box" ${isMob ? '' : 'open'}>
+        <summary class="m-fold-summary"><span>📅 全年賽程表（${engine.month}月 W${engine.week}）</span><span class="m-fold-hint">展開 ▾</span></summary>
+        <div class="m-hide-desc" style="font-size:12px;color:var(--muted);margin-top:4px;">每月第 4 週開打公式聯賽，全年共有 9 大主題特殊盃賽（指定月份第 2 週）。</div>
         <div class="cal-strip" style="margin-top:6px;">
           ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
             const c = engine.specialCups.find(x => x.month === m);
@@ -1306,7 +1308,7 @@ window.__startAcademyRaiserApp__ = function() {
             return `<div class="cal-cell ${m===engine.month?'now':''}"><b>${m}月</b>${c ? (cWon > 0 ? ' <span style="color:var(--green);font-size:10px;">✓</span>' : ' <span style="color:var(--gold);font-size:10px;">NEW</span>') : ''}<br>${c ? `<span style="color:var(--purple);font-weight:700;">${c.name.slice(0,7)}</span><br><span style="color:var(--gold);font-size:10px;">${c.recRank||''}</span>` : '<span style="color:var(--muted);">公式聯賽</span>'}</div>`;
           }).join('')}
         </div>
-      </div>`;
+      </details>`;
 
       if (ev.cup) {
         html += `
@@ -1316,7 +1318,7 @@ window.__startAcademyRaiserApp__ = function() {
               <span><span class="tag tag-gold">${ev.cup.recRank || '建議C級'}</span> <span class="tag tag-purple">${fmtName[ev.cup.format]}</span></span>
             </div>
             <div style="font-size:13px;color:var(--gold);font-weight:700;">冠軍獎金 ${ev.cup.prize.toLocaleString()} G＋特獎：${ev.cup.rewardName}</div>
-            <div style="font-size:12px;color:var(--muted);">${ev.cup.desc}</div>
+            <div class="m-hide-desc" style="font-size:12px;color:var(--muted);">${ev.cup.desc}</div>
             <button class="btn-purple" onclick="window.uiStartCup('${ev.cup.id}')">立即報名本週特殊盃賽</button>
           </div>`;
       }
@@ -1331,7 +1333,7 @@ window.__startAcademyRaiserApp__ = function() {
                 <span class="tag tag-gold">${fmtName[lg.format]}</span>
               </div>
               <div style="font-size:12.5px;color:var(--gold);font-weight:700;">冠軍 ${lg.prize.toLocaleString()} G｜亞軍 ${lg.runnerUpPrize.toLocaleString()} G｜名聲 +${lg.fame}</div>
-              <div style="font-size:12px;color:var(--muted);">${lg.desc}</div>
+              <div class="m-hide-desc" style="font-size:12px;color:var(--muted);">${lg.desc}</div>
               <button class="btn-gold" onclick="window.uiStartLeague('${lg.id}')">報名參加</button>
             </div>`;
         });
@@ -1341,7 +1343,7 @@ window.__startAcademyRaiserApp__ = function() {
         html += `<div class="fac-card"><div style="color:var(--muted);">本週沒有賽事（公式聯賽於每月第 4 週開放）。<br>下場特殊盃賽：<b>${nextCup.month} 月 第 ${nextCup.week} 週【${nextCup.name}】</b>（獎金 ${nextCup.prize.toLocaleString()} G＋${nextCup.rewardName}）。</div></div>`;
       }
       // Fixed Academy Rivals Intel Dossier!
-      html += `<div style="font-weight:700;color:var(--pink);margin-top:8px;">學園王牌宿敵情報冊（初次交手隱藏半數能力與底牌・戰後永久解鎖）</div><div class="fac-grid">`;
+      html += `<details class="m-fold-box" ${isMob ? '' : 'open'} style="margin-top:6px;"><summary class="m-fold-summary" style="color:var(--pink);"><span>⚔️ 宿敵情報冊</span><span class="m-fold-hint">展開 ▾</span></summary><div class="fac-grid" style="margin-top:6px;">`;
       engine.rivals.forEach(rv => {
         const rec = engine.scoutedRivals && engine.scoutedRivals[rv.id];
         if (!rec) {
@@ -1355,7 +1357,7 @@ window.__startAcademyRaiserApp__ = function() {
           </div>`;
         }
       });
-      html += `</div>`;
+      html += `</div></details>`;
       box.innerHTML = html;
     } else if (activeTab === 'skills') {
       if (!s) { box.innerHTML = '<p style="color:var(--muted);">請先招募學生。</p>'; return; }
@@ -1389,31 +1391,37 @@ window.__startAcademyRaiserApp__ = function() {
               ${d.status ? `<span class="tag tag-red">${formatSkillStatus(d.status)}</span>` : ''}
               <span class="tag">耗氣 ${d.gutsCost}</span>
             </div>
-            <div style="font-size:11.5px;color:var(--muted);">${d.desc}</div>
+            <div class="m-hide-desc" style="font-size:11.5px;color:var(--muted);">${d.desc}</div>
           </div>`;
       };
+      const isMobSk = window.innerWidth <= 760;
       box.innerHTML = `
-        <div style="font-weight:700;color:var(--accent);">出戰招式槽（${eqSkills.length}/9 招｜★重點修練 ${focCount}/2 招｜本月私教剩餘 <span style="color:var(--gold);">${coachLeft}/1</span> 次）</div>
-        <div style="font-size:12px;color:var(--gold);">演武場與賽後升級<b>只會升出戰槽</b>的招式，點亮 <b>★ 重點修練</b>（最多 2 招）可集中升級；亦可每月聘請<b>招式特訓私教</b>直接指定 +1 Lv。</div>
+        <div style="font-weight:700;color:var(--accent);font-size:12.5px;">出戰招式（${eqSkills.length}/9｜★重點 ${focCount}/2｜私教 <span style="color:var(--gold);">${coachLeft}/1</span>）</div>
+        <div class="m-hide-desc" style="font-size:12px;color:var(--gold);">演武場與賽後升級<b>只會升出戰槽</b>的招式，點亮 <b>★ 重點修練</b>（最多 2 招）可集中升級；亦可每月聘請<b>招式特訓私教</b>直接指定 +1 Lv。</div>
         <div class="fac-grid">
           ${eqSkills.map(x => renderSkillCard(x, true)).join('')}
         </div>
-        <div style="font-weight:700;color:var(--muted);margin-top:6px;">招式書庫（${libSkills.length} 招・未出戰且不搶升級）</div>
-        ${libSkills.length === 0 ? '<div style="font-size:12px;color:var(--muted);">目前沒有收進書庫的過渡招。學到上位招後可隨時按「收進書庫」收納。</div>' : `<div class="fac-grid">${libSkills.map(x => renderSkillCard(x, false)).join('')}</div>`}
-
-        <div style="font-weight:700;color:var(--pink);margin-top:6px;">隱藏偏好與【心境共鳴覺醒】（目前滿足 ${wishes.metCount}/5｜已觸發共鳴 Lv.${s.wishes.resonanceTier}）</div>
-        <div style="font-size:12px;color:var(--muted);">透過月初談話與日常互動逐步揭露角色真正喜歡的狀態；同時滿足 <b>3 項</b>觸發共鳴 Lv.1（雙圍突破＋減壓），滿足 <b>4 項</b>觸發完全體共鳴 Lv.2（領悟強招＋750G＋導師繼承率+20%）！</div>
-        <div class="fac-grid">
-          ${wishes.items.map(it => `
-            <div class="fac-card" style="border-color:${it.met?'var(--green)':'var(--border)'};">
-              <div style="font-weight:700;font-size:13px;">${it.met ? '✅ 已滿足' : '⬜ 未滿足'}｜${it.revealed ? it.text : '<span style="color:var(--muted);">???（透過談話或日常探索揭露）</span>'}</div>
-            </div>`).join('')}
-        </div>
+        <details class="m-fold-box" ${isMobSk ? '' : 'open'} style="margin-top:4px;">
+          <summary class="m-fold-summary" style="color:var(--muted);"><span>📚 招式書庫（${libSkills.length} 招）</span><span class="m-fold-hint">展開 ▾</span></summary>
+          <div style="margin-top:6px;">
+            ${libSkills.length === 0 ? '<div style="font-size:11.5px;color:var(--muted);">尚無收納招式。</div>' : `<div class="fac-grid">${libSkills.map(x => renderSkillCard(x, false)).join('')}</div>`}
+          </div>
+        </details>
+        <details class="m-fold-box" ${isMobSk ? '' : 'open'} style="margin-top:4px;">
+          <summary class="m-fold-summary" style="color:var(--pink);"><span>💖 偏好與共鳴（${wishes.metCount}/5｜Lv.${s.wishes.resonanceTier}）</span><span class="m-fold-hint">展開 ▾</span></summary>
+          <div class="m-hide-desc" style="font-size:12px;color:var(--muted);margin-top:4px;">透過月初談話與日常互動揭露角色偏好；滿足 3 項觸發共鳴 Lv.1，滿足 4 項觸發 Lv.2！</div>
+          <div class="fac-grid" style="margin-top:6px;">
+            ${wishes.items.map(it => `
+              <div class="fac-card" style="border-color:${it.met?'var(--green)':'var(--border)'};">
+                <div style="font-weight:700;font-size:12px;">${it.met ? '✅' : '⬜'} ${it.revealed ? it.text : '<span style="color:var(--muted);">???（互動揭露）</span>'}</div>
+              </div>`).join('')}
+          </div>
+        </details>
       `;
     } else if (activeTab === 'shop') {
       const hasTicket = (engine.inventory.style_ticket || 0) > 0;
       box.innerHTML = `
-        <div style="font-weight:700;color:var(--green);">道具商店（不販售延長壽命道具｜本月剩餘使用次數：<b style="color:var(--gold);">${engine.monthlyItemsLeft}/2</b>）</div>
+        <div style="font-weight:700;color:var(--green);font-size:12.5px;">道具商店 <span style="color:var(--muted);font-weight:600;font-size:11.5px;">· 本月可用 <b style="color:var(--gold);">${engine.monthlyItemsLeft}/2</b></span><span class="m-hide-desc">（不販售延長壽命道具）</span></div>
         <div class="fac-grid">
           ${engine.items.filter(it => !it.notForSale).map(it => {
             const cnt = engine.inventory[it.id] || 0;
@@ -1429,9 +1437,9 @@ window.__startAcademyRaiserApp__ = function() {
               </div>`;
           }).join('')}
         </div>
-        <div style="font-weight:700;color:var(--pink);margin-top:4px;">造型商店（僅供當前學生單獨解鎖）${hasTicket ? '<span class="tag tag-pink">持有造型禮券，可免費解鎖1件</span>' : ''}</div>
-        <div style="font-size:12px;color:var(--pink);">點擊未購買的服裝／髮型會<b>先在主舞台免費試穿預覽</b>，滿意再按確認購買。</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <div style="font-weight:700;color:var(--pink);margin-top:4px;font-size:12.5px;">造型商店 <span style="color:var(--muted);font-weight:600;font-size:11px;">· 點擊免費試穿</span> ${hasTicket ? '<span class="tag tag-pink">禮券免費</span>' : ''}</div>
+        <div class="m-hide-desc" style="font-size:12px;color:var(--pink);">點擊未購買的服裝／髮型會先在主舞台免費試穿預覽，滿意再按確認購買。</div>
+        <div class="shop-style-wrap" style="display:flex;flex-wrap:wrap;gap:5px;">
           ${engine.styleOutfits.map(o => {
             const owned = s && s.ownedOutfits.includes(o.id);
             const eq = s && s.outfit === o.id;
@@ -1441,7 +1449,7 @@ window.__startAcademyRaiserApp__ = function() {
             return `<button onclick="window.uiTryOrEquipStyle('outfit','${o.id}')" ${!s?'disabled':''} style="${trying?'border-color:#b8326a;background:#b8326a;color:#fff;':(eq?'border-color:var(--gold);background:rgba(180,105,14,0.18);font-weight:800;':'')}">${uncollected?'[NEW] ':''}${isWish?'♥ ':''}${o.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'試穿中':(hasTicket?'禮券免費':o.cost+'G')))}</button>`;
           }).join('')}
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <div class="shop-style-wrap" style="display:flex;flex-wrap:wrap;gap:5px;">
           ${engine.styleHairs.map(h => {
             const owned = s && s.ownedHairs.includes(h.id);
             const eq = s && s.hair === h.id;
@@ -1451,8 +1459,8 @@ window.__startAcademyRaiserApp__ = function() {
             return `<button onclick="window.uiTryOrEquipStyle('hair','${h.id}')" ${!s?'disabled':''} style="${trying?'border-color:#b8326a;background:#b8326a;color:#fff;':(eq?'border-color:var(--gold);background:rgba(180,105,14,0.18);font-weight:800;':'')}">${uncollected?'[NEW] ':''}${isWish?'♥ ':''}${h.name} ${eq?'(穿戴)':(owned?'(已購)':(trying?'試穿中':(hasTicket?'禮券免費':h.cost+'G')))}</button>`;
           }).join('')}
         </div>
-        <div style="font-weight:700;color:var(--purple);margin-top:6px;">染髮沙龍（8 色自由染髮・免費試色預覽・已解鎖可隨時切換）</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <div style="font-weight:700;color:var(--purple);margin-top:4px;font-size:12.5px;">染髮沙龍<span class="m-hide-desc">（8 色自由染髮・免費試色預覽・已解鎖可隨時切換）</span></div>
+        <div class="shop-style-wrap" style="display:flex;flex-wrap:wrap;gap:5px;">
           ${(window.HAIR_COLOR_CATALOG || []).map(hc => {
             const ownedCols = (s && Array.isArray(s.ownedHairColors)) ? s.ownedHairColors : (s ? [s.hairColorIdx || 0] : []);
             const owned = ownedCols.includes(hc.idx);
@@ -1869,13 +1877,15 @@ window.__startAcademyRaiserApp__ = function() {
     const renderCand = (c, idx) => `
       <div class="fac-card recruit-cand-card" data-cand-idx="${idx}" style="border-color:rgba(29,111,165,0.42);">
         <div class="recruit-cand-top">
-          <div class="cand-portrait"><canvas id="candCanvas_${idx}"></canvas></div>
+          <div class="cand-portrait">
+            <canvas id="candCanvas_${idx}"></canvas>
+            <div class="cand-trait-overlay">${(c.traitWeapon && !(engine.codex && engine.codex.weapons && engine.codex.weapons[c.traitWeapon])) ? '<span class="tag tag-gold">新武器</span>' : ''}<span class="tag tag-purple">${c.traitName}</span></div>
+          </div>
           <div class="recruit-cand-meta">
             <div class="fac-head">
               <span class="recruit-cand-name">${c.name}</span>
-              <span class="recruit-cand-tags">${(c.traitWeapon && !(engine.codex && engine.codex.weapons && engine.codex.weapons[c.traitWeapon])) ? '<span class="tag tag-gold">新武器</span> ' : ''}<span class="tag tag-purple">${c.traitName}</span></span>
+              <span class="recruit-cand-sub">${c.personality} · ${c.growthA}</span>
             </div>
-            <div class="recruit-cand-sub">${c.archetype}｜${c.personality}｜${c.growthA}</div>
             <div class="recruit-cand-passive">${(() => { const pi = engine.getStudentPassiveInfo(c); return pi ? `✦ ${pi.name}：${pi.desc}` : ''; })()}</div>
           </div>
         </div>
@@ -1937,7 +1947,7 @@ window.__startAcademyRaiserApp__ = function() {
         const { w, h } = resizeCanvasToDisplay(cv);
         const ctx = cv.getContext('2d');
         ctx.clearRect(0, 0, w, h);
-        const sc = (h / 520) * 0.92;
+        const sc = Math.min(w / 320, h / 500) * 0.92;
         drawDollOnCtx(ctx, c, 'idle', 'happy', w * 0.5, h * 0.94, sc, 1, c.traitWeapon, false, 0);
       });
     });
