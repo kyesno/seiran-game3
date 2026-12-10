@@ -1012,6 +1012,7 @@ window.__startAcademyRaiserApp__ = function() {
     previewOutfit = null; previewHair = null; previewHairColor = null;
     syncDrawerDOM();
     renderTryOnBanner();
+    updateSceneBgm();
   };
   window.uiToggleKeepTrain = (v) => { keepTrainDrawerOpen = !!v; };
   window.uiToggleLog = () => {
@@ -3195,6 +3196,7 @@ window.__startAcademyRaiserApp__ = function() {
       vnSpeakerTxt = '⚔️ 友誼切磋結束';
       vnBodyTxt = winner === 'player' ? '「太厲害了！竟然正面贏過歷代前輩導師了！」' : '「前輩果然好強…這場切磋學到好多經驗！（不消耗週數與疲勞）」';
       renderAll();
+      updateSceneBgm();
       return;
     }
     if (battleContext === 'expedition' && engine.pendingExpedition) {
@@ -3205,6 +3207,7 @@ window.__startAcademyRaiserApp__ = function() {
       stageBg = 'backgrounds/bg_expedition.jpg'; stagePose = winner === 'player' ? 'raise' : 'hurt'; stageTimer = 2.6;
       showExpFloats(res);
       renderAll();
+      updateSceneBgm();
       return;
     }
 
@@ -3222,6 +3225,7 @@ window.__startAcademyRaiserApp__ = function() {
       document.getElementById('raisingView').classList.remove('hidden');
       if (rec.place === 1) { stageBg = 'backgrounds/bg_ceremony.jpg'; stageTimer = 3.0; }
       else { stageBg = 'backgrounds/bg_dorm.jpg'; stagePose = 'idle'; stageSleep = false; }
+      updateSceneBgm();
       const rivalPostHtml = lastRivalPostQuote
         ? `<div style="background:rgba(244,197,83,0.12);border:1px solid rgba(244,197,83,0.45);border-radius:9px;padding:8px 12px;font-size:13px;"><b style="color:var(--gold);">🎭 ${lastRivalPostQuote.name}：</b>${lastRivalPostQuote.line}</div>`
         : '';

@@ -14,6 +14,8 @@
       this.desiredKey = null;
       this.currentAudio = null;
       this.missingFiles = new Set();
+      this.audioCache = new Map();
+      this._fadingOutAudio = null;
       this._fadeTimer = null;
       this._bindUnlockAndVisibility();
     }
@@ -99,30 +101,43 @@
         clearInterval(this._fadeTimer);
         this._fadeTimer = null;
       }
+      if (this._fadingOutAudio && this._fadingOutAudio !== this.currentAudio) {
+        try { this._fadingOutAudio.pause(); } catch (e) {}
+        this._fadingOutAudio = null;
+      }
       const prevAudio = this.currentAudio;
+      this._fadingOutAudio = prevAudio;
       this.currentKey = resolved.key;
       this.currentFile = resolved.file;
 
-      const nextAudio = new Audio();
-      nextAudio.loop = true;
-      nextAudio.preload = 'auto';
+      let nextAudio = this.audioCache.get(resolved.file);
+      if (!nextAudio) {
+        nextAudio = new Audio();
+        nextAudio.loop = true;
+        nextAudio.preload = 'auto';
+        nextAudio.src = resolved.file;
+        nextAudio.addEventListener('error', () => {
+          const errCode = nextAudio.error && nextAudio.error.code;
+          this.audioCache.delete(resolved.file);
+          if (errCode === 4) this.missingFiles.add(resolved.file);
+          if (this.currentAudio === nextAudio) {
+            this.currentAudio = null;
+            this.currentKey = null;
+            this.currentFile = null;
+          }
+          if (resolved.fallback) {
+            const fb = this._resolveTrack(resolved.fallback);
+            if (fb) this._switchTo(fb);
+          }
+        }, { once: true });
+        this.audioCache.set(resolved.file, nextAudio);
+      }
+
       nextAudio.volume = 0;
-      nextAudio.src = resolved.file;
-
-      nextAudio.addEventListener('error', () => {
-        this.missingFiles.add(resolved.file);
-        if (this.currentAudio === nextAudio) {
-          this.currentAudio = null;
-          this.currentKey = null;
-          this.currentFile = null;
-        }
-        if (resolved.fallback) {
-          const fb = this._resolveTrack(resolved.fallback);
-          if (fb) this._switchTo(fb);
-        }
-      }, { once: true });
-
       this.currentAudio = nextAudio;
+      if (prevAudio === nextAudio) {
+        this._fadingOutAudio = null;
+      }
       const playPromise = nextAudio.play();
       if (playPromise && playPromise.catch) {
         playPromise.catch(() => {
@@ -133,12 +148,12 @@
       const steps = 10;
       const stepMs = Math.max(16, Math.round(this.fadeMs / steps));
       let tick = 0;
-      const startPrevVol = prevAudio ? prevAudio.volume : 0;
+      const startPrevVol = (prevAudio && prevAudio !== nextAudio) ? prevAudio.volume : 0;
 
       this._fadeTimer = setInterval(() => {
         tick++;
         const ratio = Math.min(1, tick / steps);
-        if (prevAudio) {
+        if (prevAudio && prevAudio !== nextAudio) {
           prevAudio.volume = Math.max(0, startPrevVol * (1 - ratio));
         }
         if (this.currentAudio === nextAudio) {
@@ -147,9 +162,10 @@
         if (tick >= steps) {
           clearInterval(this._fadeTimer);
           this._fadeTimer = null;
-          if (prevAudio) {
-            try { prevAudio.pause(); prevAudio.src = ''; } catch (e) {}
+          if (prevAudio && prevAudio !== nextAudio) {
+            try { prevAudio.pause(); } catch (e) {}
           }
+          if (this._fadingOutAudio === prevAudio) this._fadingOutAudio = null;
         }
       }, stepMs);
     }
@@ -158,6 +174,10 @@
       if (this._fadeTimer) {
         clearInterval(this._fadeTimer);
         this._fadeTimer = null;
+      }
+      if (this._fadingOutAudio) {
+        try { this._fadingOutAudio.pause(); } catch (e) {}
+        this._fadingOutAudio = null;
       }
       if (this.currentAudio) {
         try { this.currentAudio.pause(); this.currentAudio.currentTime = 0; } catch (e) {}
