@@ -50,8 +50,8 @@
       "wepRot": 85
     },
     "kick": {
-      "headX": -82.3,
-      "headY": -13.4,
+      "headX": -75.8,
+      "headY": -8.4,
       "headRot": -3,
       "wepX": 204,
       "wepY": 190,
@@ -114,6 +114,30 @@
     {
       "id": "goth",
       "name": "暗夜哥德洋裝"
+    },
+    {
+      "id": "peasant",
+      "name": "農民粗布服"
+    },
+    {
+      "id": "merchant",
+      "name": "商會行商華服"
+    },
+    {
+      "id": "archer",
+      "name": "森林遊俠弓手服"
+    },
+    {
+      "id": "butterfly_mage",
+      "name": "蝶翼法師禮服"
+    },
+    {
+      "id": "craftsman",
+      "name": "公會鍛造工匠服"
+    },
+    {
+      "id": "warrior_skirt",
+      "name": "戰士輕甲戰裙"
     }
   ],
   "weapons": [

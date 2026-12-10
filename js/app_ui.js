@@ -164,6 +164,9 @@ window.__startAcademyRaiserApp__ = function() {
     wasVisible: false,
     expr: SHIROSAKI_APPEAR.defaultExpr || 'stun',
     pose: 'idle',
+    currentOutfit: SHIROSAKI_APPEAR.outfit,
+    isSneakingOutfit: false,
+    monthSneakCache: null,
     reactTimer: 0,
     idleTimer: 0,
     asleep: false,
@@ -197,6 +200,30 @@ window.__startAcademyRaiserApp__ = function() {
     shirosaki.bubbleText = line;
     shirosaki.bubbleTimer = bubbleDur || 4.4;
   }
+  function resolveShirosakiShopOutfit(isFirstMeet) {
+    const baseOutfit = SHIROSAKI_APPEAR.outfit || 'sailor';
+    if (isFirstMeet || !engine || !engine.student) {
+      shirosaki.currentOutfit = baseOutfit;
+      shirosaki.isSneakingOutfit = false;
+      return;
+    }
+    const s = engine.student;
+    const mKey = `${engine.year || 1}-${engine.month || 1}-${s.id || s.name || ''}`;
+    if (!shirosaki.monthSneakCache || shirosaki.monthSneakCache.key !== mKey) {
+      const sw = (SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.sneakWear) || {};
+      const chance = (typeof sw.chance === 'number') ? sw.chance : 0.18;
+      const pool = ((B.anchors && B.anchors.outfits) || []).map(o => o.id).filter(id => id && id !== baseOutfit);
+      let chosen = baseOutfit;
+      let sneaking = false;
+      if (pool.length > 0 && Math.random() < chance) {
+        chosen = pool[Math.floor(Math.random() * pool.length)];
+        sneaking = true;
+      }
+      shirosaki.monthSneakCache = { key: mKey, outfit: chosen, isSneaking: sneaking };
+    }
+    shirosaki.currentOutfit = shirosaki.monthSneakCache.outfit;
+    shirosaki.isSneakingOutfit = shirosaki.monthSneakCache.isSneaking;
+  }
   function onShirosakiEnter(mode) {
     const d = SHIROSAKI_DATA.dialogues || {};
     const s = engine && engine.student;
@@ -205,12 +232,33 @@ window.__startAcademyRaiserApp__ = function() {
     shirosaki.farewellTimer = 0;
     shirosaki.rapidClicks = 0;
     if (markTipSeen('metShirosaki')) {
+      resolveShirosakiShopOutfit(true);
       shirosakiReact(pickShirosakiLine(d.firstMeet), 'stun', 'idle', 3.2, 5.8);
       return;
     }
-    const twinO = !!(s && s.outfit === SHIROSAKI_APPEAR.outfit);
+    if (mode === 'shop') {
+      resolveShirosakiShopOutfit(false);
+    } else {
+      shirosaki.currentOutfit = SHIROSAKI_APPEAR.outfit;
+      shirosaki.isSneakingOutfit = false;
+    }
+    const activeOutfit = shirosaki.currentOutfit || SHIROSAKI_APPEAR.outfit;
+    const twinO = !!(s && s.outfit === activeOutfit);
     const twinH = !!(s && s.hair === SHIROSAKI_APPEAR.hair);
     const twinC = !!(s && (s.hairColorIdx || 0) === SHIROSAKI_APPEAR.hairColorIdx);
+    if (mode === 'shop' && shirosaki.isSneakingOutfit && d.sneakWear) {
+      if (twinO && d.sneakWear.twinning) {
+        shirosakiReact(pickShirosakiLine(d.sneakWear.twinning), 'hurt', 'raise', 3.2, 5.2);
+        return;
+      }
+      const spec = d.sneakWear.byOutfit && d.sneakWear.byOutfit[activeOutfit];
+      if (spec && spec.line) {
+        shirosakiReact(spec.line, spec.expr || 'hurt', 'raise', 3.1, 5.1);
+        return;
+      }
+      shirosakiReact(pickShirosakiLine(d.sneakWear.default), 'hurt', 'raise', 3.0, 5.0);
+      return;
+    }
     if (mode === 'meal') {
       const em = d.enterMeal || {};
       if ((twinO || twinH) && em.twinning) { shirosakiReact(pickShirosakiLine(em.twinning), 'normal', 'idle', 2.8, 4.6); return; }
@@ -248,6 +296,11 @@ window.__startAcademyRaiserApp__ = function() {
     }
     if (shirosaki.rapidClicks >= 3) {
       shirosakiReact(pickShirosakiLine(d.harassed) || '「別、別一直戳我啦！」', 'hurt', 'hurt', 2.8, 4.4);
+      return;
+    }
+    const sneakPoke = SHIROSAKI_DATA.dialogues && SHIROSAKI_DATA.dialogues.sneakWear && SHIROSAKI_DATA.dialogues.sneakWear.poke;
+    if (shirosaki.isSneakingOutfit && sneakPoke && Math.random() < 0.65) {
+      shirosakiReact(pickShirosakiLine(sneakPoke), 'hurt', 'raise', 2.8, 4.6);
       return;
     }
     const r = Math.random();
@@ -621,7 +674,7 @@ window.__startAcademyRaiserApp__ = function() {
           const shiroBob = shirosaki.asleep ? Math.sin(ts / 900) * 1.4 : Math.sin((ts + 600) / 480) * 2.4;
           shiroDrawY = (charGroundY - (isPortraitDrawer ? 3 : 6)) + shiroBob + hopOffset;
           const shiroDoll = {
-            outfit: SHIROSAKI_APPEAR.outfit,
+            outfit: shirosaki.currentOutfit || SHIROSAKI_APPEAR.outfit,
             hair: SHIROSAKI_APPEAR.hair,
             hairColorIdx: SHIROSAKI_APPEAR.hairColorIdx
           };

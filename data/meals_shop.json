@@ -163,6 +163,11 @@
       "cost": 0
     },
     {
+      "id": "peasant",
+      "name": "農民粗布服",
+      "cost": 320
+    },
+    {
       "id": "sailor",
       "name": "學園水手服",
       "cost": 380
@@ -183,6 +188,11 @@
       "cost": 600
     },
     {
+      "id": "craftsman",
+      "name": "公會鍛造工匠服",
+      "cost": 680
+    },
+    {
       "id": "ninja",
       "name": "暗夜忍者裝",
       "cost": 750
@@ -193,6 +203,21 @@
       "cost": 800
     },
     {
+      "id": "archer",
+      "name": "森林遊俠弓手服",
+      "cost": 850
+    },
+    {
+      "id": "merchant",
+      "name": "商會行商華服",
+      "cost": 880
+    },
+    {
+      "id": "warrior_skirt",
+      "name": "戰士輕甲戰裙",
+      "cost": 920
+    },
+    {
       "id": "mage",
       "name": "星詠魔導師",
       "cost": 980
@@ -201,6 +226,11 @@
       "id": "paladin",
       "name": "聖騎士鎧甲",
       "cost": 1100
+    },
+    {
+      "id": "butterfly_mage",
+      "name": "蝶翼法師禮服",
+      "cost": 1150
     },
     {
       "id": "goth",
